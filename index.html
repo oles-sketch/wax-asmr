@@ -671,8 +671,8 @@
   <header>
     <h1 id="title">Воск ASMR</h1>
     <div class="stats">
-      <button id="viewBtn" class="smallbtn" type="button" aria-label="Мастерская"><span class="vi">🧪</span><span class="vl"> Мастерская</span></button>
       <button id="nyBtn" type="button" aria-label="Новогодняя ёлка" aria-expanded="false" hidden>🎄</button>
+      <button id="viewBtn" class="smallbtn" type="button" aria-label="Мастерская"><span class="vi">🧪</span><span class="vl"> Мастерская</span></button>
       <button id="shelfBtn" type="button" aria-label="Полка творений" hidden>🗄️</button>
       <button id="lightBtn" type="button" aria-label="Выключить свет (неон светится в темноте)" aria-pressed="false">💡</button>
       <button id="ordBtn" type="button" aria-label="Заказы, магазин, полка" aria-expanded="false"><span id="ordIco">🛒</span><i class="dot" id="ordDot" hidden></i></button>
@@ -701,7 +701,7 @@
       <div class="opt-note" id="saveNote" hidden></div>
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы перенести его на другой телефон или если браузер всё забывает. Если ты вошла в аккаунт, файл хранит и вход: при загрузке ты сразу в аккаунте, поэтому не отправляй его посторонним.</div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v196</div>
+      <div class="ver-tag" id="verTag">v197</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -2129,10 +2129,45 @@ const CHARMS = [
   { id: 'coin', n: 'Монетка' }, { id: 'star', n: 'Звёздочка' }, { id: 'heart', n: 'Сердечко' },
   { id: 'pearl', n: 'Жемчужина' }, { id: 'gem', n: 'Кристалл' },
   { id: 'crown', n: 'Корона', rare: true }, { id: 'diamond', n: 'Алмаз', rare: true },
-  { id: 'snowf', n: 'Снежинка', ev: true } // a prize of the New Year tree: every surprise is a different snowflake
+  { id: 'snowf', n: 'Снежинка', ev: true }, // a prize of the New Year tree: every surprise is a different snowflake
+  { id: 'pixc', n: 'Пиксель-котики', short: 'Котики', p: 60, p10: 25 } // v197: every one is a different little pixel cat (shop: p, a pack of consumables: p10)
 ];
 const CHARM_EL = {};
 Object.keys(CHARM_SRC).forEach(k => { const im = new Image(); im.src = CHARM_SRC[k]; CHARM_EL[k] = im; });
+// pixel cats: a surprise whose every copy is a different little cat (own colour and mood), drawn cell by cell and cached
+var PIX_N = 12, PIX_CACHE = [];
+function pixcSprite(idx) {
+  if (PIX_CACHE[idx]) return PIX_CACHE[idx];
+  const W = 16, H = 12, cv = mkCanvas(W, H), g = cv.getContext('2d');
+  const BODY = ['#d9dde6', '#f6f1e7', '#cbb7f2', '#a9e3d4', '#f7b9d0', '#a8caf5', '#b9bccb', '#ffe27a', '#e9e1d2', '#9aa3b8', '#f1f1f6', '#d6b7ff'];
+  const OUT = '#3d3550', D = '#2a2230', PK = '#f08fa8', col = BODY[idx % BODY.length], m = idx % 12;
+  const mask = {}, paint = {}, put = (x, y, c) => { paint[x + ',' + y] = c; mask[x + ',' + y] = 1; };
+  const body = (x, y) => put(x, y, col), dot = (x, y, c) => { paint[x + ',' + y] = c; };
+  body(3, 1); body(12, 1); for (const x of [3, 4, 11, 12]) body(x, 2);
+  for (let y = 3; y <= 9; y++) for (let x = 3; x <= 12; x++) body(x, y);
+  for (const x of [4, 5, 10, 11]) body(x, 10);
+  for (const [x, y] of [[13, 8], [14, 8], [14, 7], [14, 6]]) body(x, y);
+  dot(3, 2, '#f2a7bd'); dot(12, 2, '#f2a7bd'); // the insides of the ears
+  const pts = (c, a) => a.forEach(q => dot(q[0], q[1], c));
+  const eyes = () => pts(D, [[5, 5], [5, 6], [10, 5], [10, 6]]);
+  const nose = () => pts(PK, [[7, 7], [8, 7]]);
+  if (m === 0) { eyes(); nose(); }
+  else if (m === 1) { pts(D, [[4, 6], [5, 5], [6, 6], [9, 6], [10, 5], [11, 6], [7, 8], [8, 8]]); nose(); pts('#f6a5b8', [[3, 7], [12, 7]]); }
+  else if (m === 2) { pts('#ff5d8f', [[4, 5], [6, 5], [4, 6], [5, 6], [6, 6], [5, 7], [9, 5], [11, 5], [9, 6], [10, 6], [11, 6], [10, 7]]); pts(D, [[7, 8], [8, 8]]); }
+  else if (m === 3) { pts(D, [[4, 6], [5, 6], [6, 6], [9, 6], [10, 6], [11, 6]]); nose(); pts('#7a8fc2', [[13, 0], [14, 0], [15, 0], [14, 1], [13, 2], [14, 2], [15, 2]].filter(q => q[0] < 16)); }
+  else if (m === 4) { pts(D, [[4, 5], [5, 5], [6, 5], [7, 5], [8, 5], [9, 5], [10, 5], [11, 5], [4, 6], [5, 6], [6, 6], [9, 6], [10, 6], [11, 6]]); pts('#8a7fb0', [[5, 5]]); pts(D, [[7, 8], [8, 8]]); }
+  else if (m === 5) { pts(D, [[4, 4], [5, 5], [6, 5], [11, 4], [10, 5], [9, 5], [5, 6], [10, 6], [7, 8], [8, 8]]); pts('#e5484d', [[13, 1], [15, 1], [14, 2], [13, 3], [15, 3]]); }
+  else if (m === 6) { eyes(); nose(); pts('#6bb6ff', [[5, 7], [5, 8], [10, 7], [10, 8]]); }
+  else if (m === 7) { pts('#ffc928', [[5, 5], [4, 6], [5, 6], [6, 6], [5, 7], [10, 5], [9, 6], [10, 6], [11, 6], [10, 7]]); nose(); pts(D, [[7, 8], [8, 8]]); }
+  else if (m === 8) { pts(D, [[4, 5], [6, 5], [5, 6], [4, 7], [6, 7], [9, 5], [11, 5], [10, 6], [9, 7], [11, 7], [7, 8], [8, 8]]); pts(PK, [[8, 9]]); }
+  else if (m === 9) { eyes(); nose(); put(7, 2, '#ff7fb0'); put(8, 2, '#d94a86'); put(9, 2, '#ff7fb0'); }
+  else if (m === 10) { eyes(); nose(); for (let x = 5; x <= 10; x++) put(x, 2, '#8aa0d6'); for (let y = 5; y <= 7; y++) { put(2, y, '#e0609a'); put(13, y, '#e0609a'); } }
+  else { pts(D, [[4, 5], [5, 5], [4, 6], [5, 6], [9, 5], [10, 5], [9, 6], [10, 6], [7, 8], [8, 8], [7, 9], [8, 9]]); pts('#e5484d', [[14, 0], [14, 1], [14, 3]]); }
+  g.fillStyle = OUT;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (mask[x + ',' + y]) continue; let near = false; for (let dy = -1; dy <= 1 && !near; dy++) for (let dx = -1; dx <= 1; dx++) if (mask[(x + dx) + ',' + (y + dy)]) { near = true; break; } if (near) g.fillRect(x, y, 1, 1); }
+  for (const k in paint) { const q = k.split(','); g.fillStyle = paint[k]; g.fillRect(+q[0], +q[1], 1, 1); }
+  PIX_CACHE[idx] = cv; return cv;
+}
 function drawCharm(g, kind, x, y, s, v) {
   g.save(); g.translate(x, y); const r = s / 2;
   g.lineJoin = 'round'; g.lineWidth = Math.max(1, s * 0.07);
@@ -2140,6 +2175,9 @@ function drawCharm(g, kind, x, y, s, v) {
     const im = CHARM_EL[kind], k = im && im.complete && im.naturalWidth ? Math.min(s * 1.15 / im.naturalWidth, s * 1.15 / im.naturalHeight) : 0;
     if (k) g.drawImage(im, -im.naturalWidth * k / 2, -im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k);
     else { g.fillStyle = kind === 'crown' ? '#ffd94a' : '#bfe6ff'; g.beginPath(); g.arc(0, 0, r * 0.7, 0, 7); g.fill(); }
+  } else if (kind === 'pixc') {
+    const sp = pixcSprite(v == null ? 1 : Math.abs(Math.floor(v)) % PIX_N), w = s * 1.25, hh = w * sp.height / sp.width;
+    g.imageSmoothingEnabled = false; g.globalAlpha *= 0.97; g.drawImage(sp, -w / 2, -hh / 2, w, hh);
   } else if (kind === 'snowf') {
     const idx = Math.abs(Math.floor(v || 0)) % (FLAKE_N + 2), im = CHARM_EL.snowf; // the last two numbers are the 3D crystal
     if (idx >= FLAKE_N) { const k = im && im.complete && im.naturalWidth ? Math.min(s * 1.2 / im.naturalWidth, s * 1.2 / im.naturalHeight) : 0; if (k) g.drawImage(im, -im.naturalWidth * k / 2, -im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k); }
@@ -6249,7 +6287,7 @@ const TOOLS = [
   { id: 'foam', kind: 'ex', ex: 'foam', img: 'foam', n: 'Пенопластовые шарики', short: 'Пенопласт' },
   { id: 'eyes', kind: 'ex', ex: 'eyes', img: 'eyes', n: 'Глазки-бегунки', short: 'Глазки' },
   { id: 'shroom', kind: 'ex', ex: 'shroom', img: 'shroom', n: 'Грибные споры', short: 'Грибы' },
-  ...CHARMS.map(c => ({ id: 'ch_' + c.id, kind: 'charm', ch: c.id, img: 'ch_' + c.id, n: c.n + ' (сюрприз)', short: c.n })),
+  ...CHARMS.map(c => ({ id: 'ch_' + c.id, kind: 'charm', ch: c.id, img: 'ch_' + c.id, n: c.n + ' (сюрприз)', short: c.short || c.n })),
   { id: 'oil', kind: 'oil', img: 'oil', n: 'Ароматические капли', short: 'Аромат' },
   { id: 'gloss', kind: 'gloss', img: 'gloss', n: 'Глянцевый усилитель', short: 'Глянец' },
   { id: 'neon', kind: 'neon', img: 'neon', n: 'Неоновая добавка', short: 'Неон' },
@@ -7418,7 +7456,7 @@ sv.addEventListener('pointerdown', (e) => {
     else if (k === 'charm') {
       if (!stkTake('a:' + ST.tool.id)) return;
       const u = stTo(p.x, p.y - 12);
-      ST.parts.push({ ch: ST.tool.ch, x: clamp(u[0], -0.8, 0.8), y: clamp(u[1], -0.8, 0.8), z: 1.1, sz: 13, ph: 0, sp: 1, v: (Math.random() * 1000) | 0 });
+      ST.parts.push({ ch: ST.tool.ch, x: clamp(u[0], -0.8, 0.8), y: clamp(u[1], -0.8, 0.8), z: 1.1, sz: ST.tool.ch === 'pixc' ? 17 : 13, ph: 0, sp: 1, v: (Math.random() * 1000) | 0 });
       Snd.plopIn ? Snd.drip(stPan(p.x)) : 0; ST.down.mode = 'charm';
     } else if (k === 'oil' || k === 'gloss' || k === 'neon' || k === 'clear') {
       if (!stkTake('a:' + ST.tool.id)) return;
@@ -8220,7 +8258,7 @@ function shopAdd(it) { it.p = priceUp(it.p); SHOP.push(it); SHOP_BY_ID[it.id] = 
     sugar: 30, confetti: 30, foil: 50, flake: 50, foam: 60, eyes: 80, shroom: 90, oil: 50, gloss: 70, neon: 120, clear: 90 };
   TOOLS.forEach(t => {
     if (t.kind === 'charm' && (CHARMS.find(c => c.id === t.ch).rare || CHARMS.find(c => c.id === t.ch).ev)) return; // rare surprises are a reward, not for sale
-    const p = t.kind === 'charm' ? 40 : (toolP[t.id] == null ? 40 : toolP[t.id]);
+    const p = t.kind === 'charm' ? (CHARMS.find(c => c.id === t.ch).p || 40) : (toolP[t.id] == null ? 40 : toolP[t.id]);
     shopAdd({ id: 'tool:' + t.id, g: t.kind === 'stir' ? 'Мешалки' : 'Добавки', n: t.n, e: t.e, timg: t.img, pearl: t.kind === 'pearl', p });
   });
   const packs = [['Ягодно-лимонные цвета', ['#ffc9a8', '#8e1f3a', '#d6336c', '#e040b0', '#f4ee6a']], ['Зелёно-синие цвета', ['#b5e550', '#7a8450', '#2f6b4f', '#2aa5d8', '#27346b']], ['Редкие цвета', ['#cf9ae0', '#e6cfb0', '#b9bcc8', '#c4694a', '#d4a72c']], ['Особые цвета (лёд, лава, мягкий, светлячок)', ['#bdefff', '#ff5a1f', '#f6d9ff', '#d9ff7a']]];
@@ -10167,7 +10205,7 @@ function stkInfo(key) {
   if (key.charAt(0) === 'b') return STK_BRK[key.slice(2)] || null;
   const t = TOOLS.find(x => 'a:' + x.id === key); if (!t || t.kind === 'stir') return null;
   if (t.kind === 'charm') { const c = CHARMS.find(q => q.id === t.ch); if (c && (c.rare || c.ev)) return null; } // rare surprises are rewards, not consumables
-  const p10 = t.kind === 'charm' ? 20 : (STK_ADD_P[t.id] || 15), sh = SHOP_BY_ID['tool:' + t.id];
+  const p10 = t.kind === 'charm' ? (CHARMS.find(q => q.id === t.ch).p10 || 20) : (STK_ADD_P[t.id] || 15), sh = SHOP_BY_ID['tool:' + t.id];
   return { n: t.n.replace(/ \(.*\)$/, ''), t, start: 10, floor: sh && sh.p === 0 ? 8 : 0, packs: [[8, p10], [20, Math.round(p10 * 2 / 5) * 5]] };
 }
 function stkKeys() { return Object.keys(STK_BRK).map(k => 'b:' + k).concat(TOOLS.map(t => 'a:' + t.id).filter(k => stkInfo(k))); }
