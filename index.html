@@ -701,7 +701,7 @@
       <div class="opt-note" id="saveNote" hidden></div>
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы перенести его на другой телефон или если браузер всё забывает. Если ты вошла в аккаунт, файл хранит и вход: при загрузке ты сразу в аккаунте, поэтому не отправляй его посторонним.</div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v197</div>
+      <div class="ver-tag" id="verTag">v199</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -8019,7 +8019,7 @@ function orderHandIn() {
   G.layers = []; G.pieces = null; G.justCleared = true; G.cool = 1; G.committed = false; if (typeof sqRestore === 'function') sqRestore(); rebuildShell(); G.air = [];
   Snd.init(); Snd.chime(); setTimeout(() => Snd.chime(), 180);
   orderNew(); saveNow();
-  showInfo((vipK > 1 ? '⭐ VIP-заказ сдан! ' : 'Заказ сдан! ') + '+' + n + ' ' + (n < 5 ? 'кубика' : 'кубиков') + ' на полку, +' + st.o.d * 10 * vipK + ' 🪙', 3400);
+  showInfo((vipK > 1 ? '⭐ VIP-заказ сдан! ' : 'Заказ сдан! ') + '+' + n + ' ' + (n < 5 ? 'кубика' : 'кубиков') + ' на полку, +' + ORD_COIN[st.o.d] * vipK + ' 🪙', 3400);
   renderQuest(); questTick();
 }
 
@@ -8601,20 +8601,20 @@ function drawHoleMain() {
 }
 /* ---------- Squishy objects: the picture is pressed in with a mesh, wax follows or cracks ---------- */
 // press state in the object's own coordinates (x across the string, y down from the top of the sprite)
-const SQ = { px: 0, py: 0, k: 0, v: 0, down: false, dx: 0, dy: 1, snd: 0, plastic: null };
+const SQ = { px: 0, py: 0, k: 0, v: 0, down: false, dx: 0, dy: 1, snd: 0, plastic: null, base: null, q: null };
 const SQ_N = 12;
 
 function sqSnowOn() { return !!(OBJECTS[G.kind] && OBJECTS[G.kind].img === 'snowball'); } // the snowball has its own sound
 function isSquishy() { return !!(OBJECTS[G.kind] && OBJECTS[G.kind].sq); }
 function sqActive() { return isSquishy() && (SQ.down || SQ.toyRel || Math.abs(SQ.k) > 0.004 || Math.abs(SQ.v) > 0.02); }
 function sqPlasticOn() { return !!(SQ.plastic && G.layers.length && SQ.plastic.C === S + MARGIN * 2); }
-function sqResetPlastic() { SQ.plastic = null; }
+function sqResetPlastic() { SQ.plastic = null; SQ.base = null; SQ.q = null; }
 // the wax is gone: the toy goes back to its undented picture
 // (a dent the wax had pressed in does not vanish at once: it eases out over about a second)
 function sqRestore(snap) {
   const had = !snap && SQ.toyP && isSquishy() && SQ.toyP.a.some(v => Math.abs(v) > 0.5);
   if (had) { SQ.toyRel = true; SQ.relT = 0; SQ.relK = 1; SQ.relKind = G.kind; } else { SQ.toyRel = false; SQ.toyP = null; }
-  SQ.plastic = null; SQ.k = 0; SQ.v = 0; SQ.down = false;
+  SQ.plastic = null; SQ.base = null; SQ.q = null; SQ.k = 0; SQ.v = 0; SQ.down = false;
   return;
 }
 
@@ -8647,11 +8647,24 @@ function sqBare(x, y) {
   return n / 5;
 }
 
+
+// the bare spots of the toy as a mask in shell-canvas coordinates (alpha 255 where no live piece of set wax lies)
+function sqBareMask() {
+  const P = G.pieces, sh = G.shell; if (!P || !sh) return null;
+  const C = sh.width; if (!SQ.bm || SQ.bm.width !== C) SQ.bm = mkCanvas(C, C);
+  const c = SQ.bm.getContext('2d'), im = c.createImageData(C, C), d = im.data, idx = P.idx, L = P.list;
+  const live = new Uint8Array(L.length + 1); for (let i = 0; i < L.length; i++) live[i + 1] = L[i].alive ? 1 : 0;
+  for (let k = 0, n = C * C; k < n; k++) { if (!live[idx[k]]) d[k * 4 + 3] = 255; }
+  c.putImageData(im, 0, 0); return SQ.bm;
+}
+
 function sqStart(x, y) {
   const l = sqLocal(x, y);
   SQ.px = l.x; SQ.py = l.y; SQ.down = true; SQ.soft = !!(G.layers.length && G.cool < 0.97 && !G.pieces);
   const cy = G.bot * 0.5, vx = -l.x, vy = cy - l.y, d = Math.hypot(vx, vy);
   if (d < 10) { SQ.dx = 0; SQ.dy = 1; } else { SQ.dx = vx / d; SQ.dy = vy / d; }
+  const Cc = S + MARGIN * 2;
+  SQ.base = SQ.soft && SQ.plastic && SQ.plastic.C === Cc ? Float32Array.from(SQ.plastic.a) : null; SQ.baseC = Cc; SQ.q = null;
   SQ.v += 3.2; // a quick shove so the first touch already gives
   Snd.sqDown(pan(x));
 }
@@ -8673,7 +8686,7 @@ function sqStep(dt) {
     if (G.layers.length || !SQ.toyP || SQ.relKind !== G.kind) { SQ.toyRel = false; SQ.toyP = null; } // a new dip starts from a whole toy
     else { SQ.relT += dt / 1.1; const u = Math.min(1, SQ.relT); SQ.relK = 1 - u * u * (3 - 2 * u); if (u >= 1) { SQ.toyRel = false; SQ.toyP = null; } }
   }
-  if (!G.layers.length) { SQ.plastic = null; if (!SQ.toyRel) SQ.toyP = null; }
+  if (!G.layers.length) { SQ.plastic = null; SQ.base = null; SQ.q = null; if (!SQ.toyRel) SQ.toyP = null; }
   const steps = Math.max(1, Math.ceil(dt / 0.008)), h = dt / steps;
   for (let i = 0; i < steps; i++) {
     const target = SQ.down ? 1 : 0;
@@ -8690,22 +8703,35 @@ function sqStep(dt) {
 function sqFreeze() {
   const C = S + MARGIN * 2, N = SQ_N;
   if (!SQ.plastic || SQ.plastic.C !== C) SQ.plastic = { C, a: new Float32Array((N + 1) * (N + 1) * 2) };
-  const P = SQ.plastic.a;
+  const P = SQ.plastic.a, B = sqBaseOk(C) ? SQ.base : null;
   for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
-    const n = (j * (N + 1) + i) * 2, e = sqElastic(-C / 2 + C * i / N, -MARGIN + C * j / N);
-    if (Math.hypot(e[0], e[1]) > Math.hypot(P[n], P[n + 1])) { P[n] = e[0]; P[n + 1] = e[1]; }
+    const n = (j * (N + 1) + i) * 2, bx = B ? B[n] : 0, by = B ? B[n + 1] : 0, x = -C / 2 + C * i / N, y = -MARGIN + C * j / N;
+    const t = sqToyAt(x, y), e = sqFit(sqElastic(x, y), [t[0] + bx, t[1] + by]);
+    if (Math.hypot(e[0], e[1]) > Math.hypot(P[n] - bx, P[n + 1] - by)) { P[n] = bx + e[0]; P[n + 1] = by + e[1]; }
   }
+}
+function sqBaseOk(C) { return !!(SQ.base && SQ.baseC === C); }
+// the dent the wax already had when this press began, at a point of the toy's picture (or at grid vertex n)
+function sqBaseVec(x, y, n, C) {
+  if (!sqBaseOk(C)) return [0, 0];
+  const B = SQ.base;
+  if (n != null) return [B[n], B[n + 1]];
+  const N = SQ_N, gx = Math.min(N - 1e-6, Math.max(0, (x + C / 2) / C * N)), gy = Math.min(N - 1e-6, Math.max(0, (y + MARGIN) / C * N));
+  const i = gx | 0, j = gy | 0, fx = gx - i, fy = gy - j, o = (jj, ii) => (jj * (N + 1) + ii) * 2, r = [0, 0];
+  for (let k = 0; k < 2; k++) r[k] = (B[o(j, i) + k] * (1 - fx) + B[o(j, i + 1) + k] * fx) * (1 - fy) + (B[o(j + 1, i) + k] * (1 - fx) + B[o(j + 1, i + 1) + k] * fx) * fy;
+  return r;
 }
 // what the wax skin does at a vertex: the bigger of the live press and the dent it has kept
 function sqWaxSoft() { return G.layers.length && G.cool < 0.97 && !G.pieces; }
 function sqWaxVec(x, y, n) {
-  const pl = sqPlasticOn() ? SQ.plastic.a : null;
+  const pl = sqPlasticOn() ? SQ.plastic.a : null, C = S + MARGIN * 2;
   let px = 0, py = 0;
   if (pl && n != null) { px = pl[n]; py = pl[n + 1]; }
   else if (pl) { const v = sqPlasticAt(x, y); px = v[0]; py = v[1]; }
   if (sqActive() && sqWaxSoft()) {
-    const e = sqFit(sqElastic(x, y), sqToyAt(x, y));
-    if (Math.hypot(e[0], e[1]) > Math.hypot(px, py)) return e;
+    // what this press adds goes on top of the dent the wax had before it (base): the bigger of the live press and the part already kept
+    const b = sqBaseVec(x, y, n, C), t = sqToyAt(x, y), e = sqFit(sqElastic(x, y), [t[0] + b[0], t[1] + b[1]]);
+    if (Math.hypot(e[0], e[1]) > Math.hypot(px - b[0], py - b[1])) return [b[0] + e[0], b[1] + e[1]];
   }
   return [px, py];
 }
@@ -8721,8 +8747,8 @@ function sqToyAt(x, y) {
 }
 // the dent a squishy can hold stays within what one press makes: pressing again and again used to pile up (the toy grew bigger
 // and could even turn inside out). t = what is already pressed in, v = the new dent; returns the part of v that still fits
-function sqFit(v, t) {
-  const M = S * 0.21, sx = t[0] + v[0], sy = t[1] + v[1], m = Math.hypot(sx, sy);
+function sqFit(v, t, K) {
+  const M = S * (K || 0.21), sx = t[0] + v[0], sy = t[1] + v[1], m = Math.hypot(sx, sy);
   if (m <= M) return v;
   const f = M / m; return [sx * f - t[0], sy * f - t[1]];
 }
@@ -8754,11 +8780,15 @@ function sqElastic(x, y) {
 function sqSoak(dt) {
   const C = S + MARGIN * 2, N = SQ_N;
   if (!SQ.plastic || SQ.plastic.C !== C) SQ.plastic = { C, a: new Float32Array((N + 1) * (N + 1) * 2) };
-  const P = SQ.plastic.a, rate = Math.min(1, 6 * dt);
+  if (!SQ.q || SQ.q.length !== SQ.plastic.a.length) SQ.q = new Float32Array(SQ.plastic.a.length);
+  const P = SQ.plastic.a, Q = SQ.q, B = sqBaseOk(C) ? SQ.base : null, rate = Math.min(1, 6 * dt);
   for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
     const x = -C / 2 + C * i / N, y = -MARGIN + C * j / N, e = sqElastic(x, y), n = (j * (N + 1) + i) * 2;
-    const f = sqFit([e[0] * 0.85, e[1] * 0.85], SQ.toyP && SQ.toyP.C === C ? [SQ.toyP.a[n], SQ.toyP.a[n + 1]] : [0, 0]), ex = f[0], ey = f[1];
-    if (Math.hypot(ex, ey) > Math.hypot(P[n], P[n + 1])) { P[n] += (ex - P[n]) * rate; P[n + 1] += (ey - P[n + 1]) * rate; }
+    const bx = B ? B[n] : 0, by = B ? B[n + 1] : 0, t = sqToyAt(x, y);
+    // this press keeps part of its own dent (q); the total, with what the wax had before and what the toy took, stays within one press (sqFit)
+    const f = sqFit([e[0] * 0.5, e[1] * 0.5], [t[0] + bx, t[1] + by], 0.13);
+    if (Math.hypot(f[0], f[1]) > Math.hypot(Q[n], Q[n + 1])) { Q[n] += (f[0] - Q[n]) * rate; Q[n + 1] += (f[1] - Q[n + 1]) * rate; }
+    P[n] = bx + Q[n]; P[n + 1] = by + Q[n + 1];
   }
 }
 
@@ -8824,6 +8854,21 @@ function sqDrawSprite() {
     return;
   }
   // set wax: the toy keeps the dent the wax took, and a finger on a bare spot presses it further
+  // v198: the bare part presses with the full force right up to the edge of the wax, and only what is under the wax stays still:
+  // the whole toy is drawn once without the press, then the pressed toy is drawn on top, cut to the bare spots (the old per-vertex fade left a still band beside the wax)
+  if (G.layers.length && G.pieces && G.shell && sqActive()) {
+    const bm = sqBareMask(); const base = (x, y) => (T ? sqToyAt(x, y) : [0, 0]);
+    sqMesh(g, sp, -S / 2, 0, S, sp.height, base);
+    if (bm) {
+      const C = bm.width; if (!SQ.bt || SQ.bt.width !== C) SQ.bt = mkCanvas(C, C);
+      const tc = SQ.bt.getContext('2d'); tc.setTransform(1, 0, 0, 1, 0, 0); tc.globalCompositeOperation = 'source-over'; tc.globalAlpha = 1; tc.clearRect(0, 0, C, C);
+      tc.translate(C / 2, MARGIN);
+      sqMesh(tc, sp, -S / 2, 0, S, sp.height, (x, y) => { const t = base(x, y), e = sqElastic(x, y); return [t[0] + e[0], t[1] + e[1]]; });
+      tc.setTransform(1, 0, 0, 1, 0, 0); tc.globalCompositeOperation = 'destination-in'; tc.drawImage(bm, 0, 0);
+      g.drawImage(SQ.bt, -C / 2, -MARGIN);
+    }
+    return;
+  }
   if (T) { sqMesh(g, sp, -S / 2, 0, S, sp.height, (x, y) => { const t = sqToyAt(x, y); if (!sqActive()) return t; const e = sqElastic(x, y), k = sqBare(x, y); return [t[0] + e[0] * k, t[1] + e[1] * k]; }); return; }
   if (!sqActive()) { if (G.spriteHi) g.drawImage(G.spriteHi, -S / 2, 0, S, S); else g.drawImage(sp, -S / 2, 0); return; }
   sqMesh(g, sp, -S / 2, 0, S, sp.height, (x, y) => { const e = sqElastic(x, y), k = sqBare(x, y); return k === 1 ? e : [e[0] * k, e[1] * k]; });
@@ -8894,7 +8939,7 @@ function sqWarpCanvas(cv2, F) {
   cv2.getContext('2d').putImageData(out, 0, 0);
 }
 function sqBake() {
-  if (!sqPlasticOn() || !G.shell) { SQ.plastic = null; return; }
+  if (!sqPlasticOn() || !G.shell) { SQ.plastic = null; SQ.base = null; SQ.q = null; return; }
   const C = G.shell.width, pl = SQ.plastic.a;
   // eyes, glitter, scent points and air bubbles are painted/placed in the shell: they move with it for good
   const mv = (o) => { const p = sqPt(o.x, o.y, C); o.x = clamp(Math.round(p.x), 1, C - 2); o.y = clamp(Math.round(p.y), 1, C - 2); };
@@ -8921,7 +8966,7 @@ function sqBake() {
   }
   SQ.toyP = { C, a: A };
   SQ.silD = null;
-  SQ.plastic = null;
+  SQ.plastic = null; SQ.base = null; SQ.q = null;
 }
 
 /* ---------- Tabs above the objects: all / plain / squishies ---------- */
@@ -10522,7 +10567,9 @@ const MIXO_NEED = 0.3;      // how much of an add-in counts as "there is some" (
 const MIXO_CUBE_PCT = 50;  // from this match the cubes come back too
 const MIXO_MIN = 0.3;       // below this match the order is not accepted
 const MIXO_COVER = 0.4;     // how much of the plate must be covered with liquid
-const MIXO_ADD_K = 0.35;    // every add-in makes the pay this much bigger
+const MIXO_BASE = 1.5;      // the pay of a mix order compared to a regular order of the same stars (was 2 until v198)
+const MIXO_ADD_K = { glitter: 0.15, sugar: 0.15, confetti: 0.15, pearl: 0.2, foil: 0.2, flake: 0.2, foam: 0.2, gloss: 0.2, scent: 0.2, eyes: 0.25, shroom: 0.25, snowf: 0.25, neon: 0.3, clear: 0.3 }; // an add-in makes the pay bigger, the cheap ones less (v198)
+function mixoAddK(o) { let k = 1; (o.add || []).forEach(a => { k += MIXO_ADD_K[a] || 0.2; }); return k; }
 const MIXO = [
   // ★1: one flat colour (two of them have to be mixed first), some with an add-in
   { id: 'm_pink', d: 1, n: 'Розовая жижа', s: 'Один ровный цвет, без пятен и разводов.', t: 'solid', st: [0] },
@@ -10737,7 +10784,7 @@ function mixoScoreRaw(o, adds) {
   res.pct = Math.max(1, Math.round(100 * a)); return res; // never a bare 0 once there is liquid: it looks like a broken counter
 }
 var MIXO_TL = {};
-function mixoReward(o, pct) { const k = 1 + MIXO_ADD_K * (o.add ? o.add.length : 0); return { coins: Math.round(ORD_COIN[o.d] * 2 * k * Math.pow(pct / 100, 1.5)), cubes: pct >= MIXO_CUBE_PCT ? ORD_REWARD[o.d] : 0 }; }
+function mixoReward(o, pct) { const k = mixoAddK(o); return { coins: Math.round(ORD_COIN[o.d] * MIXO_BASE * k * Math.pow(pct / 100, 1.5)), cubes: pct >= MIXO_CUBE_PCT ? ORD_REWARD[o.d] : 0 }; }
 // the picture of the order (a round plate)
 function mixoDraw(cv, o, size) {
   cv.width = cv.height = size; const g = cv.getContext('2d'), im = g.createImageData(size, size);
@@ -10837,7 +10884,7 @@ function mixoCard(parent) {
   const key = (cls, label, html) => { const d = h('div', 'mx-k ' + cls); d.innerHTML = '<b>' + label + '</b> ' + html; card.appendChild(d); };
   key('cub', 'Из кубиков:', o.st.map(i => '<span style="color:' + STCOL[i] + '">●●</span>').join(' ') + (o.t === 'solid' && o.st.length > 1 ? ' смешай до одного цвета' : '') + ' <span class="mx-tap">👆 покажу на полке</span>');
   { const kd = card.lastChild; kd.style.cursor = 'pointer'; kd.addEventListener('click', () => mixoShowCubes(o)); }
-  if (o.add) key('add', 'Добавка:', o.add.map(k => MIXO_ADD[k].n).join(', ') + '. Насыпь на жижу и дождись, пока осядет. Награда ×' + (1 + MIXO_ADD_K * o.add.length).toFixed(2).replace(/0$/, ''));
+  if (o.add) key('add', 'Добавка:', o.add.map(k => MIXO_ADD[k].n).join(', ') + '. Насыпь на жижу и дождись, пока осядет. Награда ×' + mixoAddK(o).toFixed(2).replace(/0$/, ''));
   key('rew', 'Награда:', 'до ' + rw.coins + ' 🪙 за процент совпадения и ' + rw.cubes + ' кубиков на полку от ' + MIXO_CUBE_PCT + '% · ' + '★'.repeat(o.d));
   if (miss.length) key('bad', '⚠️ Закончилось:', miss.join(', ') + '. Поменяй заказ бесплатно или пополни запас в магазине.');
   card.appendChild(h('div', 'opt-note', 'Намешай в мастерской: рядом с тарелкой висит рамка с образцом и живым процентом, в ней же кнопка «Сдать». Тапни по рамке, чтобы увидеть подробности.'));
