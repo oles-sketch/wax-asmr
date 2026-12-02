@@ -701,7 +701,7 @@
       <div class="opt-note" id="saveNote" hidden></div>
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы перенести его на другой телефон или если браузер всё забывает. Если ты вошла в аккаунт, файл хранит и вход: при загрузке ты сразу в аккаунте, поэтому не отправляй его посторонним.</div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v199</div>
+      <div class="ver-tag" id="verTag">v201</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -10241,8 +10241,8 @@ var STK_BRK = {
   laser: { n: 'Лазер', e: '🔦', start: 10, floor: 0, packs: [[10, 30], [25, 65]] },
   bomb: { n: 'Бомба', e: '💣', start: 10, floor: 0, packs: [[2, 30], [6, 80]] }
 };
-// price of ten uses of an add-in
-var STK_ADD_P = { glitter0: 12, glitter1: 12, glitter2: 12, glitter3: 12, glitter4: 12, glitter5: 12, pearl_blue: 15, pearl_white: 15, sugar: 12, confetti: 12, foil: 15, flake: 15, foam: 15, eyes: 15, shroom: 15, oil: 15, gloss: 15, neon: 25, clear: 20 };
+// price of ten uses of an add-in (v200: add-in refills 20% pricier)
+var STK_ADD_P = { glitter0: 15, glitter1: 15, glitter2: 15, glitter3: 15, glitter4: 15, glitter5: 15, pearl_blue: 18, pearl_white: 18, sugar: 15, confetti: 15, foil: 18, flake: 18, foam: 18, eyes: 18, shroom: 18, oil: 18, gloss: 18, neon: 30, clear: 24 };
 var STK_CUBE_P = [[1, 6], [4, 20], [10, 45]], STK_CUBE_SP = [[1, 10], [4, 36], [10, 80]]; // [pieces, coins]; special colours cost more
 var STK_RAND = [6, 16], STK_RAND_P = [26, 65]; // random cubes: how many, price
 function stkInfo(key) {
@@ -10250,8 +10250,8 @@ function stkInfo(key) {
   if (key.charAt(0) === 'b') return STK_BRK[key.slice(2)] || null;
   const t = TOOLS.find(x => 'a:' + x.id === key); if (!t || t.kind === 'stir') return null;
   if (t.kind === 'charm') { const c = CHARMS.find(q => q.id === t.ch); if (c && (c.rare || c.ev)) return null; } // rare surprises are rewards, not consumables
-  const p10 = t.kind === 'charm' ? (CHARMS.find(q => q.id === t.ch).p10 || 20) : (STK_ADD_P[t.id] || 15), sh = SHOP_BY_ID['tool:' + t.id];
-  return { n: t.n.replace(/ \(.*\)$/, ''), t, start: 10, floor: sh && sh.p === 0 ? 8 : 0, packs: [[8, p10], [20, Math.round(p10 * 2 / 5) * 5]] };
+  const p10 = t.kind === 'charm' ? Math.round((CHARMS.find(q => q.id === t.ch).p10 || 20) * 1.2) : (STK_ADD_P[t.id] || 15), sh = SHOP_BY_ID['tool:' + t.id];
+  return { n: t.n.replace(/ \(.*\)$/, ''), t, start: 10, floor: sh && sh.p === 0 ? 8 : 0, packs: [[8, p10], [20, p10 * 2]] };
 }
 function stkKeys() { return Object.keys(STK_BRK).map(k => 'b:' + k).concat(TOOLS.map(t => 'a:' + t.id).filter(k => stkInfo(k))); }
 function stkGet(key) {
@@ -10448,8 +10448,9 @@ var CASE_BUSY = false, CASE_LAST = {};
 function caseUnit(key) {
   if (key.charAt(0) === 'c') { const cp = (STSPEC[STCOL[+key.slice(2)]] ? STK_CUBE_SP : STK_CUBE_P)[2]; return cp[1] / cp[0]; }
   const i = stkInfo(key); if (!i) return 1;
+  // v200: add-in refills got 20% pricier, but the cases stay as they were, so their sets are counted with the old unit price
   if (key.charAt(0) === 'b') return i.packs[1][1] / i.packs[1][0];
-  return i.packs[1][1] / i.packs[1][0];
+  return i.packs[1][1] / i.packs[1][0] / 1.2;
 }
 function casePool(c) {
   const out = [];
@@ -10567,7 +10568,7 @@ const MIXO_NEED = 0.3;      // how much of an add-in counts as "there is some" (
 const MIXO_CUBE_PCT = 50;  // from this match the cubes come back too
 const MIXO_MIN = 0.3;       // below this match the order is not accepted
 const MIXO_COVER = 0.4;     // how much of the plate must be covered with liquid
-const MIXO_BASE = 1.5;      // the pay of a mix order compared to a regular order of the same stars (was 2 until v198)
+const MIXO_BASE = 1.75;      // the pay of a mix order compared to a regular order of the same stars (was 2 until v198, 1.5 in v199)
 const MIXO_ADD_K = { glitter: 0.15, sugar: 0.15, confetti: 0.15, pearl: 0.2, foil: 0.2, flake: 0.2, foam: 0.2, gloss: 0.2, scent: 0.2, eyes: 0.25, shroom: 0.25, snowf: 0.25, neon: 0.3, clear: 0.3 }; // an add-in makes the pay bigger, the cheap ones less (v198)
 function mixoAddK(o) { let k = 1; (o.add || []).forEach(a => { k += MIXO_ADD_K[a] || 0.2; }); return k; }
 const MIXO = [
