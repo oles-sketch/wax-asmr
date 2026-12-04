@@ -531,10 +531,11 @@
   }
   .sheet[hidden] { display: none; }
   .otabs { display: none; gap: 6px; margin: -2px 0 10px; }
-  .sheet[data-open="objRow"] .otabs { display: flex; }
+  .sheet[data-open="objRow"] .otabs:not(#stirTabs) { display: flex; }
   .sheet[data-open="stirRow"] #stirTabs { display: flex; }
   .sheet[data-open="stirRow"][data-stab="mold"] #stirRow { display: none; }
   .sheet[data-open="stirRow"][data-stab="mold"] #moldRow { display: grid; }
+  #moldRow canvas.tool-img { position: static; inset: auto; width: 44px; height: 44px; max-width: none; flex: none; }
   #moldRow .msize { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; color: var(--fg-dim); font-size: 13px; padding: 4px 2px 0; }
   #moldRow .msize input { flex: 1; min-width: 0; }
   #moldRow .mnote { grid-column: 1 / -1; color: var(--fg-dim); font-size: 12px; line-height: 1.35; padding: 0 2px; }
@@ -710,7 +711,7 @@
       <div class="opt-note" id="saveNote" hidden></div>
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы перенести его на другой телефон или если браузер всё забывает. Если ты вошла в аккаунт, файл хранит и вход: при загрузке ты сразу в аккаунте, поэтому не отправляй его посторонним.</div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v207</div>
+      <div class="ver-tag" id="verTag">v211</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -6380,6 +6381,8 @@ const ST = {
 function stTo(px, py) { return [(px - ST.cx) / ST.ix, (py - ST.cy) / ST.iy]; }
 function stFrom(x, y) { return [ST.cx + x * ST.ix, ST.cy + y * ST.iy]; }
 function stInside(px, py, k) { const u = stTo(px, py); return u[0] * u[0] + u[1] * u[1] < (k || 1); }
+// the point pulled into the circle of radius r (v209: surprises and drops could not be put at the left and right edges because of a square clamp)
+function stRad(x, y, r) { const d = Math.hypot(x, y); return d > r ? [x * r / d, y * r / d] : [x, y]; }
 function stPan(px) { return clamp((px - ST.W / 2) / (ST.W / 2), -1, 1) * 0.7; }
 
 function stLayout() {
@@ -6603,7 +6606,7 @@ function stCell(x, y) {
 }
 function stSpecReset() { ST.dep = 0; for (const k in ST.pp) ST.pp[k] = 0; }
 function stSpecShare() { const r = {}; for (const k in ST.pp) r[k] = ST.dep > 1 ? clamp(ST.pp[k] / ST.dep, 0, 1) : 0; return r; }
-function stEmptyPlate() { WH.fill(0); WVL.fill(0); FA.fill(0); FR.fill(0); FG.fill(0); FB.fill(0); FU.fill(0); FV.fill(0); }
+function stEmptyPlate() { if (typeof stMoldClearStash === 'function') stMoldClearStash(); WH.fill(0); WVL.fill(0); FA.fill(0); FR.fill(0); FG.fill(0); FB.fill(0); FU.fill(0); FV.fill(0); }
 
 /* ----- cubes ----- */
 function stMakeCube(bin) {
@@ -6733,12 +6736,12 @@ function stUpdate(dt) {
 
   // sprinkling
   if (ST.down && ST.down.mode === 'spr' && ST.ptr && !ST.pouring) {
-    const inside = stInside(ST.ptr.x, ST.ptr.y + 20, 1.05);
+    const inside = stInside(ST.ptr.x, ST.ptr.y + 8, 1.08); // v209: the finger itself must be over the plate (the +20 px shift put the left and right edges out of reach)
     if (inside && ST.parts.length < 1500) {
       ST.sprUse = (ST.sprUse || 0) + dt; if (ST.sprUse > 1.1) { ST.sprUse = 0; if (!stkTake('a:' + tool.id)) ST.down.mode = 'none'; } // one charge lasts about a second of sprinkling
       const rate = tool.kind === 'pearl' ? 120 : tool.ex === 'sugar' ? 18 : tool.ex === 'flake' ? 9 : tool.ex === 'foam' ? 5 : tool.ex === 'eyes' ? 6 : tool.ex === 'shroom' ? 2.4 : tool.kind === 'ex' ? 34 : 55;
       let n = rate * dt + (ST.sprAcc || 0); const cnt = Math.floor(n); ST.sprAcc = n - cnt;
-      const u = stTo(ST.ptr.x, ST.ptr.y + 14);
+      const u = stTo(ST.ptr.x, ST.ptr.y + 14); { const dd = Math.hypot(u[0], u[1]); if (dd > 0.93) { u[0] *= 0.93 / dd; u[1] *= 0.93 / dd; } }
       for (let q = 0; q < cnt; q++) {
         const a = Math.random() * 6.28, rr = Math.random() * 0.1;
         const col = tool.kind === 'glit' ? tool.cols[(Math.random() * tool.cols.length) | 0] : null;
@@ -7166,7 +7169,7 @@ function stDraw() {
   }
   // liquid, particles, cubes live inside the plate
   sg.save();
-  stEll(ST.cx, ST.cy, ST.ix, ST.iy); sg.clip();
+  stEll(ST.cx, ST.cy, ST.ix, ST.iy); sg.rect(ST.cx - ST.ix, ST.cy - ST.iy - 90, ST.ix * 2, ST.iy + 90); sg.clip(); // v209: the clip also covers the space above the back half, so mushrooms and surprises near the far rim are not cut off
   stRenderGrid();
   sg.imageSmoothingEnabled = true; sg.imageSmoothingQuality = 'high';
   sg.drawImage(gridCv, ST.cx - ST.ix, ST.cy - ST.iy, ST.ix * 2, ST.iy * 2);
@@ -7464,6 +7467,7 @@ sv.addEventListener('pointerdown', (e) => {
     ST.cubes.splice(ST.cubes.indexOf(c), 1);
     ST.drag = { cube: c, from: 'plate', t: 1, ox: c.x, oy: c.y }; ST.down.mode = 'cube'; return;
   }
+  if (typeof moldGrab === 'function' && moldGrab(p)) { ST.down.mode = 'mold'; return; } // v208: a mould is pulled by its wall
   if (stInside(p.x, p.y, 1.05)) stFoamAt(p.x, p.y, 10).forEach(stBreakFoam);
   if (stInside(p.x, p.y, 1.05)) {
     const k = ST.tool.kind;
@@ -7472,11 +7476,11 @@ sv.addEventListener('pointerdown', (e) => {
     else if (k === 'charm') {
       if (!stkTake('a:' + ST.tool.id)) return;
       const u = stTo(p.x, p.y - 12);
-      ST.parts.push({ ch: ST.tool.ch, x: clamp(u[0], -0.8, 0.8), y: clamp(u[1], -0.8, 0.8), z: 1.1, sz: ST.tool.ch === 'pixc' ? 17 : 13, ph: 0, sp: 1, v: (Math.random() * 1000) | 0 });
+      ST.parts.push({ ch: ST.tool.ch, x: stRad(u[0], u[1], 0.93)[0], y: stRad(u[0], u[1], 0.93)[1], z: 1.1, sz: ST.tool.ch === 'pixc' ? 17 : 13, ph: 0, sp: 1, v: (Math.random() * 1000) | 0 });
       Snd.plopIn ? Snd.drip(stPan(p.x)) : 0; ST.down.mode = 'charm';
     } else if (k === 'oil' || k === 'gloss' || k === 'neon' || k === 'clear') {
       if (!stkTake('a:' + ST.tool.id)) return;
-      const u = stTo(p.x, p.y); ST.drops.push({ x: clamp(u[0], -0.8, 0.8), y: clamp(u[1], -0.8, 0.8), z: 1, gk: k === 'gloss', nk: k === 'neon', ck: k === 'clear' }); ST.down.mode = 'oil';
+      const u = stTo(p.x, p.y); ST.drops.push({ x: stRad(u[0], u[1], 0.93)[0], y: stRad(u[0], u[1], 0.93)[1], z: 1, gk: k === 'gloss', nk: k === 'neon', ck: k === 'clear' }); ST.down.mode = 'oil';
     }
   }
 });
@@ -7979,6 +7983,39 @@ const ORDERS = [
   { id: 'remotespace', d: 3, n: 'Космический пульт', s: 'Переключает каналы между галактиками.', r: [R.kind('Пульт'), R.fx('cosmos', 'Космический воск'), R.fx('glitter', 'Блёстки'), R.fx('pearl', 'Перламутр')] },
   { id: 'cherryice', d: 3, n: 'Ледяные вишни', s: 'Заморозка, прозрачность и глянец. Компот будущего.', r: [R.kind('Вишни'), R.fx('ice', 'Ледяной цвет (от 20%)'), R.fx('glass', 'Прозрачный воск'), R.fx('gloss', 'Глянец')] }
 ];
+// ---- v208: many more regular orders, made from a table so that every object comes up with a colour, an add-in and a "everything at once" wish
+(function genOrders() {
+  // [object, noun (lower case), gender: m f n p]
+  const T = [['Клубничка', 'клубничка', 'f'], ['Кот', 'кот', 'm'], ['Уточка', 'уточка', 'f'], ['Тюльпан', 'тюльпан', 'm'], ['Гриб', 'гриб', 'm'], ['Вишни', 'вишни', 'p'], ['Круассан', 'круассан', 'm'],
+    ['Капкейк', 'капкейк', 'm'], ['Флакон', 'флакон', 'm'], ['Ракушка', 'ракушка', 'f'], ['Домик-гриб', 'домик-гриб', 'm'], ['Макарон', 'макарон', 'm'], ['Бэкон', 'бэкон', 'm'], ['Кисюля', 'кисюля', 'f'],
+    ['Корона', 'корона', 'f'], ['Алмаз', 'алмаз', 'm'], ['Пончик', 'пончик', 'm'], ['Мороженое', 'мороженое', 'n'], ['Звёздочка', 'звёздочка', 'f'], ['Сердечко', 'сердечко', 'n'], ['Бабочка', 'бабочка', 'f'],
+    ['Тортик', 'тортик', 'm'], ['Пиво', 'пиво', 'n'], ['Кисюля сидит', 'кисюля', 'f'], ['Геймпад', 'геймпад', 'm'], ['Унитаз', 'унитаз', 'm'], ['Калькулятор', 'калькулятор', 'm'], ['Поп-ит', 'поп-ит', 'm'],
+    ['Телефон', 'телефон', 'm'], ['Клавиатура', 'клавиатура', 'f'], ['Мышка', 'мышка', 'f'], ['Пульт', 'пульт', 'm'], ['Пианино', 'пианино', 'n'], ['Будильник', 'будильник', 'm'], ['Кран', 'кран', 'm'],
+    ['Лампа', 'лампа', 'f'], ['Консоль', 'консоль', 'f'], ['Снежный шар', 'снежный шар', 'm'], ['Суп', 'суп', 'm'], ['Банка огурцов', 'банка огурцов', 'f'], ['Холодец', 'холодец', 'm'], ['Банан', 'банан', 'm'],
+    ['Снежок', 'снежок', 'm'], ['Иишница', 'иишница', 'f']];
+  const E = { m: 'ый', f: 'ая', n: 'ое', p: 'ые' }, ES = { m: 'ий', f: 'яя', n: 'ее', p: 'ие' };
+  const COL = [['pink', 'Розов', 'Розовый воск'], ['red', 'Красн', 'Красный воск'], ['yellow', 'Жёлт', 'Жёлтый воск'], ['green', 'Зелён', 'Зелёный воск'], ['blue', 'Син', 'Синий воск'], ['purple', 'Фиолетов', 'Фиолетовый воск'], ['white', 'Бел', 'Белый воск']];
+  const adj = (c, g) => c[1] + (c[0] === 'blue' ? ES[g] : E[g]);
+  const FX = [['glitter', 'Блёстки', 'с блёстками'], ['sugar', 'Сахарные шарики', 'с сахарными шариками'], ['confetti', 'Конфетти', 'с конфетти'], ['foil', 'Фольга', 'с фольгой'], ['flake', 'Хлопья воска', 'с хлопьями воска'],
+    ['foam', 'Пенопластовые шарики', 'с пенопластом'], ['eyes', 'Глазки-бегунки', 'с глазками'], ['pearl', 'Перламутр', 'с перламутром'], ['gloss', 'Глянец', 'с глянцем'], ['neon', 'Неоновый воск', 'с неоном'],
+    ['glass', 'Прозрачный воск', 'в стекле'], ['scent', 'Аромат', 'с ароматом'], ['charm', 'Сюрприз', 'с сюрпризом'], ['shroom', 'Грибочки', 'с грибочками']];
+  const FA = [['Праздничн', 'ый', 'ая', 'ое', 'ые'], ['Королевск', 'ий', 'ая', 'ое', 'ие'], ['Сказочн', 'ый', 'ая', 'ое', 'ые'], ['Волшебн', 'ый', 'ая', 'ое', 'ые'], ['Роскошн', 'ый', 'ая', 'ое', 'ые'], ['Нарядн', 'ый', 'ая', 'ое', 'ые'], ['Фееричн', 'ый', 'ая', 'ое', 'ые'], ['Блистательн', 'ый', 'ая', 'ое', 'ые']];
+  const S1 = ['Просто и красиво, без лишних желаний.', 'Клиент знает, чего хочет. Это редкость.', 'Скромный заказ на спокойный вечер.', 'Один цвет, никаких сюрпризов. Почти.', 'Классика, с которой не ошибёшься.', 'Тихий заказ, без суеты.', 'Для тех, кто любит попроще.', 'Заказ как заказ, но клиент очень вежливый.'];
+  const S2 = ['Цвет плюс изюминка: клиент любит, чтобы с характером.', 'Чуть-чуть магии сверху, и будет идеально.', 'Одного цвета мало, добавим что-нибудь эдакое.', 'Клиент просил «ну, чтобы запомнилось».', 'С изюминкой, но без фанатизма.', 'Скромно, но со вкусом. И с добавкой.', 'Такое не стыдно поставить на полку.'];
+  const S3 = ['Клиент не любит выбирать, поэтому всё сразу.', 'Много слоёв, много эффектов, много восторга.', 'Мастерская гордится этим заказом заранее.', 'Сложно, зато потом будет что показать друзьям.', 'Для настоящих мастеров воска.', 'Это уже не заказ, а произведение искусства.', 'Если справишься, клиент заплачет от счастья.'];
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  T.forEach(([name, noun, g], i) => {
+    // ★1: one colour
+    { const c = COL[(i * 2 + 3) % COL.length]; ORDERS.push({ id: 'g1_' + i, d: 1, n: adj(c, g) + ' ' + noun, s: S1[i % S1.length], r: [R.kind(name), R.hue(c[0], c[2])] }); }
+    // ★2: a colour and an add-in
+    { const c = COL[(i * 3 + 1) % COL.length], f = FX[(i * 5 + 2) % FX.length]; ORDERS.push({ id: 'g2_' + i, d: 2, n: cap(adj(c, g) + ' ' + noun + ' ' + f[2]), s: S2[i % S2.length], r: [R.kind(name), R.hue(c[0], c[2]), R.fx(f[0], f[1])] }); }
+    // ★3: everything at once: two add-ins and two layers, or a colour and two add-ins
+    { const f1 = FX[(i * 3 + 4) % FX.length], f2 = FX[(i * 3 + 9) % FX.length], fa = FA[i % FA.length], an = fa[0] + (g === 'm' ? fa[1] : g === 'f' ? fa[2] : g === 'n' ? fa[3] : fa[4]);
+      const r = [R.kind(name), R.fx(f1[0], f1[1]), R.fx(f2[0], f2[1])];
+      if (i % 3 === 0) r.push(R.layers(2)); else if (i % 3 === 1) { const c = COL[(i * 5 + 2) % COL.length]; r.push(R.hue(c[0], c[2])); } else r.push(R.layers(3));
+      ORDERS.push({ id: 'g3_' + i, d: 3, n: cap(an + ' ' + noun), s: S3[i % S3.length], r }); }
+  });
+})();
 const ORD_REWARD = { 1: 2, 2: 3, 3: 5 }; // cubes per order
 const ORD_COIN = { 1: 8, 2: 16, 3: 24 }; // coins per order
 const VIP_K = 2, VIP_CHANCE = 0.15; // a VIP order pays double, and comes up less often
@@ -7999,8 +8036,11 @@ function orderPick(vip) {
   const base = ORDERS.filter(o => w[o.d] > 0 && o.id !== cur && orderDoable(o));
   let pool = base.filter(o => !QS.recent.slice(-5).includes(o.id));
   if (!pool.length) pool = base; // few doable orders: let them repeat rather than get stuck
-  let tot = pool.reduce((a, o) => a + w[o.d], 0), r = Math.random() * tot;
-  for (const o of pool) { r -= w[o.d]; if (r <= 0) return o; }
+  // v208: the weight is the share of a star level split between its orders (there are far more orders now, and the levels must stay in the same proportion)
+  const cn = { 1: 0, 2: 0, 3: 0 }; pool.forEach(o => { cn[o.d]++; });
+  const wo = (o) => w[o.d] / cn[o.d];
+  let tot = pool.reduce((a, o) => a + wo(o), 0), r = Math.random() * tot;
+  for (const o of pool) { r -= wo(o); if (r <= 0) return o; }
   return pool[0] || ORDERS.find(orderDoable) || ORDERS[0];
 }
 // VIP orders (the reward of the last orders stage): a harder order with one more wish, three times the reward
@@ -8285,7 +8325,7 @@ function shopAdd(it) { it.p = priceUp(it.p); SHOP.push(it); SHOP_BY_ID[it.id] = 
   TOOLS.forEach(t => {
     if (t.kind === 'charm' && (CHARMS.find(c => c.id === t.ch).rare || CHARMS.find(c => c.id === t.ch).ev)) return; // rare surprises are a reward, not for sale
     const p = t.kind === 'charm' ? (CHARMS.find(c => c.id === t.ch).p || 40) : (toolP[t.id] == null ? 40 : toolP[t.id]);
-    shopAdd({ id: 'tool:' + t.id, g: t.kind === 'stir' ? 'Мешалки' : 'Добавки', n: t.n, e: t.e, timg: t.img, pearl: t.kind === 'pearl', p });
+    shopAdd({ id: 'tool:' + t.id, g: t.kind === 'stir' ? 'Мешалки и формы' : 'Добавки', sub: t.kind === 'stir' ? 'Мешалки' : undefined, n: t.n, e: t.e, timg: t.img, pearl: t.kind === 'pearl', p });
   });
   const packs = [['Ягодно-лимонные цвета', ['#ffc9a8', '#8e1f3a', '#d6336c', '#e040b0', '#f4ee6a']], ['Зелёно-синие цвета', ['#b5e550', '#7a8450', '#2f6b4f', '#2aa5d8', '#27346b']], ['Редкие цвета', ['#cf9ae0', '#e6cfb0', '#b9bcc8', '#c4694a', '#d4a72c']], ['Особые цвета (лёд, лава, мягкий, светлячок)', ['#bdefff', '#ff5a1f', '#f6d9ff', '#d9ff7a']]];
   packs.forEach((pk, i) => shopAdd({ id: 'cols:' + (i + 1), g: 'Цвета кубиков', n: pk[0], sw: pk[1], p: i === 3 ? 150 : 40 }));
@@ -8348,6 +8388,7 @@ function applyLocks() {
   for (const eq in EQ_DEF) if (QS[eq] !== EQ_DEF[eq] && !isOpen(eq + ':' + QS[eq])) QS[eq] = EQ_DEF[eq];
   Snd.setSet(QS.snd);
   if (typeof stkBadges === 'function') stkBadges();
+  if (typeof moldLocks === 'function') moldLocks();
 }
 function setFree(v) {
   prefs.free = v; applyPrefs(); savePrefs(); applyLocks(); closeSheet(); renderQuest();
@@ -8390,10 +8431,11 @@ function renderShop(root) {
   renderStockShop(root);
   renderCases(root);
   let grp = null, box = root, rowBox = root, subCur = null;
-  const cnt = {}, scnt = {}, SUBS = ['Обычные', 'Сквиши', 'Интерактив'];
-  // the objects are split into small sub-sections (plain, squishies, interactive)
-  const list = SHOP.filter(i => i.p !== 0 && i.g === 'Предметы').map((it, ix) => ({ it, ix })).sort((a, b) => (SUBS.indexOf(a.it.sub) - SUBS.indexOf(b.it.sub)) || (a.ix - b.ix)).map(x => x.it).concat(SHOP.filter(i => i.p !== 0 && i.g !== 'Предметы'));
-  for (const it of list) { const c = cnt[it.g] = cnt[it.g] || { o: 0, n: 0 }; c.n++; if (isOpen(it.id)) c.o++; if (it.sub) { const c2 = scnt[it.sub] = scnt[it.sub] || { o: 0, n: 0 }; c2.n++; if (isOpen(it.id)) c2.o++; } }
+  const cnt = {}, scnt = {}, SUBS = ['Обычные', 'Сквиши', 'Интерактив', 'Мешалки', 'Формы'];
+  // some groups are split into small sub-sections: objects (plain, squishies, interactive), stirrers and moulds (stirrers, moulds); a group's items always stand together
+  const gOrder = []; SHOP.forEach(i => { if (gOrder.indexOf(i.g) < 0) gOrder.push(i.g); });
+  const list = SHOP.filter(i => i.p !== 0).map((it, ix) => ({ it, ix })).sort((a, b) => (gOrder.indexOf(a.it.g) - gOrder.indexOf(b.it.g)) || (SUBS.indexOf(a.it.sub) - SUBS.indexOf(b.it.sub)) || (a.ix - b.ix)).map(x => x.it);
+  for (const it of list) { const c = cnt[it.g] = cnt[it.g] || { o: 0, n: 0 }; c.n++; if (isOpen(it.id)) c.o++; if (it.sub) { const kk = it.g + '/' + it.sub, c2 = scnt[kk] = scnt[kk] || { o: 0, n: 0 }; c2.n++; if (isOpen(it.id)) c2.o++; } }
   for (const it of list) {
     if (it.g !== grp) {
       if (grp && EQ_GROUP[grp]) plainRow(box, EQ_GROUP[grp]);
@@ -8405,9 +8447,9 @@ function renderShop(root) {
       root.appendChild(hb); root.appendChild(box); rowBox = box; subCur = null;
     }
     if (it.sub && it.sub !== subCur) {
-      subCur = it.sub; const k0 = 'Предметы/' + subCur;
+      subCur = it.sub; const k0 = it.g + '/' + subCur, sk = it.g + '/' + subCur;
       const sb = h('button', 'shop-h sub'); sb.type = 'button'; sb.setAttribute('aria-expanded', SHOP_OPEN[k0] ? 'true' : 'false');
-      const st = h('span', null, subCur); st.appendChild(h('span', 'cnt', scnt[subCur].o + '/' + scnt[subCur].n)); sb.appendChild(st); sb.appendChild(h('i', 'chev', '▾'));
+      const st = h('span', null, subCur); st.appendChild(h('span', 'cnt', scnt[sk].o + '/' + scnt[sk].n)); sb.appendChild(st); sb.appendChild(h('i', 'chev', '▾'));
       const sx = h('div', 'shop-sec'); sx.hidden = !SHOP_OPEN[k0];
       sb.addEventListener('click', () => { SHOP_OPEN[k0] = sx.hidden; sx.hidden = !sx.hidden; sb.setAttribute('aria-expanded', sx.hidden ? 'false' : 'true'); });
       box.appendChild(sb); box.appendChild(sx); rowBox = sx;
@@ -8738,15 +8780,19 @@ function sqStep(dt) {
   const steps = Math.max(1, Math.ceil(dt / 0.008)), h = dt / steps;
   for (let i = 0; i < steps; i++) {
     // v204: a toy in wax is pressed less deep and springs more softly (the part next to the wax has nowhere to go, so the full spring looked like a jerk)
-    const wx = G.layers.length > 0, target = SQ.down ? (wx ? 0.8 : 1) : 0;
+    // v208: while the wax is still soft the toy presses in with full force and springs all the way back (the wax follows it); only a toy under set wax is pressed less deep
+    const wx = G.layers.length > 0 && !sqWaxSoft(), target = SQ.down ? (wx ? 0.9 : 1) : 0;
     SQ.v += ((target - SQ.k) * (wx ? 170 : 300) - SQ.v * (wx ? 15 : 11)) * h;
     SQ.k += SQ.v * h;
   }
   if (!SQ.down && Math.abs(SQ.k) < 0.004 && Math.abs(SQ.v) < 0.02) { SQ.k = 0; SQ.v = 0; }
-  // soft wax keeps part of every dent
-  if (SQ.down && G.layers.length && G.cool < 0.97 && !G.pieces) sqSoak(dt);
-  // the wax sets while the finger is still down: it freezes exactly as it looks now, the toy underneath springs back
-  if (SQ.down && SQ.soft && G.layers.length && G.cool >= 0.97) { sqFreeze(); SQ.down = false; if (SQ.k > 0.3) Snd.sqUp(pan(G.ox)); }
+  // v208: soft wax no longer keeps part of every dent: the toy returns to its size. The wax sets in the position it has at that moment:
+  // while the finger is down it freezes exactly as it looks now (the toy underneath springs back), and if the toy is still wobbling back it freezes as it is
+  if (SQ.soft && G.layers.length && G.cool >= 0.97 && !G.pieces) {
+    if (SQ.down) { sqFreeze(); SQ.down = false; if (SQ.k > 0.3) Snd.sqUp(pan(G.ox)); }
+    else if (Math.abs(SQ.k) > 0.02) { sqFreeze(); SQ.k = 0; SQ.v = 0; }
+    SQ.soft = false;
+  }
 }
 
 function sqFreeze() {
@@ -8911,8 +8957,9 @@ function sqDrawSprite() {
   if (G.layers.length && G.pieces && G.shell && sqActive()) {
     const fd = sqFadeField();
     sqMesh(g, sp, -S / 2, 0, S, sp.height, (x, y) => {
-      const t = T ? sqToyAt(x, y) : [0, 0], d0 = fd(x, y), m = d0 * 3; // v206: under the wax 0, a short ramp (a few px) beyond its edge and the toy moves freely; it may slip a little under the wax rather than stand still
-      const e = sqElastic(x, y), l = Math.hypot(e[0], e[1]), f = l > m ? m / l : 1;
+      // v208: the press fades out smoothly (smoothstep) over the last ~28% of the toy before the wax edge (7% was still a hard shear line: the movement dropped from 16 px to 0 in 10 px)
+      const t = T ? sqToyAt(x, y) : [0, 0], q = Math.min(1, fd(x, y) / (0.28 * S)), f = q * q * (3 - 2 * q);
+      const e = sqElastic(x, y);
       return [t[0] + e[0] * f, t[1] + e[1] * f];
     }, null, 24);
     return;
@@ -9562,8 +9609,8 @@ var RELOAD = { away: 0, fn: () => location.reload() };
 function reloadBusy() { try { return !!(ST.on || ST.cubes.length || ST.V > 0.02); } catch (e) { return false; } }
 var reloadWait = 0;
 function reloadFresh(goneSec, late) {
-  if (reloadBusy()) { // try again later, as soon as the workshop is empty and closed
-    if (!reloadWait) reloadWait = setInterval(() => { if (!reloadBusy() && !document.hidden) { clearInterval(reloadWait); reloadWait = 0; reloadFresh(goneSec, true); } }, 3000);
+  if (reloadBusy()) { // v207: the workshop is open (or goo lies on the plate): no reload at all this time. It used to wait and then fire in the middle of the game a minute or two later
+    try { window.dispatchEvent(new Event('resize')); } catch (e) { }
     return;
   }
   if (REC.on || SAVEUI.wiped) return;
@@ -9895,7 +9942,7 @@ function accCard(card) {
   if (!ACC.uid) {
     card.appendChild(h('div', 'ord-n', 'Войти или создать аккаунт'));
     card.appendChild(h('div', 'opt-note', 'Логин и пароль нужны, чтобы попасть в таблицу и хранить прогресс в облаке: с любого телефона зашла, и всё на месте. Ник в таблице потом можно поменять, а логин для входа остаётся.'));
-    const ni = h('input', 'acc-in'); ni.type = 'text'; ni.placeholder = 'логин (3–14 символов)'; ni.maxLength = 40; ni.autocomplete = 'username'; ni.value = TOPF.nick; ni.addEventListener('input', () => { TOPF.nick = ni.value; });
+    const ni = h('input', 'acc-in'); ni.type = 'text'; ni.placeholder = 'логин (3–14 символов)'; ni.maxLength = 40; ni.autocomplete = 'username'; ni.value = TOPF.nick; ni.addEventListener('input', () => { TOPF.nick = ni.value; }); // the sign-in field takes up to 40 so that old accounts with a long login can still get in; a NEW nick is checked at 14 by the nick rules
     const pi = pwField('пароль (6–40 символов)', 'pass', 'current-password', 40);
     card.appendChild(ni); card.appendChild(pi);
     const row = h('div', 'savebtns');
@@ -9922,12 +9969,12 @@ function accCard(card) {
     const lo = h('button', null, 'Выйти'); lo.type = 'button'; lo.addEventListener('click', () => { askConfirm('Выйти из аккаунта? Прогресс на этом устройстве останется.', () => { accOut(); TOPF.msg = ''; accRender(); }, null, ['Выйти', 'Остаться']); });
     row.appendChild(sv); row.appendChild(pw); row.appendChild(lo); card.appendChild(row);
     if (TOPF.pw) {
-      const mk = (ph, key, ac, max) => { const i2 = h('input', 'acc-in'); i2.type = 'text'; i2.placeholder = ph; if (max) i2.maxLength = max; i2.autocomplete = ac; i2.value = TOPF[key] || ''; i2.addEventListener('input', () => { TOPF[key] = i2.value; }); return i2; };
+      const mk = (ph, key, ac, max) => { const i2 = h('input', 'acc-in'); i2.type = 'text'; i2.placeholder = ph; if (max) i2.maxLength = max; i2.autocomplete = ac; i2.value = TOPF[key] || ''; i2.addEventListener('input', () => { if (key === 'nnick') { const ch = [...i2.value]; if (ch.length > 14) i2.value = ch.slice(0, 14).join(''); } TOPF[key] = i2.value; }); return i2; };
       const run = async (fn, ok) => { TOPF.pmsg = 'Секунду…'; accRender(); try { await fn(); TOPF.pmsg = ok; } catch (e) { TOPF.pmsg = e && e.message && !/^[A-Z_ :0-9]+$/.test(e.message) && !e.http && !e.net ? e.message : fbErrText(e); } accRender(); };
       const btn = (t, f, cls) => { const b3 = h('button', cls || 'top-ref', t); b3.type = 'button'; b3.addEventListener('click', f); return b3; };
       const box = (title, note, cls) => { const b4 = h('div', 'acc-box' + (cls ? ' ' + cls : '')); b4.appendChild(h('div', 'acc-sec-t', title)); if (note) b4.appendChild(h('div', 'opt-note', note)); card.appendChild(b4); return b4; };
       const b1 = box('✏️ Ник в таблице', 'Так тебя видят другие. Пароль не нужен.' + (ACC.login && ACC.login !== ACC.nick ? ' Вход остаётся по логину «' + ACC.login + '».' : ''));
-      b1.appendChild(mk('новый ник в таблице (3–14 символов, можно пробел и смайлики)', 'nnick', 'off', 40));
+      b1.appendChild(mk('новый ник в таблице (3–14 символов, можно пробел и смайлики)', 'nnick', 'off'));
       b1.appendChild(btn('Сменить ник в таблице', () => { const nn = nickNorm(TOPF.nnick); run(async () => { await accChangeNick('', nn); TOPF.nnick = ''; TOPF.pw = false; showInfo('Ник в таблице: ' + nn, 2400); }, 'Ник в таблице сменён. Вход остаётся по логину: ' + (ACC.login || '')); }));
       const b2 = box('🔑 Пароль', TOPF.needOld ? 'Вход устарел, введи текущий пароль один раз.' : 'Ты уже в аккаунте, старый пароль не нужен.');
       if (TOPF.needOld) b2.appendChild(pwField('текущий пароль', 'opass', 'current-password', 40));
@@ -10746,6 +10793,143 @@ const MIXO = [
   { id: 'm_sh_target', d: 3, n: 'Круглая мишень', s: 'Круг: в центре жёлтое, дальше оранжевое, по краю красное.', t: 'rad', st: [4, 3, 1], sh: 'disc', cov: [0.25, 0.65] },
   { id: 'm_sh_whirl', d: 3, n: 'Вихрь в кружке', s: 'Круглая лужица: розовый, жёлтый и голубой по кругу, как в леденце.', t: 'swirl', st: [0, 4, 8], sh: 'disc', cov: [0.25, 0.65] }
 ];
+// v208: a lot more mixing orders. [id, stars, name, story, type, stops (shelf slots), add-ins]
+// shelf slots: 0 розовый 1 красный 2 коралл 3 оранжевый 4 жёлтый 5 мята 6 зелёный 7 бирюза 8 голубой 9 синий 10 лаванда 11 фиолетовый 12 коричневый 13 белый 14 чёрный
+(function moreMixo() {
+  const L = [
+    // ★1: one favourite colour (the plain ones)
+    ['n_red', 1, 'Красная жижа', 'Ровный красный, как помада. Без разводов.', 'solid', [1]],
+    ['n_coral', 1, 'Коралловая жижа', 'Тёплый коралл, один ровный цвет.', 'solid', [2]],
+    ['n_orange', 1, 'Апельсиновая жижа', 'Ровный оранжевый, как мандарин.', 'solid', [3]],
+    ['n_yellow', 1, 'Утиная жижа', 'Ровный жёлтый, как у резиновой уточки.', 'solid', [4]],
+    ['n_green', 1, 'Зелёная жижа', 'Ровная зелёная, как трава после дождя.', 'solid', [6]],
+    ['n_turq', 1, 'Бирюзовая жижа', 'Ровная бирюза, как море на открытке.', 'solid', [7]],
+    ['n_blue', 1, 'Синяя жижа', 'Ровный синий, без белых пятен.', 'solid', [9]],
+    ['n_laven', 1, 'Лавандовая жижа', 'Ровная лаванда, как саше в шкафу.', 'solid', [10]],
+    ['n_purple', 1, 'Виноградная жижа', 'Ровный фиолетовый, как виноградный сок.', 'solid', [11]],
+    ['n_white', 1, 'Сметанная жижа', 'Ровная белая, как сметана.', 'solid', [13]],
+    ['n_cocoa', 1, 'Какао', 'Ровный коричневый. Тёплый и уютный.', 'solid', [12]],
+    ['n_ink', 1, 'Чернильная жижа', 'Ровный чёрный, без единого блика.', 'solid', [14]],
+    // ★1: two colours to stir into one
+    ['n_marsh', 1, 'Зефир', 'Розовый пополам с белым: размешай до ровного зефирного.', 'solid', [0, 13]],
+    ['n_cornfl', 1, 'Василёк', 'Синий пополам с белым, получится ровный голубой.', 'solid', [9, 13]],
+    ['n_yogurt', 1, 'Клубничный йогурт', 'Красный пополам с белым, размешай ровно.', 'solid', [1, 13]],
+    ['n_mandarin', 1, 'Мандариновый сок', 'Красный пополам с жёлтым: должен выйти оранжевый.', 'solid', [1, 4]],
+    ['n_pistach', 1, 'Фисташковое мороженое', 'Зелёный пополам с белым, ровный.', 'solid', [6, 13]],
+    ['n_lilac', 1, 'Сирень', 'Розовый пополам с синим: выйдет сиреневый.', 'solid', [0, 9]],
+    ['n_kiwi', 1, 'Киви', 'Жёлтый пополам с зелёным, размешай до ровного.', 'solid', [4, 6]],
+    ['n_milkch', 1, 'Молочный шоколад', 'Коричневый пополам с белым.', 'solid', [12, 13]],
+    // ★1: a colour with an add-in
+    ['n_redglit', 1, 'Красный глиттер', 'Ровный красный, а в нём блёстки.', 'solid', [1], ['glitter']],
+    ['n_bluepearl', 1, 'Синий перламутр', 'Ровная синяя жижа с перламутром.', 'solid', [9], ['pearl']],
+    ['n_orsugar', 1, 'Апельсин в сахаре', 'Оранжевая жижа и сахарные шарики.', 'solid', [3], ['sugar']],
+    ['n_cotton', 1, 'Сахарная вата', 'Розовый пополам с белым и сахарные шарики сверху.', 'solid', [0, 13], ['sugar']],
+    ['n_partymilk', 1, 'Праздничное молоко', 'Белая жижа и конфетти. Повод найдётся.', 'solid', [13], ['confetti']],
+    ['n_turqfoil', 1, 'Бирюза с фольгой', 'Ровная бирюза, а в ней кусочки фольги.', 'solid', [7], ['foil']],
+    ['n_mintfoam', 1, 'Мятная пенка', 'Ровная мятная жижа и пенопластовые шарики.', 'solid', [5], ['foam']],
+    ['n_snowflk', 1, 'Снежные хлопья', 'Белая жижа, а сверху хлопья воска.', 'solid', [13], ['flake']],
+    ['n_eyesyel', 1, 'Жёлтые глазки', 'Ровная жёлтая жижа, из которой смотрят глазки.', 'solid', [4], ['eyes']],
+    ['n_pinkscent', 1, 'Ароматная розовая', 'Ровная розовая жижа и аромат.', 'solid', [0], ['scent']],
+    ['n_neonblue', 1, 'Неоновая синька', 'Ровный синий, который светится.', 'solid', [9], ['neon']],
+    ['n_pinkclear', 1, 'Прозрачный розовый', 'Ровная розовая жижа, но прозрачная.', 'solid', [0], ['clear']],
+    // ★2: gradients of two colours
+    ['n_fire', 2, 'Огонёк', 'Красный переходит в жёлтый.', 'lin', [1, 4]],
+    ['n_sorbet', 2, 'Сорбет', 'Оранжевый переходит в розовый.', 'lin', [3, 0]],
+    ['n_dusk', 2, 'Сумерки', 'Синий переходит в розовый.', 'lin', [9, 0]],
+    ['n_forestlake', 2, 'Озеро в лесу', 'Зелёный переходит в синий.', 'lin', [6, 9]],
+    ['n_orchid', 2, 'Орхидея', 'Фиолетовый переходит в розовый.', 'lin', [11, 0]],
+    ['n_cloud', 2, 'Облако', 'Синий переходит в белый.', 'lin', [9, 13]],
+    ['n_grape', 2, 'Ночной виноград', 'Чёрный переходит в фиолетовый.', 'lin', [14, 11]],
+    ['n_lemcream', 2, 'Лимонный крем', 'Жёлтый переходит в белый.', 'lin', [4, 13]],
+    ['n_coralla', 2, 'Коралловая лаванда', 'Коралл переходит в лаванду.', 'lin', [2, 10]],
+    ['n_mintice', 2, 'Мятный лёд', 'Мятный переходит в синий.', 'lin', [5, 9]],
+    ['n_mango', 2, 'Закат над морем', 'Оранжевый переходит в синий.', 'lin', [3, 9]],
+    ['n_cherrynight', 2, 'Вишнёвая ночь', 'Красный темнеет до чёрного.', 'lin', [1, 14]],
+    ['n_caramel', 2, 'Шоколадная глазурь', 'Коричневый переходит в розовый.', 'lin', [12, 0]],
+    ['n_mojito', 2, 'Павлин', 'Бирюзовый переходит в фиолетовый.', 'lin', [7, 11]],
+    // ★2: a round spot, rings, halves
+    ['n_redsun', 2, 'Красная точка', 'Красный круг посередине на белом фоне.', 'spot', [1, 13]],
+    ['n_yelmoon', 2, 'Жёлтая луна', 'Жёлтый круг посередине на синем небе.', 'spot', [4, 9]],
+    ['n_pearl', 2, 'Жемчужина', 'Белый круг посередине на чёрном.', 'spot', [13, 14]],
+    ['n_peony', 2, 'Пион', 'В центре красный, к краям светлеет до белого.', 'rad', [1, 13]],
+    ['n_sunfl', 2, 'Подсолнух', 'Чёрная серединка и жёлтые лепестки.', 'rad', [14, 4]],
+    ['n_whirlpool', 2, 'Пена на воде', 'В центре синий, к краям белый.', 'rad', [9, 13]],
+    ['n_violet', 2, 'Фиалка', 'В центре фиолетовый, к краям белый.', 'rad', [11, 13]],
+    ['n_cactus', 2, 'Киви в разрезе', 'В центре зелёный, к краям жёлтый.', 'rad', [6, 4]],
+    ['n_redwhite', 2, 'Красное с белым', 'Половина красная, половина белая, на стыке мягкий переход.', 'bands', [1, 13]],
+    ['n_bluyel', 2, 'Две половинки', 'Половина синяя, половина жёлтая, стык мягкий.', 'bands', [9, 4]],
+    ['n_cottonc', 2, 'Сладкая вата', 'Половина розовая, половина голубая.', 'bands', [0, 8]],
+    ['n_hallow', 2, 'Хэллоуин', 'Половина фиолетовая, половина оранжевая.', 'bands', [11, 3]],
+    ['n_chess', 2, 'Чёрное и белое', 'Половина чёрная, половина белая, стык мягкий.', 'bands', [14, 13]],
+    ['n_lemlime', 2, 'Лайм и лимон', 'Половина зелёная, половина жёлтая.', 'bands', [6, 4]],
+    // ★2: three colours mixed into one, and add-in variants
+    ['n_pastel', 2, 'Пастельный микс', 'Розовый, белый и голубой: размешай всё в один ровный цвет.', 'solid', [0, 13, 8]],
+    ['n_vanilla', 2, 'Ванильный крем', 'Жёлтый, розовый и белый, размешай в один ровный.', 'solid', [4, 0, 13]],
+    ['n_stormfoil', 2, 'Грозовая туча', 'Чёрный пополам с белым, получится серый, а в нём фольга.', 'solid', [14, 13], ['foil']],
+    ['n_firegl', 2, 'Огонёк с блёстками', 'Красный переходит в жёлтый, и всё в блёстках.', 'lin', [1, 4], ['glitter']],
+    ['n_lakepearl', 2, 'Озеро с перламутром', 'Зелёный переходит в синий, сверху перламутр.', 'lin', [6, 9], ['pearl']],
+    ['n_sorbsugar', 2, 'Сорбет в сахаре', 'Оранжевый переходит в розовый, и сахарные шарики.', 'lin', [3, 0], ['sugar']],
+    ['n_cloudsnow', 2, 'Облако со снежинками', 'Синий переходит в белый, и падают снежинки.', 'lin', [9, 13], ['snowf']],
+    ['n_mojfoam', 2, 'Павлин с пенкой', 'Бирюзовый переходит в фиолетовый, сверху пенопласт.', 'lin', [7, 11], ['foam']],
+    ['n_coralconf', 2, 'Коралловое конфетти', 'Коралл переходит в лаванду, сверху конфетти.', 'lin', [2, 10], ['confetti']],
+    ['n_peonyglit', 2, 'Пион с блёстками', 'Красная серединка светлеет к краям, и всё блестит.', 'rad', [1, 13], ['glitter']],
+    ['n_sunfleyes', 2, 'Подсолнух с глазками', 'Чёрная серединка, жёлтые лепестки и глазки.', 'rad', [14, 4], ['eyes']],
+    ['n_chessgloss', 2, 'Чёрное и белое с глянцем', 'Половина чёрная, половина белая, всё глянцевое.', 'bands', [14, 13], ['gloss']],
+    ['n_caramscent', 2, 'Шоколад с ароматом', 'Коричневый переходит в розовый и вкусно пахнет.', 'lin', [12, 0], ['scent']],
+    // ★3: three colours
+    ['n_traffic', 3, 'Светофор', 'Красный, жёлтый и зелёный.', 'lin', [1, 4, 6]],
+    ['n_cotsky', 3, 'Сахарное небо', 'Розовый, белый и голубой.', 'lin', [0, 13, 8]],
+    ['n_tricol', 3, 'Триколор', 'Синий, белый и красный.', 'lin', [9, 13, 1]],
+    ['n_autumn', 3, 'Осенний лес', 'Зелёный, жёлтый и оранжевый.', 'lin', [6, 4, 3]],
+    ['n_nightcity', 3, 'Ночной город', 'Чёрный, фиолетовый и розовый.', 'lin', [14, 11, 0]],
+    ['n_deep', 3, 'Глубина', 'Голубой, синий и фиолетовый.', 'lin', [8, 9, 11]],
+    ['n_flame', 3, 'Пламя', 'Жёлтый, оранжевый и красный.', 'lin', [4, 3, 1]],
+    ['n_pastelrain', 3, 'Пастельная радуга', 'Мятный, голубой и лавандовый.', 'lin', [5, 8, 10]],
+    ['n_pumpkin', 3, 'Тыквенный латте', 'Коричневый, оранжевый и жёлтый.', 'lin', [12, 3, 4]],
+    ['n_seafoam', 3, 'Морская пена', 'Бирюза, голубой и белый.', 'lin', [7, 8, 13]],
+    ['n_velvetnt', 3, 'Бархатная ночь', 'Красный, фиолетовый и чёрный.', 'lin', [1, 11, 14]],
+    ['n_fruitice', 3, 'Фруктовый лёд', 'Лаванда, розовый и жёлтый.', 'lin', [10, 0, 4]],
+    // ★3: four colours
+    ['n_tropic', 3, 'Тропики', 'Синий, бирюзовый, зелёный и жёлтый.', 'lin', [9, 7, 6, 4]],
+    ['n_firesky', 3, 'Огненное небо', 'Жёлтый, оранжевый, красный и фиолетовый.', 'lin', [4, 3, 1, 11]],
+    ['n_party', 3, 'Вечеринка', 'Чёрный, фиолетовый, розовый и жёлтый.', 'lin', [14, 11, 0, 4]],
+    ['n_rainmini', 3, 'Радуга-минутка', 'Четыре полосы: красная, жёлтая, зелёная и синяя.', 'bands', [1, 4, 6, 9]],
+    ['n_pastelbands', 3, 'Пастельные полосы', 'Четыре полосы: розовая, белая, голубая и лавандовая.', 'bands', [0, 13, 8, 10]],
+    ['n_nightbands', 3, 'Ночное небо', 'Четыре полосы: чёрная, фиолетовая, синяя и голубая.', 'bands', [14, 11, 9, 8]],
+    // ★3: stripes, rings, glow and swirls with three colours
+    ['n_basil', 3, 'Базилик, моцарелла, томат', 'Три полосы: зелёная, белая и красная.', 'bands', [6, 13, 1]],
+    ['n_candystripe', 3, 'Леденцовые полосы', 'Три полосы: розовая, жёлтая и голубая.', 'bands', [0, 4, 8]],
+    ['n_violetbands', 3, 'Фиалковые полосы', 'Три полосы: фиолетовая, лавандовая и белая.', 'bands', [11, 10, 13]],
+    ['n_rose', 3, 'Роза', 'В центре белый, дальше розовый, по краю красный.', 'rad', [13, 0, 1]],
+    ['n_iceberg', 3, 'Айсберг', 'В центре синий, дальше голубой, по краю белый.', 'rad', [9, 8, 13]],
+    ['n_daisy', 3, 'Ромашка', 'В центре жёлтый, дальше белый, по краю зелёный.', 'rad', [4, 13, 6]],
+    ['n_abyss', 3, 'Бездна', 'В центре чёрный, дальше синий, по краю голубой.', 'rad', [14, 9, 8]],
+    ['n_lavdawn', 3, 'Рассвет в лаванде', 'Розовый свет сбоку, потом оранжевый и фиолетовый. Сторона любая.', 'glow', [0, 3, 11], { pth: 2.4 }],
+    ['n_morning', 3, 'Утренний свет', 'Голубой свет сбоку, потом белый и розовый. Сторона любая.', 'glow', [8, 13, 0], { pth: 2.4 }],
+    ['n_embers', 3, 'Угли', 'Жёлтый жар сбоку, потом красный и чёрный. Сторона любая.', 'glow', [4, 1, 14], { pth: 2.4 }],
+    ['n_wave', 3, 'Снежный водоворот', 'Синий, голубой и белый по кругу.', 'swirl', [9, 8, 13]],
+    ['n_citrus', 3, 'Цитрусовая карусель', 'Оранжевый, жёлтый и зелёный по кругу.', 'swirl', [3, 4, 6]],
+    ['n_rasp', 3, 'Малиновое мороженое', 'Красный, розовый и белый по кругу.', 'swirl', [1, 0, 13]],
+    ['n_rainswirl', 3, 'Радужная карусель', 'Красный, жёлтый, зелёный и синий по кругу.', 'swirl', [1, 4, 6, 9]],
+    // ★3: with add-ins
+    ['n_tropicpearl', 3, 'Тропики с перламутром', 'Синий, бирюзовый, зелёный и жёлтый, сверху перламутр.', 'lin', [9, 7, 6, 4], ['pearl']],
+    ['n_neoncity', 3, 'Неоновый город', 'Чёрный, фиолетовый и розовый, и всё светится.', 'lin', [14, 11, 0], ['neon']],
+    ['n_pastelconf', 3, 'Пастельные полосы с конфетти', 'Розовая, белая, голубая и лавандовая полосы, сверху конфетти.', 'bands', [0, 13, 8, 10], ['confetti']],
+    ['n_icebsnow', 3, 'Айсберг со снежинками', 'Синий в центре, дальше голубой, по краю белый, и падают снежинки.', 'rad', [9, 8, 13], ['snowf']],
+    ['n_roseglit', 3, 'Роза с блёстками', 'Белая серединка, розовый, красный по краю, и всё в блёстках.', 'rad', [13, 0, 1], ['glitter']],
+    ['n_rainfoil', 3, 'Радужная карусель с фольгой', 'Красный, жёлтый, зелёный и синий по кругу, и фольга.', 'swirl', [1, 4, 6, 9], ['foil']],
+    ['n_nighteyes', 3, 'Ночное небо с глазками', 'Чёрная, фиолетовая, синяя и голубая полосы, и глазки.', 'bands', [14, 11, 9, 8], ['eyes']],
+    ['n_autumnshr', 3, 'Осенний лес с грибами', 'Зелёный, жёлтый и оранжевый, а в лесу грибы.', 'lin', [6, 4, 3], ['shroom']],
+    ['n_glassrain', 3, 'Стеклянная радуга', 'Красная, жёлтая, зелёная и синяя полосы, жижа прозрачная.', 'bands', [1, 4, 6, 9], ['clear']],
+    ['n_pumpgloss', 3, 'Глянцевый латте', 'Коричневый, оранжевый и жёлтый, всё глянцевое.', 'lin', [12, 3, 4], ['gloss']],
+    ['n_magicnight', 3, 'Волшебная ночь', 'Фиолетовый, синий и розовый по кругу, и блёстки с перламутром.', 'swirl', [11, 9, 0], ['glitter', 'pearl']],
+    ['n_fireworks', 3, 'Фейерверк', 'Чёрный, фиолетовый и жёлтый, сверху конфетти и блёстки.', 'lin', [14, 11, 4], ['confetti', 'glitter']]
+  ];
+  L.forEach(([id, d, n, s, t, st, a, x]) => {
+    if (a && !Array.isArray(a)) { x = a; a = null; }
+    MIXO.push(Object.assign({ id: 'm_' + id, d, n, s, t, st }, a && a.length ? { add: a } : {}, x || {}));
+  });
+})();
 function mixoById(id) { return MIXO.find(o => o.id === id); }
 function mixoCur() { return QS.mixo && mixoById(QS.mixo.id); }
 function mixoRot(o) { return o.t === 'lin' || o.t === 'bands' || o.t === 'glow' || o.t === 'swirl'; }
@@ -10765,8 +10949,11 @@ function mixoNew() {
   const cur = QS.mixo && QS.mixo.id, hist = (QS.mixo && QS.mixo.h || []).concat(cur ? [cur] : []).slice(-4), w = { 1: 3, 2: 4, 3: 4 };
   let base = MIXO.filter(o => o.id !== cur && mixoDoable(o)), pool = base.filter(o => !hist.includes(o.id));
   if (!pool.length) pool = base; if (!pool.length) pool = MIXO.filter(o => o.id !== cur);
-  let tot = pool.reduce((a, o) => a + w[o.d], 0), r = Math.random() * tot, pick = pool[0];
-  for (const o of pool) { r -= w[o.d]; if (r <= 0) { pick = o; break; } }
+  // v208: the weight is the share of a star level split between its orders, so a level with a lot of orders does not crowd out the others
+  const cn = { 1: 0, 2: 0, 3: 0 }; pool.forEach(o => { cn[o.d]++; });
+  const wo = (o) => w[o.d] / cn[o.d];
+  let tot = pool.reduce((a, o) => a + wo(o), 0), r = Math.random() * tot, pick = pool[0];
+  for (const o of pool) { r -= wo(o); if (r <= 0) { pick = o; break; } }
   QS.mixo = { id: pick.id, h: hist };
 }
 function mixoEnsure() { if (!mixoCur()) mixoNew(); return mixoCur(); }
@@ -10866,7 +11053,7 @@ function mixoShape(o) {
   let f = Math.max(0, Math.min(1, (res.iou - lo) / (0.92 - lo))); f = f * f * (3 - 2 * f);
   const cv = o.cov;
   if (cv) { if (res.cover < cv[0]) f *= Math.max(0, 1 - (cv[0] - res.cover) / (cv[0] * 0.5)); else if (res.cover > cv[1]) f *= Math.max(0, 1 - (res.cover - cv[1]) / 0.2); }
-  if (o.sh === 'rect' && o.ar) { const ar = res.ar, d = ar < o.ar[0] ? o.ar[0] - ar : ar > o.ar[1] ? ar - o.ar[1] : 0; f *= Math.max(0, 1 - d / 0.35); }
+  if (o.sh === 'rect' && o.ar) { const ar = o.ar[0] >= 1 ? Math.max(res.ar, 1 / res.ar) : res.ar, d = ar < o.ar[0] ? o.ar[0] - ar : ar > o.ar[1] ? ar - o.ar[1] : 0; f *= Math.max(0, 1 - d / 0.35); }
   res.f = f; return res;
 }
 function mixoMinCover(o) { return o.cov ? Math.min(MIXO_COVER, o.cov[0] * 0.6) : MIXO_COVER; }
@@ -11581,7 +11768,7 @@ function renderNyShop(root) {
   const box = h('div', 'shop-sec'); box.hidden = !SHOP_OPEN[k0];
   hb.addEventListener('click', () => { SHOP_OPEN[k0] = box.hidden; box.hidden = !box.hidden; hb.setAttribute('aria-expanded', box.hidden ? 'false' : 'true'); });
   root.appendChild(hb); root.appendChild(box);
-  box.appendChild(h('div', 'opt-note', okN(25) ? '✨ Призы открываются по этапам сбора' : 'Призы за ёлку 2027 получают все, кто вложил от ' + NY_MIN + ' 🪙: с каждым этапом сбора (от 12,5% до 100%) открывается что-то своё. Купить их нельзя.'));
+  box.appendChild(h('div', 'opt-note', 'Призы за ёлку получают все, кто вложил от ' + NY_MIN + ' 🪙. Открываются по этапам сбора.'));
   const lockInfo = st => () => { Snd.tick(0); showInfo('🔒 Приз ёлки 2027 за ' + nyP(st) + '%: вложи от ' + NY_MIN + ' 🪙 в ёлку (кнопка 🎄 рядом с лабой), и когда сбор дойдёт до ' + nyP(st) + '%, он станет твоим', 4200); };
   const nameOf = (n, st, chip) => { const sp = h('span', 'shop-n', n); sp.appendChild(h('span', 'ny-st', nyP(st) + '%')); if (chip) sp.appendChild(h('span', 'ny-st', chip)); return sp; };
   E.forEach(e => {
@@ -11609,49 +11796,85 @@ function renderNyShop(root) {
   nySync();
 })();
 /* ===== v207: moulds (формы) for the melting plate =====
-   A mould is a ring-shaped wall on the plate: the cells under the frame image are cut out of MASK (the bare plate stays in MASK0), so the liquid
-   solver treats the wall like the plate rim: nothing flows through it, in or out. Taking the mould off puts the cells back and the liquid levels out as usual.
+   A mould is a thin frame drawn in code (a ring and a rectangle). Its wall is cut out of MASK (the bare plate stays in MASK0), so the liquid solver treats the
+   wall like the plate rim: nothing flows through it, in or out. The wax that lay under the wall is not pushed away: it waits in a stash and comes back when the
+   wall is lifted (or when the mould is made smaller). Taking the mould off puts the cells back and the liquid levels out as usual.
    The stirrer and the mould are separate choices: both can be on at once. */
-const MOLD_IMG = {
-  moldring: 'data:image/webp;base64,UklGRlZCAABXRUJQVlA4WAoAAAAQAAAAUwEAUwEAQUxQSNAdAAAB/yckSPD/eGtEpO4TECNJjtvs7o1/KP+ABRA4lAOI6P8EaNeP1evthhp79qGqqhOGvZouxiN/wkYtrYdvZdvAo1pqH2zD9xUC2/C9qh5sw6JaBNi+RIBtJtUl4NFvj/Rt+1tS3tu+bSSNt+UxxXY0kkTtk2VfLtJk3JHYvkXXvfL/DNu5Jf9XbhkTJUE3pa1ij0hJ6PqpeEgz6KlKJkrSVFX50ZQk0FBvtSAJHKv5TJAEDtUeSeBIbQlIAnv1dCUgSWy/Xg8839InzA7WniQ4UusNCdhSp3fV28NQ0LaNlIY/6+2eDUFETEAe6W0zC7mdIGQtpFduA28cY70BeaE11yfgziZfSx7aPwLohYDm0yNS81uqtFFlPCVhXu1UyKw1CWqGKSnAVKIKqFliWUq7gMadOWUBqmVt1GwAUGXD5gAUFpYUN3jGcZqomQdICmOoqeoqplSiGtUZSxsAJwTS9f6Tr594TfczfIwl5JnWPNqShD6E3udoqi232UvWklEu1Yw3tm+erW1b5la2rft5/wiFICSFJEshZrbIDB1smZ3ujJk5mJmqozaOIM9g1MZJjFEcNWZmZubh+N63IKd7+78/FKE2ShExAf6wbTs2R9q+7TiOs2qWnse2bdu2bdu2rbE9mVawdMwnFVvtTiOZ2Jk4FdzXeewPK3XXct/X+W9ETABua9uWKZJ0v+/PtLu7e/ehjssRuLtPuaW7FO6QEEBEEEbY/z4bkDP1/kDVtxkRE0B/lAQevHKo1WpOzsxMT7RaY83m8MiAuaGI6Wg4GPS6p+3jVqvd73bPuNAcJFEWZaLD2YHZ5dWlpcWpVmu0KcrVsNfttnd2t7e2X0w5v2ARKgOS8ACG5ub2dnbWl4ZrvDoiQCDQawgEAsO5eD7aXV9aen//YASYI+mjnUkdgPbh4dHWyoI46xFICFGuEBJmzoV7WyuPnj45AFiQotFkeMDwwtHNG5cn6kAkIYn8JSF3YNZ9dvfW490RWIQ1l2p0gJXbt69dngRIIUlUWZKsAug8u3/j1gZQijWUCgMmdh+cnkwBHpLolpLMgfbDv/jS9wU8rIlUK4D2Jw/uHgPuMtFtFXJHeuK1P/DBQBRrHEkJ5t/84M0lUJoZo1qSOZzctnTrKQhJzWLWgalHzx8ugtdwRn3WcDg9tWrqAhRvE7MOwzc+fb4OHjLGY8ocjqydv/cm4c3hpQO77350G9zNOE9V3WH34k8FireEFxi69y2nbTxknL8pc87N/9YXQ/FGsHD4yN/4xpvQMeO8zpS097c/CjysAcLh015yRHjIOM+zq9LRl38GePQ8KwZfM++mNDDjnJdUB9L0/V8LVqzHWQr71l8LqDZJP0wF3dRrVqR5T1PhUXvvx4DqhR5Z3dj0yuUDD+thiuDdH3lIZhT6pWoYm18B7n3L3XnyvfdwitNDU8H6bwb3PmUF7nzvE4UbfbW6tPTLoVhvCvi41z3Ho0YvW6tuv/ETIawXufPef3ZGuOhtlQPp/F++L+b9R4X44WekriZ6HUmd9NyPFYr1nKLDlS/v0RE9WbVsf/kqnaKXsWDs3VPcjN45nXvvtQjrWSxx98UYbvTU5oy+uEuy3kTB1AdHdAp67qLDwUfThHqQInF6rx4menBZ1N56SCp6DSvMnG7jokeXs3U6S6inCDi5by7RfQUBxKsEAnUhJNf9KyTrIQr3/eMGYXRTISHMJL5wOIGQUBcBC1ZPh1FfMGftbiNEl5QE5rx8djYej2ezOgIr6gODg4NDBV/fIySpO5xf4MahW08g5+Y+SXRDhVjgfIxarb0XRycn7TPMDOBMbaDRaAyNt6anZubmZ6aHBBAJk7pD+KeWcPUAYvzGNBJVl2RmwPjFwfrKxsZe66wmuRhpL66vba3OztWBcCRVzuSfut5C551g5SouKh7SAqDdZ08er+29mHGhOSYTAnSRAAmCiOCVg/Pz20eH+7MAHZmqBYgrq6BzTcHGBsmosgI36G09vH13sReAuUlCpEtIkQBqrYPrNw9WhiEcU6Ussb5F6DxL7LcQFVZqAVh9752HSz3A3CSJRktSJIDJvWtv3F0EXlpRITBal5U0toyx/XoyKispoPP89f993AUWJIlLK4kETN14dH+nSQRSZTAv9saxMSXm1glR1cwC17ese/uhwF0hLr1MKWDg+r1Hbw5Ax6wq4KzNMZYVtNtIVFNp0pUNv/kJBTzcGJ0yPGhsvfv+0RAJU0UE7XnQuRPOwgRBNasK7PurzweshDFqZeqAvfWl93ahY1aJs615/LwRLIxhVFFScGHdvPcED2dESwpn6t433W+RZNWwGF0AnSsKpi2oomqBA/MfOQQlGOkydeD4s493iFSoAoCmLc6VKFo4FVQW7mx649QVAmP0y0jMPP/uW0W4qQqJCYvzQ4xMEZafanBz/ts2wkRNxqRZB737HS8KOlEBg8lRbEwExQgie2Xh6ryXbMQtxRiVhfPm9300SMoPxEiBxoIxMIKTuyK4fP8rHyeojN0inNs/+JJIkR3OyAQ+BgIbwMhdxvTrPwXcGcsWDl/y8EC1SnMMZzLQyDMCnMwTr8s+H4ozvj3g69ZKXZ1rJICNuKAoEHkrnS1v3ocH4z0c/779kuYaRjg50ozJS3LPwvP3bySc8e/Oi3//BF7nGDC4g48woZrMBbcXr+6MpA9agY9fW02aa1SRo8snIzLPYMviM3ilL1rh0IJHKTnXmL5tNqKk6YBmC84u3keIPunBzsXXQZlx8y6j2bzu0uwMNq+vrqRfJlxfs4fwzLiM+wgS9QnWJMGpdYdw0T+tMPkHV5CaxckcXT3GMaEGKdi/CU/RS935vKe4miQ4xnTVTLBXOw0Orm08gid91QqLb4TXDQLTPnbFBHsTV3NkrO9QJH02GN7exNQg+XSXuFKCj28bzY2Ku2uY6LexwKOnVMoH7GSHq9Tt/XaiBjG+d4JE35XYf1hbTmK/jUZHxAKJxoqNZ1RBH5bN7hzg+SB2u9XIKPy1BjRVsLqEiX6sio2/gsgGeH/mo4KntSsXOUcu06MFB+u4GiPTE67GYKlrNNbrdw48exSI03XcmgJ+ukhcBb61adEU0dnARb8On2+NqRsTtrXuV4D1HiAaKnoHIHq30RpjTQEenlpctuAmRmPP+hg9XMbxCDWHW1z24M6pRUNE5xTR19tdGhvWv40ulfm7LTkNNYYTgg/r4myMNQR8Zdl0mYKXEA0R0znGh3djPEFNETf61SUyXqsVeYjbdxB9XrzsoGz0Cpe3tjtbFXkGFkbPFzIiD/Cd26giqlrvEHkIdUTvd0Iok7B3DwpVRP9ViyyD4YZoQGNgkMgDxX9Rq0TYm7sL0QhjUEETOsUgyiMW9pekCsj330A0MWiN0C8aw00yFT9FUQH4B9FIMTyE+gWC1ijKAuIjiuxkby9V0QTRGkX0j8alRsoj/A8uSblF518RTYzRNv2lMzuMckC2/KJrbgV/N2qEpaEF1F8gFkFZcGsRc9t88p0qaGCwRdB32DqRAxk793vOpeAnaaRYr7n6DUjNTZQD4sHbpnzcPuCwRwOM7WaI/tNidgHlkHFs1VwK/l6igb6yFKI/XW0nZYBs/hnPxvmUKzXyFOMHiP5UnDRCWVy7H8vnfnWkC7tC36rQNbJMX/1kNrx+YOR4azDUr4BPn2AZYN0bKbKQ79zgdXiKnfVk9K8WeytJGVTfXDNlIOte3TF8i/YVRD8r3myEyoP8iCKD6qv2RA4veETQ11rUHpBDxs/VLQOrr0AMXdydCetvIG0dupUH8Y0UpZkt2xPd0CxtXnPR7xpvT7vKq/ELTamsuPUSGUMPe04frKi9QwZ04hsoyrJH9kQOTfHkklv/g9L6nVBeil9sqKTgtzGyC9+6GzRx4TfVWZrxzfa8SjGfeMPqNOxT1B9ZmdwspRH2zVVSC988M2UpHq249Uc4XziNpRnf3p97htkjXpNsPvt+iH658B8fk6Wp+sIKmj3n8+5UyhJfbvRR7h/yNSPd7Ufr8tkL3qAg26+/5Ub/XGh9Ccsiqo/tfnBhH3c2s5Tq3w7qo/AnX7JIM/vOIjFr/JEGpL/Yc9FPR735TSyt/vTgeLaURr8lLCv9p0Vby9c/sxCWRJYXXoHNjvFkj7LST36EvK1Aqz8kDfhLYnbCviWcZNlrZDS27OC3PibLqrYmfFbMD+9jJWUceX02F876D0mT3/w8Ylb4cDSpJHj5Jae55Uef+LQsiWr/ODud5ocY5aa/8A5vMIjVn1laloPvhd1bobeOvCzx+ktOg8van/xkWBLoOy3ujfgKQbnpx95utcUwdn5OWtVD+D35y4VdVJLszRddTUbYW1Rnifsrbl+k+FO8Vk76+XeYaHPni29XWaTZp3wh1zPcSrL5Rz0bDWe51VnwpcL1es7aGgWlKqbfTrsH3xqWZXFv7YsED0m1ctLWH/DabGbvdtfrJHnrCV/AeT9EucYbZbR74S/Ij/fx13I+qk1JyR/dRDac8/cHVSSZrm2Gvc4EP02qlQPzbxQ1HL77LyhJaeqU13JOCVIzLn0SQcsHf1pbEsGpXC9TZ2abKkdaRND0Zvduep1kvNl2Xm5+EuE5Zt/belRn/4iyfOka9jJ4iEhNP/ReWOMF/95eUA7BI76+UvEWlsRygtbzxfcUSeLtuttLfE8lKQar2w/j78zSdi7HS8zv4DlpB3eaNV/wypErKY3cwS8K7uAkr78RNL987xUih+AOukBp/ATluP7FKIDO/5ItjieTzhiru1hK2OI9RQEI3mpVkWOxs4adgSvDSTm8MqhUAnztHsqRN67zyuA25cr1OkYJNF7BcoCbxCuK66ik3XtEERCvTrPE9ZoDFqubJQWPdrwULD2xyFrbxEAcj0Y5xhsyykA1focsbx6jMweWKNXrt1EZwHgXUwquwzOuY8qVrT4rBsbO31RkH5kjb61hpdTcHlopwGo/S+QYq5NuYnaNsm9SUQoLvoZyxOosGKsttzJUjR+hgvA5VVIaXcdgH6cU214tCMbWyJQC7BPOLiqHlZZHMYDBZdJ2z2yX9lhOOTQeZ4ltOWNrJVU8RAWhlsPqJHxvQqps+qwowFO5UmBqCb4fWAbsbBIFIdk+cnKjvgbfp64ygsWhURDF7j6R41qG7yDLgCWKAt7fRjmwCN8nV6zgJUHOEsnBKtXXklwrlMZVLAdm6p83PEPeOSSKQrKuKseYmPgiuaJ1TGncHqMUaLU+51jOSdtUFMRBi1zRGvtiraQXUy8LMNhDKcTI1DcIz4BtnLLokSW39teQZRgvUGGAfdLnvkauc1AcjBbKmv5yErVFaTQOSZ/8IpYh605QYYAWrhSdSR50CkS7NpInP4/lDPqUxmA4zDI+R6roD4oDnI1Qkn0mB3pjVCKSLT6ZNRDlcTxOMsrHsJwRVhrEZIJSwD9OqkoEzKZkh+fAnAI5n6dZWl0gvAmWpQJBBFFSkY3g/42rxFmJMEMlaZ7lBSLMKDtmWaVE1GulzScop4GKAwueNhuTKkbKg+njYCli1M+BYQrkx0nPG/tYgfhkXv8UZYixT2HlwbAU0e2QPPpZSqPHJyuyO22U0/gCVhjg84SniHabVFH7EqVRfA3lQLuVgxa+ihUG0SYo+aiF5fCN4hDMUPrBYW3KiCIxi0qR67A9MHK/gwqDa5GSbXjc66IM4zseVhSMxgJWiuj2Oh2Sv/L5oDBMz1J2p9vtEhnO176CFQVncQyVEnQ79QG5+kppCNbMKfloymaOUn39gqGwQWlbsItlAFvEhUKwQ8nGNmzLU8QOfpFgNrBRlmsbNqemnN16XCQ4c7NYOTbbhJ0jUsX6HLpAKCzNh0oR7W3obqKcsV3sQmFnIJWTbJ7gLOfQ4QRdIARHlFxZkRuLSeKYuEAgjrCyFjF4jqfAXjPpwsD44N9gOfAcExunrgxjdR27MAi+/ivKUTVYJ+BgkxTSxD66MCj8GSKHrRcQ3tkgMgQ3iQuDYFlWsHniwvWYXHGrni4KjA85jOXAk3AhnoSnGMfL2AVB4evuKsn1GIF4NHBlECN30YXBn6rOkQ8fnQs21slx7nFBaBarZOSwuWIB+PxukrjdSioCxMIynnVvZgDGLXIVG4dYEbB4A7ccuMUFcG/sSkmDb6EiQDwNcuWze1wYbC5aZCAe11IJUGdyj8gJW14jzqnqPEIpxq2t8AJQpNudKHLEo5NK5zBuYClKQ8+wAhA8pFPLMW5gXBjcGFTKAF5I9pFPndG7GKmqhjeIi2TPF8kR1w7DP/JZ3CCKklh7arqI4D+Ug/h7SvMRn+JW1pY7PpNvleXU2Dpprac0dR1RrrGeGRofdNQjBe++wLzxis6TlOrlpJ/aR87AeYCkav9BNJ4X79JROWL7GWeGhZ/HcjJeeF+zpvPO+m7UKHtTumbgfOxxpRSRP0ppuohPSEU5issbSGZq3FGkULWkmDWc2fAHiHJT+5+3mQX/YuQqpz8Tb7jC0+RFSdhyOTN2/rfrOeR9P03Dy4p/8Jpkv74dzcx88w2rc4wf+hBZsxmHw0pJ3cTmYjkzSv0fJHv90B9UNFvB1yxIX0Xp7sH574NKKcBPv2e1RpMW/9aVpInz+0nu1bffIHIiP/ub5Y1W48cjSK6+lRjck9lfYjnAb4baTJr+HU9LHjJxz6E3Fj1yPL/427I0WcH3RYfk9EPHmUVVvX8gCcWvlbQGk5q/7SlrMLGYGNwbweddz1QKli/posGK//vf6VCSJqa/iGA2PVZnN6T0TWu9wfjDFQXJ6TvCmdXgh1WHBPlKorVC//V/7bCyjHnE7Bjv+ZxqUvUdL3ZrLPSH+xIlZxx5Epsdgj/XIAn4caKx7L8GJjyDeQSzZZ90PpWU/sx7ujVV8Kd7omyVd03ZrBG8VZGE9MdEW/3LVDNUVsYagll3vmTgWZlnP8qioYJ/OESU7flGNHuYr7A6CdmyY14bavJND7Jr+U+3mhB8e21Kwu7ej5op+ImafMs3UIZh9qKbHlnV9+2KVjJ//0NVpNWy55J1ZAZ/gmchFtwl26jwCol04zVEHQr2D/ct0uLiStREwVfeqnlZnjxoleHG5PdQFmlbjoQayPzFu9XRwJcRwzL7p/tVnQUsqah9gr9Sp7RUHj9klWH74PexNPnpLQ0UfNH1LocnXkEMD5/coyrlEHbzeGTjRPX0SRWkh365ITIMvrfrhiZYJ2schm/SQHn7yxQ5mJcpdcNCdnkr2TTBq3OU59auF8qB4OsHdWjInzpe1DBuT9crkW6x+FcU5OksUJeG2HUDNYsFDxD5UYz9oZHNZ1yrynPtpF0Lv4XIF4u/F9kQ/JvqNGRnDpKNEnzlDYs8eYO/NrJ1+5DjVaQhO3I81CTBBz8vmqjFX0f5EPziUrLSEE9GpgYJ7y4SGVhaeC+MjM3v+woqD3hGg8rHKzRSfHXElRPBtdvJypON1lBzGM9ppKXrt9zIO/h0EJWGqt5xWlNsjapoAo1Pyd58+kVkQHDhXagpghenRhMzns255YbFvQ238jDOXLaWCDpHqBmrpyEqqE/IUpxPUzO4vVcX0cRaPjaqKF9+K5QFlwbeCu6xiGamn1tNqgJFPJhNVh5mdNFHAxFdIgtLM48oqKTCnpsyQGKAN4GpR0Ol50WoGpDm74RlAM6IbAEmuLIwv7WYqGzBzcWUhRRzXP1vgmimz92mqI7gMSgDzA3Sep2DYTRS8JhQdcDHbmM5oMhCrzPHaapxq+VUWr676VlgHi9G1ts8/NNgzVBa3w9VC3GrGZYDSl5M9jUnXguikYrh24jq3yRTwVQd9WRieIoQmXCTLmgxcZLJ2VYRvZgYnSRbcXTJrXrgG8thmQSXmr0YzQkiF/nSZtAVjb0xz0SwMI96K4O5S4hco7mPdQfgkFAWZ6cXCeuh3FmbRGSq4JCuqWjsknFrlaSeqeBbTXLeHQp1C5RaSygXi6H9YXrlwvsuJCkbsTiRRPcUU3MoE+QcLyHrQeZ88ePCyNWiPY3RXZcnPRcUrF3G1fOYc7xBkG3E5DJBd3WW6q5Mzs7eanjR20hM3xhBZCsvlhDdNpgj8jEvrm2SrIcxY+cmSWSrYI4urGAGKRfkHN3FrVdRjYH764SREdO4ug+iPkXGEtOnK4T1JCaOfnokRNaXBiS6sg+0MgJLvPEGqaaeQwX1H/mnSEbWrcFEl1bURnJCsPzBBrIeo4CrPxPRERmL4RrqVgQjwzmBnLd/cJDCeohwWj/x7/HSg4yD4RGC7u24NwoX7U9vkEw9guTcf6eJRN7uOKM8+djHGgWeuP3lNTqF9QBZh8NPr9IxMp+cRIx2R3WzEDHwzkcjWIy9InHpy08Jicw7YYx6YWBNgsJZ/qZ3J/GwMWaRGP/sy1N4Qd6GOWL0G9MJ0ShQ4njDd4LH2CpQf/fb1ukYmQfj2xjjMKjPsLwwubqVX2d42BiygPu+7/uu0ylE5sa4JhmPxmxE9jZIafm3AcXGjE/AxI9sEi6RuxjNMMZn/wQiL6RaNZj63veA8PFhHvB+P7NP6ijIXUa7z/VaO1QNA8JN7Lx/4QXcq8aBihSsfP6Nh7jXyN9pB9erfH4EahrgERx7aN5BCEmjTVKiduVbP5wjychfcDwxXS9I7A8tmgeVYHrlwjXXoWSOrigdmHn+6dMaHTMqGH62h4lrt2Kvh10CSAUcXLzoqQFuOZI8HIZPvvzOGuEmqmj093GuYcHeIboMoOrOYNPyqWeAMmIUBeDz/ujdO0aioJqitQO6js7vbmK6DCAp4Py+Fesu3IUyMqyoAS/6tN/fdFmEy6imYHOH61v0FqOKS/G/KwHX3/viyaPTQFFEtayoFQCtr/rzTbclDcyoaiyw1EPXF/L5sx66LKA0/6xv+rpP59Thyx1HNVQN8xIA9Y1v+snfuCOpdikqK3pPpy6udWd5C4/LAii0AHTv37y9tDEBcEcSaoKQIBygubZ/8/bxCNAxo8JpnHgOF2PeWH+IXyJAocqAg+3HDx8vHwXnK0NIoA9CICHcOVvM7h2d7K9OAe4mUengscNIjH1xfOcU6RKdV8gqIE5W3l9Z3D0+HvJyw8AuCCCC1xy7NLW6s7272RKQwiSqreTa3vP0Qzm3lzBdrvMhuXN+eNQ63N5/cdhq9wZjPsCh5tilmfbc/Or0zPQgZ1PIROXlvLAbVz8gnMVbtevSXShJVnFhzKf9015/ODwbT2ceKmqNwaFmszk+NjJQF69MIUl0RXnuOUiIHtl/dRviKrhQkjAzIzHCQZLoloJTU1eR6JF1xYN3qeKq+D8Kgf4/AiG6bQ22HSAq/VLG9itbeIyYazPxE+uPYKJ3evDh96ek/iU526eIpJcW+N5niNq3avDc4mNY0lM9+IBV01j2qTRurd6MJz22cGHpDiLVl5TBziXn8KTXWmHP/KOU7EdZOLZwN6XSdyW7s+LhK0TXf7rg6oJlt5HowemcfXDlAMt+k0a3+oHTRNKPlYUn37qRoPaXpGDLWx+npOjPHsT3bJO62j8kqXbSju8rhNOzw4gf3yVR1Teyq9KenwwI+reF8eIf2Ylb9ouuSrt//N2xMPp5QHnZZty77AuZIW35kQko9Hcr1i3618UDK5l9ILPQLfmOAsXo92511b+87QyFqvGmNOfsyjcbFvT/DGP3f7ziaTxqji/3AgfvX3wQK0YLqrPCc6/+q+WXKVZzHHnIuLJ93pprlKQhvQCf+zePSaQodK6oWsCTSz4fKE5jWgS857fMO12EhOmcUBJwatNDW6/hYbRoFGDx8fOHk5DCrOtlWsDlDavXnYASNKtFJFh78P7NNnhI6lqSzOH83qVT74QgRdOaucPqvdM3NoEUMnUdhawCDu/YuOkIuGfSwCYStA8fnu6OAwlJXUMSFXC6tGnD42chUNLMZpGA/dt3TvaHgfCQqWIKmRtw9vzhjZvPgLBMGltGAsaXr966sTlmgLskVAEhyR3Q6erdW/d2umBOijZ3pwOwfnRwtL46xdkIB0moNCEJ3IzzJ1vrj58+XhewQARNLyMcoDW7fHlne63dMF4ZESAQoNcQIBCYGRfG9HBjeenZ1kEXwI0QRdBknjg7urC6vLQy35pojdYpe9Y/bZ/u7Wxvbe31OF95KCiLkuHOKzU+Md6amZmZmhifaI4ONwZqhRlSPZ9Ozvr9zmmnfdhqdXudrrjQzULiQyNWUDggYCQAANCnAJ0BKlQBVAE+YS6TRqQioaEnE3qAgAwJZ27xMD0UPkmmAeefDv8gwAB+gH6AfwBGNBd/pcN+1XuiL7r8ya/VL/n0mf3X0h+iH5gP2I9Y30e/5Xps/VG9AD9gOs3/un/q9gv9cv/n7AH//9QD/v8S//PvwA/UD5V+Xf578bv2l9e/0PwePrKv3s7u2v9o3oHecW78Z77Z+vnrd/mee/ct+Nn4ff3H/XewF/Kv7P/yfvD+Yr/v8yX6J/ufYG/lv9c/6Hr0+wT9yvYs/Vf/hfn+XrO9Nr4zLWCKfprenJt7qNP+foBR+Y+Ck8druXBugmH4WzgfWUECoYjVFBdo2WbxsJCJ5yGTDJhj18P+Ns6lEN2//M7v8GJLbof7dYUpiTgekMGN61dspyPkZvSUsV74CvIArNOhNdZAJPAi/pS3rb4vPkauBIA4xPVPVvk+MUfYtyHNv4kStxEzYyot//Af33/F8u9pjHFL8QfnCZGDhe09O7H/2Xy/Gr/20fKksChXHZYzetGK1QzVGSb758YEIJF2nMbml/FtPiyOyyYSnH/Oxbi5PUrQDEa3IkqgjajF9DmLUD2qcBbBV6r/VaSwW2BC5wnS9JW21MOBjsrvC1f9TByJ660nALiZXGatYmsnVOujKe2sAW8KGNdLqf24abPEOOoV+Fdpk5fDUijh4xf2PAJ/RlN8Vd/XOKZ1gfO3uhy5NSy89ZEGrBIiHgMy4ydX6T+8IRhp7GGjehEC0OG2OGWmTl8W+GpHPi8/c7CCdLB1znNKz+Xs9lLneQlc1TES+z9k2/qs/IlvUPCC+/JrCQC78yVMMmGTDJhTTh6O0DFU9l3mHuv49Da75qAY3UZn/KlqkYxijYEwh32/cWhtU3iDYbTVpq01YpFv3P74HqOoZis+ZPai/sJvaWNee51fvn7ouhzfHbllZipMr0MhTJy+LeVNV4tnTNULOl/4Tn1Sx/j6BTmpdgfYmtxaNwTkJDNLoZCmTl8W8jU9vGKg4Wj0R30vecCrHrbkjRjCokbXjJFSUs5zMMmGTDJhkugutad1wik7Cdk2klOcq1FHqmrvGI/6iwRFs75MMmGTDHZz0lbsWN1GR2cGmzuk+ac2JDQu6YLsZ+KKbbdWE4rjffIZMMmGPY2tIPG7Ad/nIvLye97fPap8c0nKYMBiskpMYj3Tkqq1xVbWEPDaatNWmrGfl2UXlMfXF9vkMjKK4Fb8NiuUsBh0Sxz8qNLoR10RZB6IpTw2mrTVpqDrszvrZnP/zzkveeGTIsNGiMxMAItea65M5G9HF6gnl/gSjrs/DaatNWlXPXA+yIaLcxfpRAOijMOTMUR9tuDZWQcAVifXrxsqsrYAzVxcZf4AeOnNnfJhkwpCQSqpKO1eZ22b7qXqkOyPqvufdrGA0FGW7HCuKVnuEWdEvQjVAyuhb3wZiNmd2JlfQ9mOXQxpU3Cgug5PfmlcX4vkR5EF+/PKhb+cc8pJiU1WM8sq7fN5PCeKj2S9+wMG4xkAdx1xMaZiZQr8ovBuSEM1RmRtgvYP+2aGI7r4Oyu10j6ePktMrp7CgGDzanPoDAbtFmpr/G0QUj1EutGOr744Q9E5vZlQ380uED18FrQhepkXf9U8uiWsJ1hBtBO4qP8I9okvtEf8quVkOMgYr38VSQ5T/q//9DvnBgGiDWmbMLeqqSaYBSauAyYZMMgapqD4/oBu9DYL3lEh/mMuBn9rRoeDaKWI0ge4/7Z1OQGe72AuhM0BSCX5PqZOSP+1V9OXxb4t52Y5DDdexXRKlvZY+VsTcsqQL5DJhGAA/tuLBO+cUqkXxf63aT42/6SBgdyymTdww5TkNoqpCeHpYwyFjZnMKpJo1QuruysD4BLzLxus/H+k/Fs3By7vICUcuMi0bRGFo9mmDm5dQH6FyCTqL1Tg3xpdpkb1SLRi4akH0MGnFClh7sAjMbky4WrYJpmPofqsHAFKs9iPpMOk3QkQpGtmVbcZj5srY0YjZrGHZB4gYb5XFsKa4G5frQBi1oCkYS/tS/weqLPl13t4zxFlpvsouYX8/DcN5L255ynoQ6EPCyTHDk9MaZweQI3Qql2F6BblLdth3Ni+5Jumxy94KhKziXXYB//hY/50zsHQC7I2RltpmxCOSvMCSyowIVgLugDjfOnT8dCQshqT2RwavKjacGVcwYrv6i7I9sdWRluBd0QnpoywTHNmfqYZFNPSqZpNBv0d4YpZkg3KbwTqaR/FkzPVHSJm4jnKw7egoGy+eJzWa4Y2yZxTJHZVc4ooYia0wAhHWCcPnvnmWsCicQQvn/tdF7Mk7A/gq7W7V+ufRYKrA6BeyAF7IAXsgBex/+KT1NsR5Bmuv5rVqnwylunX3uwac6xrADZFNCWELMV0/0RoPWWj4qUtsG9m79iEV531vDrzQpzT7KN/Fu6Dd/pn3oWw1sSc86uSudfj3ZIe5W5C5pN6VEo44AHL1mKb9KC5AvzvLhcI4UK2q5gbd/QrF7PBktgV8Qbk/j8JBapIH1JFOiIjocWFck3xmGFbl1h7+1hRG1zNs9d9Pet2DAyTiaMMynbxbZ7/UJdhBYXjkzsdLf7KrDRx+n+G1tJpKbmRTD4PEyCtVnO+3nUviRIMW/dhvm35Wcey8YhN0Ckcm9HXL2elYqMEsNcI8Lu8tm6McpNmJ3W13BR7Usr22HksSXO1oSFH91WPTm9D6I/4TjcbnKSjpQaRMIQLyOMHCGQ8IJ0NtgM3l+YE1PWwwhW3jMGZVwSeR35p5Xin2wBCj61uSHUVCtY6HmwquhRJi5Gx610hfNGk5GkQ+SF531k4pzyh8/7+3ZiwOQiE1NupnYJ1LhiQpZ9RmzxVnH9CUeQABoRRtsDiq8YfBSJUWyhpshWllf8KFH2URnM0vB+HbioO71xoNCcAnJ3hjJ4gN7ogCq5a6sJsF1e1NbS0TzE2/fGbrgLytJtoPkgqSRGnAdkYP8pN+evKeXHGuXKQXopBllvUPlqG/pywoKpYswgvCIeYWnEah8o0Y6XAu7EiCYbBLodZ92PqwHsRNlyYuORO4xHX9YPo9qf1oxVd+XjPGzlrm5pzK8h/7icxWqhRzr7HK+lAMejIzxRm1I/l78KaqKRKOfEJPExEQpH7fF01lGvavtND2KOmcUIUdb2+2DRXktyDObTA7Zmlvr+yzn/Y6KiSONs6DlUesIqR/7kxsIKETPZsBgCmx+t6Y69PWTKeb9Txlr1ssRIKxrQsEZvbRUWzUGAunKBFA0SnNdHCNpQ0LyvAQ1XfpvxPvtVLvOIBXx1fJomZZXAH448VpGmS0GsJDhKm4so4uXlotkyhAmy9c9Y3Anci/K+Gq1pN7gG/o3TQhypHx6BrdhD8hj3YjdECCPdjScYcyN7zMYvmt7YE8QlCpTaW+2Vb3qVuSRr/xFML5aS2wwVdrQdlwzPwTnT/9j7/85XASwUAJ7JsCU82IkRLbf9hTfroaeKU8V0+qkrRkiUeoFdQ324f+KSFYHRVrgLNkOMH5/iN20Ho4o9lKdx2a4TIkOIVDBLif7YE0c+r7nvty8Cbeem8U12ZycA3RhkVnWeo2sLescF0GDflwza4VJJQdF6i7k2Wa/AT4QSK7E6t0ni+o+It47FwkEuEzqsu6y+TkybWkJ82IGNFl4aWFtItHre0TmrEzaBBVaVxiYCMhPtxw2ofzqqLfofXplekd25TBjYsuftpbW8zLaV2B2XL6JJVo/BTHzAxK7pDS8ZzrpcxBNaEKDeOvqt3E1APM/Wk4+mhmwgvft8I1rl/WCyC/tjwgzVFBn+VrhmUNL37YOTXjxRdOk9Kna2L2GmQGnBDU8Qs/DKrEJw6olSBm7jCwuhkZKU9msIFR5z0sd5NQA4FxnuzwwrNs/Cs6D2eXhXdhdETCTdjYlxznlHJmJxktnhx1SVb9AdjY7OhPNQhrFkpM27ZO4u9B5uSN+AZSwOz3YEipgwtvhuqI/h1C8rYfFuN5QTzOgmxHhRe3+2Ml2JABAMOL2I4KBu/Z6ZYVbMKMQawZ+Zh8HxSunmBMG02v8i6T0paHpNvb34yvCh4q6K8sz6oShKtcTaQAALHWXf5OVVgehyGt3rIWXZQJo+GtkzzP4cokwucIzjTvoDtxdSjpb1OYgD/SRXUdnxhPDKY4hIfm7RPjT9gbvGtmYg4X9BaVHeh4wfVW/jqOfopPDkc+3kycJFwlQORWE5OEP44xC37UTmxqkTwad9QiCNMWjqg6czNREGGh2xLUFEeDEwRvV+U/pBU9QDwj8hcmn146+b/pqcwlBJUxP0WYlDEx92jMkNz32iMz6nzzxj8Dz4pJo63Bi5tpQh+VQSguI7iFEHmUoPKRYOePqysshm8/qb5HFAj/6FKORjE/q09CdgnQhe/Kw6+H/OFpmJWbEDd1b/UheZ4sWGi/ekElwRypNz+SWI9h/zKRdHcwqjsYprlNbQtX1p7oea8e/X8adaP+Mhe0Wteht7WNB3+wSqLQiHfKZPTLt0iV26Kd62ILRgQ70rc33QSi/HkBZFhQT1JLwLcJi6zW7WBYjwnHcYryZHMOLZh/sI3OUNCv/gZlM8+SevO3QPcJetau2BisL+XH3R7/+OyP//HHE1/YhpC7bPm1bsSrHhDUIsP+Sxl6/A9wU4q7VHgAmSOHgJHGFXUKC0wbRIUw+3/FDE/w7w2ZRXcSIqL10789IRwqoAyeoUlAKNafyLY+YE3ibeleKWRV3C53FlktjcavR20HXKTFKq3raeRLk39GkRutXq3soinjfl1G7td9xUQW13ocodu20vjXoS0EcRue2UBJ5K4zKQulyzZBe+SXbkug/cb2scrbnDh/5vlfuX9Lo41jXCNfCzJDvp2ZvktmyKjYDnL9MVhwUWEJ6m1EYRCCCSFKnA2WweE74REPuaJRr150Zv6dfDgZdY0ca7ib3bPv+QHgwyKSpedj4192IaAXsSPrDKACZgNFVQf9U8D8MiF62MRTfktKJc7Cr3mssUheCizO0GB2nkAfDyCrN/ZHLTcdJbbCTW4VqSpMvWSQX6Rj10EpbGUhDaItx4Td9Hb7HNAUW+lgeodjh4yd6IUUkZaMxdOg/sOX4XY7DBj3c+mWbeRXHkONUt6jZ/zLBV22g/mkaS/6h5AAUANALiCMVLh9ph1X5J+9oCtxQhRtF1d69pUI6VnM19X0c4WWcTO1BU+ZnNquGEy+ov9vqqJca3YQq0Ai2nqfjgu+Oa6AVjPxOeJcX/eFffI5wjJDWD6ZVikkyGAGRtq3ON+chW1OhsK5E3v9nz1phb5nCovtsub0d+pxaqvpFeFwigSM4WywItpKkm93AqPNwAgVh2m83vOqin0wjUbVc4btv6AoAoHjV0ty7VZnC+TpvTbIYAxOS7XUAvYEbHO539ONLvlsO4RD1Y0FeYFoLAl2UhaHGPGYo7+GaDjMt5w2t8V7VVFbsWbZFRP8yFnyRemvReh8y2EGKvw3OU3sp5dZbnjVWIJxLYdL8oqstS8AQaVdMgwfZ9num5x53Wgfx/hU/5WczkHtsgGBTqmYz7vkQxOBSe11PcG9cdfNLl20v8fl8ZCZVwIzzjEjy1kACum0mwDZfqdL4EBgAACXbSat4eYivsux+bo8ZH5WblhIB4o37V6TCYYWSdeWJryDmud1ABWfMnUDag1HudFpWJ7jTSV6NusldGWNW+ywWQ7yH1nCMW1cm+SGsTGvbXoOEDeAgUmRl6opomR1AxoIcMrqWlnSZAFTxgK3USWDuv0Eo/hoikFsjH0oM/7TrO7RNkc6+S0Cvpusry0dO08en+ocybN3VOuRKZQOga+8g48CvmJd0NSonllMz54LUneumZIq1QEMc4soK6ynk3m+bFY1f57FTC2TdhAF6sU35xiu501lDGkEq71+LwkWPdHsN8L0SNdKFQ+0GH9p+THjS/Z+ZDEimo0PnckKdjyncHtW0BOlc8FjV/JSO9aT7B9LkuEver/qa702UkmxdAG61B4Ju1fEYfJf3VoQlwSmsCa8coCpf0q9L2waXkblrlkTmuaLsTjYT48ledcdr1xzU+A+vjIvaOWf2k4zQH8GI9BQk7rq3gAAPaOPDmgsrxqhoEuJO2oIezKEaUtpzsgyiGG16wElsuK4nVODkLeRO2kHcx2GlrDVxVguMpfzrh3rI6CbUIvn05vzdN9pShnosyX+Y4GRXUO7JUYoqJIHfYfKlCnzsiTneLz7tfBJe6D9vsJW8dDHXK7YT+tQAP/mGfT2FBGCRERNMUC2bjkFdJ6bru/WqtUX98q2QMlQIAzoMbT93/qkuZfWBxtneoV8hBzDos+rRJBN///r/XeDp9yHxDTg+eZvM8x6xjkbiUPpQ5QC815Zh5E/IIfCC8Egm+V+z+VdlvBKYrlToQ+IwfXcEtabrMhHFQ1VnXLpUHQvg+wiknITfZxIn2UGpAHBOblJYKoO3Yz5vcRQF1P9Th9Cv81DgdZs8FncArxxFY1/g9ssVdkVQ6keg0T01ERz/WZdZ03K2FNIbKOtAp1IODyolpYizX4uDYk3rmPYI1+esfzs1F1WF1AcC0VkAAERZrcJfGlOi23fxjVvK22/tZHXNUaM8ZlqrkaOsu74QWdV8uTgU7NBLdd7HSWY6iU9JDd+XY1NfAJLqFywOEKMkLN1u4O13SuU9Q7+QuPi4UPOPIMub+Q6yQltnjeThdeDWNTtdNQolL7zE+zW/EqQZK4EGutSJwhI8+Lfryzz46lVoK8dAj8OuU01e6EptkRW1QSVqmdPc6/qDuA5/vTlR1GMK8vTzCYOQ1I3B0RHYqkenfijVao5RiffCYRKST1zsk52wWq6VwUij5gNNLYrZ5Hii7JXXggcjU75iDsXHXdLJEXcZueY/7uTCzxldhA6iDqj5LpWHrZ4Ca2+T999CoZrR7clWQJkJ5gABpW4lDBWwBdLRHnsmrrZl38COuItpesSOWBK1R0s39FjsZ0AY+MfujGKR1aIxePsofenxaL932kjVxa0wX4X585d83sB6rRzirBP+wNq7301dH9smKK1Q/gC2o6I73RrAowwm8Se/bmzOnJYcXdEdLxNQFDxoG/di9cFdyyG7N5iIQxrqg+5QtOasT7d8kYReCkehP6mkjWj8EFXfK+0vfN1Q0zLCGjHxcIdD+j0E7L6JO2DWlqY/C9jZCDQF19Mz9P5X3yJ1LMjgAXijoIaeMUxPXKnT9+npGjX7eqElXP2OGLgyP6H/qELycVaG68ZYrY0e6hVrRWO5YWUlO1O/XrBIVNHzCtALnWeWM86iSL0qD9f23tyETAxaA/WxYoPdMiI6i1K5hVq7YSlc8wxFWw57vSY8cpBtocwdkHAx/2+E7tCipj2mih1lQ+/osNhDsH9kGXCAfz3WlD2cBavbLN/97bX7wX5lpe55c3JOb3z9eQAAJXzilY/6M1fhWlIuIH7puxu4Aq1d/RqzTuq6Yhtc23CtbvTp9/NC1v3G3C9y1y9A4CQijv0p33fh+84UfQxsuLpNeG92/U0HBRFPYkHL7+xTet/5TfyjKh2qBttf+jBceAFNcxGWwLSgaaMB1rsh1in7RyNLZL98Bz4ap/KMSeDUhZDO7OSxBY1xDtE6Iha2QVkN112IYR0EYBOsW7p2A9KD53KKbfpEuy4ArC7U4iNJpDK087T78oXzYY834Jf0Zyj1VaBy6xQDwF3v5s95l8M4rdS/irouMaa2S634qAAIs0fTD2MLQVtGlSK20tNHektH8+Ra9itPPFep5lMP8+g55NOkT3lMMfO8zST4xzheXeTOg2jpovn9gQaYju8n+Gpst0nX5Y7idX1gYYUwyPGDVfrGtCuQYxF11fRFeYQ23BPoOPR5zv50NWmzE46fYvXdcFqWL3wxoYwpLEHdlw99oFLJwnTG3yZfg4t+Qxvd8P7CXvfY5DTbSkCrATZ3VKn/6R9spS0f+Aa+lynYWz8Z7oBrXbyy6HDrFqfY54YPrRxkxpzNKizUH4etdm2EMTZG0nd90cVuGu7Ff4r06yGKR0kbjEIZ1PeDns7HzA/u187ge7BUqlxeoWQ3Og1fsMbwaSVBxbE/UwqCZj8JIeVngeuB+1ZB/19IjsEvAYFrjnv6mRuvbb+kq2dIMl2+UTVcfPz/3U7ZPWzbmJoaDCcHpbreMHX3NZs6LdCPPTebI+hrR9uX5b9I7ePDLEEIgABClodgidsWv1BTqWrQaC79qes5qD6qPWd2J5OfhPF6KwD3nyY5mZholF9aU4DkZFbM4k//mqUBrMtGLnGDgl5AjFmisyroKxIKQT8dsY1M9H7ot+07MM4405dU/9+XXCAk1K1mayzuR/8xfBpyqQgPQQ1aLReKyxIprXeksn+RhbqEWNa8IhO0eEZDKJWelG9SEv//4IH4QP1smjeLpcXyNhl0dFsIB+VfP4PJNvG8TnS+QQ7illdcc+YOu+uqKmcnd5qHauBvnGdWl7CtxH207b6VJ7VOw0/NCl7pOaNG1qsxDIkPikiDDdJkxyu+rzUF6rA1VVMMNEQAhbSobQyoe1raHOt8bWXk6kcYE+Ln/WvsuhuMRhy3bdeQlAl/lCZnf91n6G6UCkhBVXd59OAvA0V1JV+BNYQE3D8n2ItzyzHffNxR69bkme3GSGm9SV33Qa1BIABbh0oxxs1dPfOtGMZ3gNB2kadJqhz5UKfAHli8gYmukPSIt7O7ZWdbYXvjbtZci8WyxFnT+9nD2MUVRfBd8vreXQIQE9j078tvVXjwCAfXJ0Qht7IuIHI9vvC9y0ehqF26W4TVwuXcZySMEveA0Q660S4BqI5ncu6AgDwVKVq34c24UbhoHLkV4uypoIrKceKZOxKGUhS/hXNv3Pc/2ZkwYfSmDBSCTuAN4Tgif9YsUX2oGTXBX/Fr4DvmS0seVgITfkB+jNIhgfAWbXfkm+RP1mCP49LvoNPDj7NJu0VXgHZh5NrSKrEheTQbNW0s1Bv+JACJs/TU2qqDAqX3MDX2hG6BCc0+obrrmQBDUnzhi77syWMe4nsKw/Hcwv37BycBqzAGxMhT215Czuppic/SOWVvzzgXwoGqzqawCrwNS1T2pN1+lqjlMiQnPCeAAs1TJzY0vF/22Qbknq/efHVm9prcIPbYoVWn9K0QRrNCJhSH++kEQGx50gZ/GvkJ2M5YPL95HmrkMO+FgUfcZVP8bBvqKkULSfC1xmbPKjGzSRkeJ6Lq7yRF8P9sf/50hbFLztVx6mxRhXHngR2xe7eEC01sNacR4MgmC+CKjIY1ONv3foVNBgriMjeRDCYCop3WihKfqwG+NEo3DgFoctFo6Ev9aO/R2oIQs5ixDE2S8hj5KaXDeGQ5Aw0hDPOCP/OqLGsUJiBx3pOq3p3HPckyTjZzmTfo1u7pZtjiv8FmYur1+CxDWG2XGG3LE3atVqYHKvC96MV0eK05iSinzWX2GpJokw43AXX1T/7XlxWdyKjUIN1ZSTWMjZV/uY/KlkAtpZd8pvaYiqE6maHBVbbC3KIAC44fLs9WMuk9b5HfZrbBPad9feu5xdY4P+5g42BgVs8L89/6+SBHxzIxsYdFuw5fCjhgAgDHbsLlDeGx2RZ2HcJH9+54KkXcxOa2YPV6Fv9dulOrZcXnx668m1P8LaMAB78k/is9JpGPAyNdj8AGn9g3pBf2FaRbggZP7QBQqnZaYwRmaiC8L8/zR10AUhkGSo1yMNnkiRFibYWvbDQvlvUut8Ji64N07MyjdwY449R04/H4AeEMPx9fM6aAgTM1F1PfrXTZ+ry8X3++ysFCGZezlrEh0MAov7GLjl9f7BYghkjRYOpsGcZfsAgar/goW0Xj5BT7ioKaw+9x+560fjaUYJN9C4LyhM0MguWJoPQqLbIEKoDezCmprQnaNLuS1RCFbxyW3ds0Hm8vQZXmQlg5dNoSKVULObAsUhJZh43rcNw6wfSD6E46TbI5iZw1kxvQPchqbT6eb6s4ZohvPHbbG2rrqx3cub2IHFn7FtDMToRXngW4GWgSkqaFffsHFTnRRVKL00C+me+VZJhJ1pOSXMFAQUJ7uGY7ygyn40UvfRMALvxxGg2jF0W+Bzwk7uWn5FP6Ty19AWseAa56hwXkSJVq8rhcZRDyhcW5lvKzmKv5667/Ra3PbJWxgAw8y4Yvb8Qjf1IgAup8YuO3Kq1n00C0ngqYVyO1FAY6wjsPNzV/appqR3pwkxc98jF9qmoEIB2wz7FyGw+YANCN6rAxj9woT6mCE5f8KyzdacWQchrg9zveSGSbHq8l8bZg8rntXJKF0PhlFFYsmfBLK41kgyt8s+TH2Vvq8AySuhIjQY5a3uIOmmFM+Yf7Ym0fYYXYhEXmCHL3cWQOyBmg6wsPCKqJbnXpUiO9CwQV8s+QQBj2vzjrxITw+gI9Kmasqs2UQyiiSOwWz0LRWm9C182CSOlsYMTlrxs7MHP8bdoE1ziBSUa3M1zf8nbmVdszcld/4nFW5NZmPclzafBdeFTqqGJDUw0lrssShz+gcNWZaC+f3gj/1J/nfz17xkz6o+fV4m1KYIEymV67Q0ABJk1DjRl11+/hk37tZrWygPtBVnlqGIm7EFg2066EdYDR6t3OS9wR5VE28cM2u93Dr4DrUCYyGXT1mnKyERWlT/8L0/0RAMCx49Dl8fjnZrhf9R5TotjDl7FoaNdWSRrka5Py4SIx+Ocuj6E4xc3ppNv2XfgRcAwRWNNmLPof2f5c+5euwgwHDf9V11t0Yo8QUdj6XUgFm/vv/m48kmtdVeUXbmMo8dUzcxbybGzZyOubaNdSeJ4/8EhkkfheVfPcYUNJSDv92bEpVh1nXdvXS2y5x6JOgyaL7/gJMp5k3dbvKsmHX3xUyAqqUkTin5Fgg98cSrXg5+JpoQBYHNoti9JXZ6VOT/zKhgqZWAQj440RU3vqxfbuiUuXqgv/Zjtpk1YgA34Nxr99a5/zmWGe5+9ylxk4F69hRPdHnunZGhda/gM9RHcsFkrQfARLJAQD4zBWDunNO2NnMFwp4VAHWL6+32cziVxBmCWBQ2o16R7WJCKk79dXjpQ13gg1yv7OPC1zS/dtYrhrZ5tNkq6lVjSNJWFyfR2qbrwpXmq2kMdiHCZ/lmFTHpIesuUhgWyp5a8tH1dVYEZwzFcTPuLU2Xx4oUSiK/hnC5ybcGXelEOeYaTuJy/UYDfc5N8tXO0ebjbtaLRgGsZn4VQviso1R7WjB+/fZvRuhNwnxg1KWywAn/qFgHvzqha97oQTi/sSWmRuQzcYNO1lzdirD505r/dgk5uvl73v7O2i2ysl1S/TrUmR+7lf9SDMmRtpPdxR94ZDWEBvgfh2PLNFcu/1uNWYkGsYAtO8otwIPfjMkPzmRucntDVLOxuUbkOssIAI+kOPK2A4pBd8rWp+1nvAgiIyE9SgVaZuZB66YhHsxvXhlQV869pKr7urmtso7Mb6xD2p5Yw3TseWtuyB9zX751M+a8QLs3xSHj/e9DMFhAavsw26BFcuCQg1+wA0dP/Q+tHYNpXwzm2X5/YfgiPuvHMpfS4LsaG7AmD+1hac/FFlXtO8PZCgyFNujWKULJAWwu/72i7xNk9PH1LRy49bviRRE1yjDNj5zMpdItx4cXpa6nVGRtszJBM3zaEzjUzfeDS3RoeHJZxYzu+BdWOCPHEehUcl7z4yzaMSvi3FQ3JZb8HxZ2R8YqeFJ1qhBmj0ScTnC/WkHOCBeESz2rPFPzK/koe32C10lounQqZALLSiCnUePy/hNr1yvzysDUhzDLDAhmmTKwF5+jX2qsQodGz9CEXYetN/bg2eZJBn/OPrGopYVFnd+If3+00WW9SjacLuS3kZ0k5lYzTLHdWitd6MIK6S+WWmyUzP0xf3Sqq2/Uv+nPjFSCclTqJimIhv//5qOYBTxm5O7bIobEIicBrUHwCZkJvkMUwrPVySQd6IuiYdYRdLE0lziM7EQATtM/blCT1f3qAaveCYLFtOii/qKE7VnjHqs2isq+DMgdWwX03n5Hx7ySf43qGZgYyrbSzsgwPaZbjygRlmXmPrlZIFipoPw6BbXT3qhT2Alm9bpfS8c0n41iPfPHatEGnbUt2GM6WN2CHgtUuYw0aOo1D45z+sw9JkMd8DF+vhvCO2588ZxIURI3btO6X+xniCm5OqCUmCdTQfdjAr3iLiIIrPB5fKgCVNvkQXckftT3TQsQVHYy5FhsRhgGMuTryZHl3or4WbjEzEqNKfL6nDb08iZCe+r8rCT2r0H4jC1nmphtU/dXW6vbK4ZaDTlqcYgOe20FDWopj4NiPIkDxDlqfIB69oJwL32E9BULHZngpgSdULnvjaFPYuN1t4N+EDPQqtkjZvP8Jgrlvth6E0rxian43F1wjY1Px7fxGGwo7algjfwSKFXxDvwe2DCiZra/2NgAAAAAAA==',
-  moldframe: 'data:image/webp;base64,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'
-};
+const MOLD_WT = 0.05; // wall thickness in plate units (the plate is 2 units across)
 const MOLDS = [
-  { id: 'ring', n: 'Круг', img: 'moldring', ar: 1, smax: 0.95, mark: '◯' },
-  { id: 'frame', n: 'Рамка', img: 'moldframe', ar: 362 / 520, smax: 0.78, mark: '▭' }
+  { id: 'ring', n: 'Круг', ar: 1, smax: 0.95, cr: 0, mark: '◯', col: ['#fffaf0', '#d9cfb4', '#fffdf6'] },
+  { id: 'frame', n: 'Рамка', ar: 0.68, smax: 0.82, cr: 0.045, mark: '▭', col: ['#ffe9a0', '#c48a1a', '#fff1b8'] }
 ];
-MOLDS.forEach(d => { d.im = new Image(); d.im.src = MOLD_IMG[d.img]; });
-function moldAlpha(d) { // the alpha channel of the picture: where it is opaque, there is a wall
-  if (d.al) return d.al;
-  if (!d.im.complete || !d.im.naturalWidth) return null;
-  const w = d.aw = Math.min(160, d.im.naturalWidth), h = d.ah = Math.max(1, Math.round(w * d.im.naturalHeight / d.im.naturalWidth)), c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d'); g.drawImage(d.im, 0, 0, w, h);
-  let px; try { px = g.getImageData(0, 0, w, h).data; } catch (e) { return null; }
-  d.al = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) d.al[i] = px[i * 4 + 3];
-  return d.al;
-}
 function moldHalf() { return ST.mold ? ST.mold.def.smax * ST.mold.t : 0; }
+// signed distance to the outer edge of the mould (negative inside); the wall is the band just inside the edge
+function moldSD(d, x, y, hw, hh) {
+  if (!d.cr) return Math.hypot(x, y) - hw;
+  const qx = Math.abs(x) - (hw - d.cr), qy = Math.abs(y) - (hh - d.cr);
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - d.cr;
+}
+// the outline of the mould, inset from its outer edge
+function moldPath(g, d, hw, hh, inset) {
+  const w = hw - inset, h = hh - inset; g.beginPath();
+  if (!d.cr) { g.arc(0, 0, w, 0, 7); return; }
+  const r = Math.max(0, d.cr - inset);
+  g.moveTo(-w + r, -h); g.lineTo(w - r, -h); g.arcTo(w, -h, w, -h + r, r); g.lineTo(w, h - r); g.arcTo(w, h, w - r, h, r);
+  g.lineTo(-w + r, h); g.arcTo(-w, h, -w, h - r, r); g.lineTo(-w, -h + r); g.arcTo(-w, -h, -w + r, -h, r); g.closePath();
+}
+// a thin metal frame: gradient body, a bright line along the inside, a darker one along the outside
+function moldStroke(g, d, hw, hh, wt) {
+  const gr = g.createLinearGradient(-hw, -hh, hw, hh); gr.addColorStop(0, d.col[0]); gr.addColorStop(0.5, d.col[1]); gr.addColorStop(1, d.col[2]);
+  g.lineJoin = 'round'; g.strokeStyle = gr; g.lineWidth = wt; moldPath(g, d, hw, hh, wt / 2); g.stroke();
+  const sh = g.shadowColor; g.shadowColor = 'transparent';
+  g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = wt * 0.2; moldPath(g, d, hw, hh, wt * 0.72); g.stroke();
+  g.strokeStyle = 'rgba(70,50,20,0.45)'; g.lineWidth = wt * 0.1; moldPath(g, d, hw, hh, wt * 0.05); g.stroke();
+  g.shadowColor = sh;
+}
+function moldIcon(d) {
+  const c = document.createElement('canvas'); c.width = c.height = 96; c.className = 'tool-img'; c.style.width = c.style.height = '44px';
+  const g = c.getContext('2d'); g.translate(48, 48); moldStroke(g, d, 42, 42 * d.ar * (d.cr ? 1.0 : 1), 8); return c;
+}
+// v209: the moulds are sold in the shop (100 coins; the base price is chosen so that the shop's price rise gives exactly 100), group «Мешалки и формы» (sub-section «Формы»)
+MOLDS.forEach(d => { if (typeof shopAdd === 'function') { shopAdd({ id: 'mold:' + d.id, g: 'Мешалки и формы', sub: 'Формы', n: 'Форма «' + d.n + '»', e: d.id === 'ring' ? '⭕' : '🖼️', p: 85 }); } });
+var MOLD_OLD = null, MOLD_STA = new Float32Array(NN), MOLD_STR = new Float32Array(NN), MOLD_STG = new Float32Array(NN), MOLD_STB = new Float32Array(NN);
+function stMoldClearStash() { if (!MOLD_STA) return; MOLD_STA.fill(0); MOLD_STR.fill(0); MOLD_STG.fill(0); MOLD_STB.fill(0); }
 function stMoldBuild() {
-  MASK.set(MASK0);
-  const M = ST.mold; if (!M) return;
-  const d = M.def, al = moldAlpha(d); if (!al) return;
-  const hw = moldHalf(), hh = hw * d.ar, cell = 2 / NG, off = [[0, 0], [0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]];
-  const at = (x, y) => { const u = Math.round((x / hw + 1) / 2 * d.aw - 0.5), v = Math.round((y / hh + 1) / 2 * d.ah - 0.5); return (u < 0 || v < 0 || u >= d.aw || v >= d.ah) ? 0 : al[v * d.aw + u]; };
-  for (let j = 1; j < NG - 1; j++) for (let i = 1; i < NG - 1; i++) {
-    const x = (i + 0.5) / NG * 2 - 1, y = (j + 0.5) / NG * 2 - 1;
-    if (Math.abs(x) > hw + cell || Math.abs(y) > hh + cell) continue;
-    let a = 0; for (const o of off) { a = Math.max(a, at(x + o[0] * cell, y + o[1] * cell)); if (a > 100) break; }
-    if (a > 100) MASK[j * NG + i] = 0; // (a thin frame is thickened by about half a cell so that nothing seeps through a diagonal gap)
+  const nw = new Uint8Array(NN), M = ST.mold;
+  if (M) {
+    const d = M.def, hw = moldHalf(), hh = hw * d.ar, cell = 2 / NG, lo = -MOLD_WT - 0.3 * cell, hi = 0.3 * cell, mx = M.cx || 0, my = M.cy || 0;
+    for (let j = 1; j < NG - 1; j++) for (let i = 1; i < NG - 1; i++) {
+      const x = (i + 0.5) / NG * 2 - 1 - mx, y = (j + 0.5) / NG * 2 - 1 - my;
+      if (Math.abs(x) > hw + cell || Math.abs(y) > hh + cell) continue;
+      const sd = moldSD(d, x, y, hw, hh); if (sd >= lo && sd <= hi && MASK0[j * NG + i]) nw[j * NG + i] = 1;
+    }
+  }
+  for (let k = 0; k < NN; k++) {
+    const was = MOLD_OLD ? MOLD_OLD[k] : 0;
+    if (nw[k] && !was) { MOLD_STA[k] += FA[k]; MOLD_STR[k] += FR[k]; MOLD_STG[k] += FG[k]; MOLD_STB[k] += FB[k]; FA[k] = FR[k] = FG[k] = FB[k] = 0; FU[k] = FV[k] = 0; WH[k] = 0; WVL[k] = 0; } // the wax under a new wall waits there
+    else if (!nw[k] && was) { FA[k] += MOLD_STA[k]; FR[k] += MOLD_STR[k]; FG[k] += MOLD_STG[k]; FB[k] += MOLD_STB[k]; MOLD_STA[k] = MOLD_STR[k] = MOLD_STG[k] = MOLD_STB[k] = 0; } // the wall left: the wax is back
+  }
+  MASK.set(MASK0); for (let k = 0; k < NN; k++) if (nw[k]) MASK[k] = 0;
+  // v208: where a wall has just left, liquid of two colours (or liquid and bare plate) would meet along the old stairs of cells: soften that place a little
+  if (MOLD_OLD) { const rel = new Uint8Array(NN); let any = false; for (let k = 0; k < NN; k++) if (MOLD_OLD[k] && !nw[k]) { rel[k] = 1; any = true; } if (any) stMoldBlend(rel); }
+  MOLD_OLD = M ? nw : null;
+}
+var MOLD_B = [new Float32Array(NN), new Float32Array(NN), new Float32Array(NN), new Float32Array(NN)];
+function stMoldBlend(rel) {
+  let reg = rel;
+  for (let r = 0; r < 2; r++) { const n = new Uint8Array(reg); for (let j = 1; j < NG - 1; j++) for (let i = 1; i < NG - 1; i++) { const k = j * NG + i; if (reg[k]) { n[k - 1] = n[k + 1] = n[k - NG] = n[k + NG] = 1; } } reg = n; }
+  const F = [FA, FR, FG, FB], T = MOLD_B;
+  for (let pass = 0; pass < 2; pass++) {
+    for (let j = 1; j < NG - 1; j++) for (let i = 1; i < NG - 1; i++) {
+      const k = j * NG + i; if (!reg[k] || !MASK[k]) continue;
+      let w = 0, a = 0, r = 0, g = 0, b = 0;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const q = k + dj * NG + di; if (!MASK[q]) continue; const ww = (di && dj) ? 1 : (di || dj) ? 2 : 4; w += ww; a += FA[q] * ww; r += FR[q] * ww; g += FG[q] * ww; b += FB[q] * ww; }
+      T[0][k] = a / w; T[1][k] = r / w; T[2][k] = g / w; T[3][k] = b / w;
+    }
+    for (let k = 0; k < NN; k++) if (reg[k] && MASK[k]) { FA[k] = T[0][k]; FR[k] = T[1][k]; FG[k] = T[2][k]; FB[k] = T[3][k]; }
   }
 }
-// whatever lay under the new wall (liquid, add-ins, cubes) is moved to the nearest free cell
+// add-ins and cubes that stand on the new wall step to the nearest free cell
 function stMoldSettle() {
   const free = (i, j) => { let best = -1, bd = 1e9; for (let dj = -9; dj <= 9; dj++) for (let di = -9; di <= 9; di++) { const a = i + di, b = j + dj; if (a < 1 || b < 1 || a >= NG - 1 || b >= NG - 1 || !MASK[b * NG + a]) continue; const dd = di * di + dj * dj; if (dd < bd) { bd = dd; best = b * NG + a; } } return best; };
-  for (let j = 0; j < NG; j++) for (let i = 0; i < NG; i++) {
-    const k = j * NG + i; if (MASK[k] || !MASK0[k]) continue;
-    if (FA[k] > 1e-4) { const q = free(i, j); if (q >= 0) { FA[q] += FA[k]; FR[q] += FR[k]; FG[q] += FG[k]; FB[q] += FB[k]; } }
-    FA[k] = FR[k] = FG[k] = FB[k] = 0; FU[k] = FV[k] = 0; WH[k] = 0; WVL[k] = 0;
-  }
   const mv = (o) => { const c = stCell(o.x, o.y); if (MASK[c]) return; const q = free(c % NG, (c / NG) | 0); if (q >= 0) { o.x = (q % NG + 0.5) / NG * 2 - 1; o.y = (((q / NG) | 0) + 0.5) / NG * 2 - 1; if (o.vx) o.vx = o.vy = 0; } };
   ST.parts.forEach(p => { if (!(p.z > 0)) mv(p); }); ST.cubes.forEach(mv);
 }
@@ -11660,18 +11883,42 @@ function moldBadge() {
   b.hidden = !ST.mold; if (ST.mold) b.textContent = ST.mold.def.mark;
 }
 function moldSet(id) {
-  ST.mold = id ? { def: MOLDS.find(m => m.id === id), t: clamp(+prefs.moldT || 0.6, 0.3, 1), a: 0 } : null;
+  ST.mold = id ? { def: MOLDS.find(m => m.id === id), t: Math.max(0.3, Math.min(1, +prefs.moldT || 0.6)), a: 0, cx: 0, cy: 0 } : null;
   stMoldBuild(); stMoldSettle(); moldBadge();
 }
-function moldResize(t) { if (!ST.mold) return; ST.mold.t = t; stMoldBuild(); stMoldSettle(); }
+function moldResize(t) { if (!ST.mold) return; ST.mold.t = t; moldClamp(ST.mold, ST.mold.cx, ST.mold.cy); stMoldBuild(); stMoldSettle(); }
+// v208: a mould can be pulled across the plate by its wall; it must stay inside the plate
+function moldClamp(M, x, y) {
+  // the farthest point of the mould from the centre of the plate must stay inside the plate (radius 0.95); the target is pulled along the ray to the centre, so it slides along the edge
+  const d = M.def, hw = moldHalf(), hh = hw * d.ar, lim = 0.95;
+  const ext = (a, b) => d.cr ? Math.hypot(Math.abs(a) + hw - d.cr, Math.abs(b) + hh - d.cr) + d.cr : Math.hypot(a, b) + hw;
+  if (ext(x, y) <= lim) { M.cx = x; M.cy = y; return; }
+  let lo = 0, hi = 1; for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (ext(x * m, y * m) <= lim) lo = m; else hi = m; }
+  M.cx = x * lo; M.cy = y * lo;
+}
+// is the touch on the wall of the mould (a generous band, so a finger can catch it)? Then the touch drags the mould and does not stir
+function moldGrab(p) {
+  const M = ST.mold; if (!M) return false;
+  const u = stTo(p.x, p.y), hw = moldHalf(), hh = hw * M.def.ar, sd = moldSD(M.def, u[0] - (M.cx || 0), u[1] - (M.cy || 0), hw, hh);
+  if (sd > 0.06 || sd < -MOLD_WT - 0.045) return false;
+  M.g = { dx: u[0] - (M.cx || 0), dy: u[1] - (M.cy || 0) }; return true;
+}
+function moldDrag(p) {
+  const M = ST.mold; if (!M || !M.g) return;
+  const u = stTo(p.x, p.y), ox = M.cx, oy = M.cy; moldClamp(M, u[0] - M.g.dx, u[1] - M.g.dy);
+  if (Math.hypot(M.cx - ox, M.cy - oy) < 0.004) { M.cx = ox; M.cy = oy; return; }
+  stMoldBuild(); stMoldSettle();
+}
+sv.addEventListener('pointermove', (e) => { if (ST.down && ST.down.mode === 'mold') moldDrag(stPos(e)); });
+sv.addEventListener('pointerup', () => { if (ST.mold) ST.mold.g = null; });
+sv.addEventListener('pointercancel', () => { if (ST.mold) ST.mold.g = null; });
 function stMoldDraw() {
-  const M = ST.mold; if (!M) return; const d = M.def; if (!d.im.complete || !d.im.naturalWidth) return;
-  if (!d.al) { moldAlpha(d); stMoldBuild(); stMoldSettle(); }
+  const M = ST.mold; if (!M) return; const d = M.def;
   M.a = Math.min(1, M.a + 0.08);
   const hw = moldHalf(), hh = hw * d.ar, e = 1 - (1 - M.a) * (1 - M.a), k = 1 + (1 - e) * 0.14;
-  sg.save(); sg.translate(ST.cx, ST.cy); sg.scale(ST.ix, ST.iy); sg.globalAlpha = e;
-  sg.shadowColor = 'rgba(10,5,20,0.55)'; sg.shadowBlur = 7; sg.shadowOffsetY = 4;
-  sg.drawImage(d.im, -hw * k, -hh * k, 2 * hw * k, 2 * hh * k);
+  sg.save(); sg.translate(ST.cx, ST.cy); sg.scale(ST.ix * k, ST.iy * k); sg.translate(M.cx || 0, M.cy || 0); sg.globalAlpha = e;
+  sg.shadowColor = 'rgba(10,5,20,0.55)'; sg.shadowBlur = 6; sg.shadowOffsetY = 3;
+  moldStroke(sg, d, hw, hh, MOLD_WT);
   sg.restore();
 }
 (function moldUI() {
@@ -11684,19 +11931,22 @@ function stMoldDraw() {
   const tiles = [];
   const mark = () => tiles.forEach(t => t.el.setAttribute('aria-pressed', ((ST.mold && ST.mold.def.id) || '') === t.id ? 'true' : 'false'));
   const mk = (id, label, inner) => {
-    const el = document.createElement('button'); el.type = 'button'; el.className = 'tool'; el.innerHTML = inner + '<span class="cap">' + label + '</span>';
-    el.addEventListener('click', () => { Snd.init(); Snd.tick(0); moldSet(id); mark(); if (id && !MOLD_HINTED) { MOLD_HINTED = true; showInfo('Форма на тарелке: жижа внутри не растечётся, пока не снимешь форму. Размер меняется ползунком', 4200); } });
+    const el = document.createElement('button'); el.type = 'button'; el.className = 'tool'; if (typeof inner === 'string') el.innerHTML = inner; else el.appendChild(inner); el.insertAdjacentHTML('beforeend', '<span class="cap">' + label + '</span>');
+    el.addEventListener('click', () => { Snd.init(); Snd.tick(0); if (id && !isOpen('mold:' + id)) { shopDeny('mold:' + id); return; } moldSet(id); mark(); if (id && !MOLD_HINTED) { MOLD_HINTED = true; showInfo('Форму можно двигать за рамку. Форма на тарелке: жижа внутри не растечётся, пока не снимешь форму. Размер меняется ползунком', 4200); } });
     row.appendChild(el); tiles.push({ id: id || '', el });
   };
+  // locked moulds are dimmed like the other things that are not bought yet
+  window.moldLocks = () => { tiles.forEach(t => { if (t.id) t.el.classList.toggle('locked', !isOpen('mold:' + t.id)); }); if (ST.mold && !isOpen('mold:' + ST.mold.def.id)) { moldSet(null); mark(); } };
   var MOLD_HINTED = false;
   mk(null, 'Без формы', '<span style="font-size:26px">🚫</span>');
-  MOLDS.forEach(d => mk(d.id, d.n, '<img class="tool-img" alt="" src="' + MOLD_IMG[d.img] + '">'));
+  MOLDS.forEach(d => mk(d.id, d.n, moldIcon(d)));
+  moldLocks();
   const sz = document.createElement('label'); sz.className = 'msize'; sz.innerHTML = '<span>Размер</span><input type="range" min="0.3" max="1" step="0.01" aria-label="Размер формы">';
   const inp = sz.querySelector('input'); inp.value = clamp(+prefs.moldT || 0.6, 0.3, 1);
   inp.addEventListener('input', () => moldResize(+inp.value));
   inp.addEventListener('change', () => { prefs.moldT = +inp.value; savePrefs(); });
   row.appendChild(sz);
-  const nt = document.createElement('div'); nt.className = 'mnote'; nt.textContent = 'Форму можно надеть вместе с любой мешалкой. Пока она стоит, жижа внутри не вытекает и не затекает внутрь. Сними форму, и жижа растечётся.'; row.appendChild(nt);
+  const nt = document.createElement('div'); nt.className = 'mnote'; nt.textContent = 'Форму можно двигать по тарелке: потяни за её рамку. Надеть её можно вместе с любой мешалкой. Пока она стоит, жижа внутри не вытекает и не затекает внутрь. Сними форму, и жижа растечётся.'; row.appendChild(nt);
   mark();
 })();
 /* ---------- Ragdoll ---------- */
