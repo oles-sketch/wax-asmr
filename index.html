@@ -240,6 +240,8 @@
   .ord-n { font-size: 16px; font-weight: 600; }
   .ord-r { font-size: 14px; opacity: 0.8; }
   .ord-r.ok { opacity: 1; color: #bfeccd; }
+  .ord-r.bonus { opacity: 1; color: #ffe58a; border: 1px dashed rgba(240,185,58,0.7); background: rgba(240,185,58,0.1); border-radius: 10px; padding: 4px 8px; margin-top: 4px; }
+  .ord-r.bonus.ok { color: #bfeccd; border-color: rgba(191,236,205,0.7); background: rgba(191,236,205,0.1); }
   .qm { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-left: 7px; padding: 0; border-radius: 50%; border: 1.5px solid rgba(214,196,255,.7); background: transparent; color: #d6c4ff; font: 700 12px/1 inherit; vertical-align: middle; cursor: pointer; }
   .qm.on { background: rgba(214,196,255,.25); }
   .req-help { white-space: pre-line; font-size: 12.5px; line-height: 1.4; color: #d9cfee; background: rgba(214,196,255,.1); border-radius: 10px; padding: 8px 10px; margin: 2px 0 4px; }
@@ -711,7 +713,7 @@
       <div class="opt-note" id="saveNote" hidden></div>
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы перенести его на другой телефон или если браузер всё забывает. Если ты вошла в аккаунт, файл хранит и вход: при загрузке ты сразу в аккаунте, поэтому не отправляй его посторонним.</div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v211</div>
+      <div class="ver-tag" id="verTag">v214</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -2504,6 +2506,7 @@ function startCracks(x, y) {
   const P = G.pieces;
   if (!P) return;
   P.dirty = true;
+  if (!P.cracked && typeof ordNote === 'function') ordNote(G.tool);
   if (!P.cracked) { P.cracked = true; P.crackStart = time; P.crackX = x; P.crackY = y; }
 }
 function drawCracks(piece, hx, hy, color) {
@@ -5127,7 +5130,7 @@ function showLevel() {
 
 function buildObject(resetLayers) {
   S = Math.round(baseS * (OBJECTS[G.kind].zoom || 1)); // wide, low objects (the cat) are drawn bigger so they do not look tiny
-  if (typeof SQ !== 'undefined') { SQ.orig = null; SQ.toyP = null; SQ.plate = SQ.jelly = null; }
+  if (typeof SQ !== 'undefined') { SQ.orig = null; SQ.toyP = null; SQ.toyEase = false; SQ.plate = SQ.jelly = null; }
   const sp = makeSprite(OBJECTS[G.kind], S);
   if (typeof SQ !== 'undefined') { SQ.plate = sp && sp.layers ? sp.layers[0] : null; SQ.jelly = sp && sp.layers ? sp.layers[1] : null; }
   if (sp) { G.sprite = sp.canvas; G.bot = sp.bot; }
@@ -5626,6 +5629,7 @@ function popPiece(piece, px, py, o) {
 }
 
 function finishBreak() {
+  if (typeof ordFinish === 'function') ordFinish();
   for (const L of G.layers) if (L.charm && !L.charm.found && L.cpos) foundCharm(L);
   G.twist = 0; G.freezeP = 0; G.twistBusy = false;
   G.layers = []; G.pieces = null; G.broken++; G.justCleared = true; G.cool = 1; G.committed = false;
@@ -5978,7 +5982,7 @@ function bombBlast(b) {
 }
 // laser: burns the pieces under the finger one after another
 function laserStep(dt, H, P, pn) {
-  H.use = (H.use || 0) + dt; if (H.use >= 0.8) { H.use = 0; if (!stkTake('b:laser')) { G.hold = null; return; } } // the press costs 1, then 1 more for every second of burning
+  H.use = (H.use || 0) + dt; if (H.use >= 2) { H.use = 0; if (!stkTake('b:laser')) { G.hold = null; return; } } // the press costs 1, then 1 more every 2 seconds of burning
   H.snd -= dt;
   if (H.snd <= 0) { H.snd = 0.11; Snd.zap(pn); }
   if (Math.random() < dt * 40) chips.push({ x: H.x, y: H.y, vx: rnd(-160, 160), vy: rnd(-200, 40), s: rnd(1.5, 3), rot: 0, vr: 0, life: 0, col: [255, rnd(60, 170), rnd(40, 90)] });
@@ -6051,7 +6055,7 @@ function toolStep(dt) {
     } else if (H.tool === 'laser') {
       laserStep(dt, H, P, pn);
     } else if (H.tool === 'heat') {
-      H.use = (H.use || 0) + dt; if (H.use >= 0.8) { H.use = 0; if (!stkTake('b:heat')) { G.hold = null; } } // the press costs 1, then 1 more for every second of heating
+      H.use = (H.use || 0) + dt; if (H.use >= 2) { H.use = 0; if (!stkTake('b:heat')) { G.hold = null; } } // the press costs 1, then 1 more every 2 seconds of heating
       H.snd -= dt;
       if (H.snd <= 0) { H.snd = 0.28; Snd.hiss(pn); }
       const cp = worldToCanvas(H.x, H.y);
@@ -7757,8 +7761,8 @@ const QS = {
 };
 const Q = {
   stat(k, n) { QS.stats[k] = (QS.stats[k] || 0) + (n || 1); },
-  piece() { Q.stat('pieces'); const tl = G.tool === 'golden' ? 'hammer' : G.tool; if (tl && !QS.tools.includes(tl)) QS.tools.push(tl); },
-  tool(id) { if (id && !QS.tools.includes(id)) QS.tools.push(id); }, // twist / freeze / heat break wax without going through popPiece
+  piece() { Q.stat('pieces'); const tl = G.tool === 'golden' ? 'hammer' : G.tool; if (tl && !QS.tools.includes(tl)) QS.tools.push(tl); ordNote(G.tool); },
+  tool(id) { if (id && !QS.tools.includes(id)) QS.tools.push(id); ordNote(id); }, // twist / freeze / heat break wax without going through popPiece
   onLayer() {
     Q.stat('layers');
     if (!QS.kinds.includes(G.kind)) QS.kinds.push(G.kind);
@@ -7833,7 +7837,7 @@ function shellInfo() {
     layerFx(L).forEach(x => fx.add(x));
   }
   const intact = !G.pieces || (!G.pieces.cracked && G.pieces.list.every(p => p.alive));
-  return { kind: G.kind, n: G.layers.length, hard: G.cool >= 0.98, intact, hues, hues2, fx };
+  return { kind: G.kind, n: G.layers.length, hard: G.cool >= 0.98, intact, cracked: !!(G.pieces && G.pieces.cracked), hues, hues2, fx };
 }
 
 /* ----- order templates: a name, a joke and a checklist ----- */
@@ -7853,6 +7857,12 @@ const REQ_HELP = {
 };
 var HELP_OPEN = {};
 // one checklist line; lines with a hint get a «?» that unfolds the explanation under them
+// the last lines of the card: "set and whole" and, when the order has one, the bonus wish
+function ordTailRows(ul, st) {
+  const b = st.bonus;
+  ul.appendChild(h('div', 'ord-r' + (st.solid ? ' ok' : ''), (st.solid ? '✅ ' : '⬜ ') + 'Застывший и целый (не ломай!)'));
+  if (b) ul.appendChild(h('div', 'ord-r bonus' + (b.ok ? ' ok' : ''), (b.ok ? '✅ ' : '🎯 ') + 'Бонус: ' + b.t + ' +' + b.c + ' 🪙'));
+}
 function reqRow(ul, r, redraw) {
   const line = h('div', 'ord-r' + (r.ok ? ' ok' : ''), (r.ok ? '✅ ' : '⬜ ') + r.t);
   if (r.hint) {
@@ -8019,6 +8029,44 @@ const ORDERS = [
 const ORD_REWARD = { 1: 2, 2: 3, 3: 5 }; // cubes per order
 const ORD_COIN = { 1: 8, 2: 16, 3: 24 }; // coins per order
 const VIP_K = 2, VIP_CHANCE = 0.15; // a VIP order pays double, and comes up less often
+/* ----- v213: the bonus wish of a regular order: break the finished shell in a given way (optional, a small extra payment; the base prices are not touched).
+   The order card shows it after the main lines. Once the base lines are all done and the shell is hard and whole, the first knock starts a "latch": while the shell is broken only with
+   the allowed tools the lines stay ticked; a wrong tool unticks everything; when the shell is fully gone the order can be handed in with the bonus. Without breaking, the order is handed in as before. ----- */
+const ORD_BONUS_CHANCE = 0.15;
+const BRK_FREE = ['finger', 'hammer', 'golden', 'pinch', 'twist'];
+const ORD_BONUS = {
+  free: { t: 'разбей руками', c: 3, w: 3, ok: BRK_FREE },
+  freeze: { t: 'мороз, потом руками', c: 5, w: 2, ok: BRK_FREE.concat(['freeze']), need: 'freeze' },
+  laser: { t: 'лазером', c: 10, w: 2, ok: ['laser'], need: 'laser' },
+  heat: { t: 'феном', c: 12, w: 2, ok: ['heat'], need: 'heat' },
+  bomb: { t: 'бомбой', c: 14, w: 1, ok: ['bomb'], need: 'bomb' }
+};
+function bonusOpen(k) {
+  if (k === 'free') return true;
+  const id = k === 'freeze' ? 'freeze' : k, t = BRK_TOOLS.find(x => x.id === id);
+  return !!t && (!t.rw || rewardOn(t.rw)) && stkGet('b:' + id) > 0;
+}
+function bonusPick() {
+  const ks = Object.keys(ORD_BONUS).filter(bonusOpen); if (!ks.length) return null;
+  let r = Math.random() * ks.reduce((a, k) => a + ORD_BONUS[k].w, 0);
+  for (const k of ks) { r -= ORD_BONUS[k].w; if (r <= 0) return k; }
+  return ks[0];
+}
+// a break event (the first crack, a piece popped, freeze/heat/twist) with the tool that did it
+function ordNote(tl) {
+  const o = QS.order; if (!o || !o.bonus || !tl) return;
+  const b = ORD_BONUS[o.bonus]; if (!b) return;
+  if (!o.lt) { const st = orderStatus(); if (!st || !st.done) return; o.lt = { used: [] }; }
+  if (o.lt.bad || o.lt.full) return;
+  if (!b.ok.includes(tl)) { o.lt.bad = true; return; }
+  if (!o.lt.used.includes(tl)) o.lt.used.push(tl);
+}
+// the shell is fully gone: with a clean latch the order is ready with its bonus
+function ordFinish() {
+  const o = QS.order; if (!o || !o.bonus || !o.lt) return;
+  const b = ORD_BONUS[o.bonus];
+  if (!o.lt.bad && (!b.need || o.lt.used.includes(b.need))) o.lt.full = true; else delete o.lt;
+}
 function orderById(id) { return ORDERS.find(o => o.id === id); }
 // in the shop mode an order must be doable with what is already open (objects and add-ins)
 const FX_SRC = { foil: ['foil'], sugar: ['sugar'], confetti: ['confetti'], flake: ['flake'], foam: ['foam'], eyes: ['eyes'], shroom: ['shroom'], pearl: ['pearl_blue', 'pearl_white'], gloss: ['gloss'], neon: ['neon'], clear: ['clear'], scent: ['oil'], charm: ['ch_coin', 'ch_star', 'ch_heart', 'ch_pearl', 'ch_gem', 'ch_snowf'] };
@@ -8048,6 +8096,7 @@ const VIP_EXTRA = [R.fx('eyes', 'Глазки-бегунки'), R.fx('neon', 'Н
 function orderNew() {
   const vip = fxOn('orders') && Math.random() < VIP_CHANCE;
   const o = orderPick(vip); QS.order = { id: o.id };
+  if (Math.random() < ORD_BONUS_CHANCE) { const bk = bonusPick(); if (bk) QS.order.bonus = bk; }
   if (vip) { const opts = VIP_EXTRA.map((e, i) => i).filter(i => !o.r.some(r => r.t === VIP_EXTRA[i].t) && reqOpen(VIP_EXTRA[i])); if (!opts.length) opts.push(VIP_EXTRA.findIndex(reqOpen) < 0 ? 4 : VIP_EXTRA.findIndex(reqOpen)); QS.order.vip = true; QS.order.x = opts[(Math.random() * opts.length) | 0]; } QS.recent.push(o.id); if (QS.recent.length > 12) QS.recent.shift(); QS.ready = false;
 }
 // changing the order: free once a day (and always free when the order cannot be done because something ran out), then it costs a little
@@ -8063,10 +8112,16 @@ function orderStatus() {
   const o = QS.order && orderById(QS.order.id); if (!o) return null;
   const info = shellInfo();
   const vx = QS.order.vip ? VIP_EXTRA[QS.order.x | 0] : null;
-  const rows = o.r.concat(vx ? [{ t: vx.t, ok: vx.ok }] : []).map((r, i) => ({ t: (vx && i === o.r.length ? '⭐ ' : '') + r.t, ok: !!info && r.ok(info), hint: r.hint }));
+  const bn = QS.order.bonus ? ORD_BONUS[QS.order.bonus] : null;
+  let lt = bn ? QS.order.lt : null;
+  if (lt && !lt.full && (!info || !info.cracked)) { delete QS.order.lt; lt = null; } // the shell was dipped again / poured away: the latch is gone
+  const full = !!(lt && lt.full), bad = !!(lt && lt.bad);
+  const rows = o.r.concat(vx ? [{ t: vx.t, ok: vx.ok }] : []).map((r, i) => ({ t: (vx && i === o.r.length ? '⭐ ' : '') + r.t, ok: !bad && (full || (!!info && r.ok(info))), hint: r.hint }));
   const body = rows.every(r => r.ok);
-  const done = body && info.hard && info.intact;
-  return { o, rows, info, body, done };
+  const solid = !bad && (full || (!!info && info.hard && (info.intact || !!lt)));
+  const done = full || (body && !!info && info.hard && info.intact);
+  const bonus = bn ? { k: QS.order.bonus, t: bn.t, c: bn.c * (QS.order.vip ? VIP_K : 1), ok: full } : null;
+  return { o, rows, info, body, done, solid, bonus, bonusOk: full };
 }
 // a cube for the shelf as a reward: mostly a random one, but now and then one of the colours that are scarce (the fewest in the bin, or none at all). Nothing about this is announced
 function rewardCube() {
@@ -8078,14 +8133,14 @@ function rewardCube() {
 }
 function orderHandIn() {
   const st = orderStatus(); if (!st || !st.done) return;
-  const vipK = QS.order && QS.order.vip ? VIP_K : 1, n = ORD_REWARD[st.o.d] * vipK;
+  const vipK = QS.order && QS.order.vip ? VIP_K : 1, n = ORD_REWARD[st.o.d] * vipK, bc = st.bonusOk ? st.bonus.c : 0;
   for (let i = 0; i < n; i++) ST.nbin[rewardCube()]++;
-  addCoins(ORD_COIN[st.o.d] * vipK); Q.stat('orders');
+  addCoins(ORD_COIN[st.o.d] * vipK + bc); Q.stat('orders');
   G.twist = 0; G.freezeP = 0; G.twistBusy = false;
   G.layers = []; G.pieces = null; G.justCleared = true; G.cool = 1; G.committed = false; if (typeof sqRestore === 'function') sqRestore(); rebuildShell(); G.air = [];
   Snd.init(); Snd.chime(); setTimeout(() => Snd.chime(), 180);
   orderNew(); saveNow();
-  showInfo((vipK > 1 ? '⭐ VIP-заказ сдан! ' : 'Заказ сдан! ') + '+' + n + ' ' + (n < 5 ? 'кубика' : 'кубиков') + ' на полку, +' + ORD_COIN[st.o.d] * vipK + ' 🪙', 3400);
+  showInfo((vipK > 1 ? '⭐ VIP-заказ сдан! ' : 'Заказ сдан! ') + '+' + n + ' ' + (n < 5 ? 'кубика' : 'кубиков') + ' на полку, +' + (ORD_COIN[st.o.d] * vipK + bc) + ' 🪙' + (bc ? ' (бонус +' + bc + ')' : ''), 3400);
   renderQuest(); questTick();
 }
 
@@ -8149,7 +8204,7 @@ function scrollRender() {
     scrollEl.appendChild(h('div', 'opt-note', st.o.s));
     const ul = h('div', 'ord-list');
     st.rows.forEach(r => reqRow(ul, r, scrollRender));
-    ul.appendChild(h('div', 'ord-r' + (st.info && st.info.hard && st.info.intact ? ' ok' : ''), (st.info && st.info.hard && st.info.intact ? '✅ ' : '⬜ ') + 'Застывший и целый (не ломай!)'));
+    ordTailRows(ul, st);
     scrollEl.appendChild(ul);
     const vk = vip ? VIP_K : 1;
     scrollEl.appendChild(h('div', 'opt-note', 'Награда: ' + ORD_REWARD[st.o.d] * vk + ' кубиков и ' + ORD_COIN[st.o.d] * vk + ' 🪙 · ' + '★'.repeat(st.o.d)));
@@ -8228,8 +8283,7 @@ function renderQuest() {
     card.appendChild(h('div', 'opt-note', st.o.s));
     const ul = h('div', 'ord-list');
     st.rows.forEach(r => reqRow(ul, r, renderQuest));
-    const fin = !!st.info;
-    ul.appendChild(h('div', 'ord-r' + (st.info && st.info.hard && st.info.intact ? ' ok' : ''), (st.info && st.info.hard && st.info.intact ? '✅ ' : '⬜ ') + 'Застывший и целый (не ломай!)'));
+    ordTailRows(ul, st);
     card.appendChild(ul);
     const vk = vip ? VIP_K : 1;
     card.appendChild(h('div', 'opt-note', 'Награда: ' + ORD_REWARD[st.o.d] * vk + ' кубиков на полку и ' + ORD_COIN[st.o.d] * vk + ' 🪙 · сложность ' + '★'.repeat(st.o.d)));
@@ -8681,9 +8735,17 @@ function sqResetPlastic() { SQ.plastic = null; SQ.base = null; SQ.q = null; }
 // (a dent the wax had pressed in does not vanish at once: it eases out over about a second)
 function sqRestore(snap) {
   const had = !snap && SQ.toyP && isSquishy() && SQ.toyP.a.some(v => Math.abs(v) > 0.5);
+  SQ.toyEase = false;
   if (had) { SQ.toyRel = true; SQ.relT = 0; SQ.relK = 1; SQ.relKind = G.kind; } else { SQ.toyRel = false; SQ.toyP = null; }
   SQ.plastic = null; SQ.base = null; SQ.q = null; SQ.k = 0; SQ.v = 0; SQ.down = false;
   return;
+}
+
+// v212: a new coat of wax is built round the plain picture of the toy, so the dent an earlier press (and set wax) left in the toy has to go,
+// or the toy would lie off the new shell and a bit of wax would stick out; it eases out while the new wax is still soft
+function sqEaseOut() {
+  if (SQ.toyP && isSquishy() && SQ.toyP.a.some(v => Math.abs(v) > 0.5)) { SQ.toyRel = true; SQ.toyEase = true; SQ.relT = 0; SQ.relK = 1; SQ.relKind = G.kind; }
+  else { SQ.toyRel = false; SQ.toyEase = false; SQ.toyP = null; }
 }
 
 // where on the object a screen point lands
@@ -8773,8 +8835,8 @@ function sqEnd(x) {
 function sqStep(dt) {
   if (!isSquishy()) { SQ.k = 0; SQ.v = 0; SQ.down = false; SQ.toyRel = false; return; }
   if (SQ.toyRel) {
-    if (G.layers.length || !SQ.toyP || SQ.relKind !== G.kind) { SQ.toyRel = false; SQ.toyP = null; } // a new dip starts from a whole toy
-    else { SQ.relT += dt / 1.1; const u = Math.min(1, SQ.relT); SQ.relK = 1 - u * u * (3 - 2 * u); if (u >= 1) { SQ.toyRel = false; SQ.toyP = null; } }
+    if ((G.layers.length && !SQ.toyEase) || !SQ.toyP || SQ.relKind !== G.kind) { SQ.toyRel = false; SQ.toyEase = false; SQ.toyP = null; } // a new dip starts from a whole toy
+    else { SQ.relT += dt / (SQ.toyEase ? 0.7 : 1.1); const u = Math.min(1, SQ.relT); SQ.relK = 1 - u * u * (3 - 2 * u); if (u >= 1) { SQ.toyRel = false; SQ.toyEase = false; SQ.toyP = null; } }
   }
   if (!G.layers.length) { SQ.plastic = null; SQ.base = null; SQ.q = null; if (!SQ.toyRel) SQ.toyP = null; }
   const steps = Math.max(1, Math.ceil(dt / 0.008)), h = dt / steps;
@@ -10781,13 +10843,13 @@ const MIXO = [
   { id: 'm_sh_mint', d: 1, n: 'Мятная таблетка', s: 'Маленький ровный мятный кружок.', t: 'solid', st: [5], sh: 'disc', cov: [0.06, 0.28] },
   { id: 'm_sh_sky', d: 1, n: 'Голубое озерцо', s: 'Большой ровный голубой круг.', t: 'solid', st: [8], sh: 'disc', cov: [0.4, 0.8] },
   { id: 'm_sh_peach', d: 1, n: 'Персиковая пуговица', s: 'Круглая персиковая лужица: оранжевый пополам с белым, размешай ровно.', t: 'solid', st: [3, 13], sh: 'disc', cov: [0.1, 0.45] },
-  { id: 'm_sh_tile', d: 2, n: 'Мятная плитка', s: 'Прямоугольная плитка одного мятного цвета. С формой-рамкой выйдет ровно.', t: 'solid', st: [5], sh: 'rect', ar: [1.2, 2], cov: [0.2, 0.6] },
-  { id: 'm_sh_lemon', d: 2, n: 'Лимонная плитка', s: 'Жёлтый прямоугольник, ровный, как лимонный мармелад.', t: 'solid', st: [4], sh: 'rect', ar: [1.2, 2], cov: [0.15, 0.55] },
+  { id: 'm_sh_tile', d: 2, rt: 1, pl: 2, n: 'Мятная плитка', s: 'Прямоугольная плитка одного мятного цвета. С формой-рамкой выйдет ровно.', t: 'solid', st: [5], sh: 'rect', ar: [1.2, 2], cov: [0.2, 0.6] },
+  { id: 'm_sh_lemon', d: 2, rt: 1, pl: 2, n: 'Лимонная плитка', s: 'Жёлтый прямоугольник, ровный, как лимонный мармелад.', t: 'solid', st: [4], sh: 'rect', ar: [1.2, 2], cov: [0.15, 0.55] },
   { id: 'm_sh_candy', d: 2, n: 'Круглый леденец', s: 'Круглый леденец: розовый переходит в красный.', t: 'lin', st: [0, 1], sh: 'disc', cov: [0.15, 0.55] },
   { id: 'm_sh_planet', d: 2, n: 'Планета', s: 'Круглая планета: белая в центре, дальше синяя.', t: 'rad', st: [13, 9], sh: 'disc', cov: [0.25, 0.65] },
   { id: 'm_sh_ice', d: 2, n: 'Брикет мороженого', s: 'Прямоугольный брикет: половина мятная, половина розовая, на стыке мягкий переход.', t: 'bands', st: [5, 0], sh: 'rect', ar: [1.2, 2], cov: [0.2, 0.6] },
-  { id: 'm_sh_glit', d: 2, n: 'Кружок с блёстками', s: 'Ровный голубой кружок, а в нём блёстки.', t: 'solid', st: [8], add: ['glitter'], sh: 'disc', cov: [0.12, 0.5] },
-  { id: 'm_sh_pearl', d: 2, n: 'Перламутровая плитка', s: 'Розовый прямоугольник с перламутром.', t: 'solid', st: [0], add: ['pearl'], sh: 'rect', ar: [1.2, 2], cov: [0.15, 0.55] },
+  { id: 'm_sh_glit', d: 2, rt: 1, pl: 2, n: 'Кружок с блёстками', s: 'Ровный голубой кружок, а в нём блёстки.', t: 'solid', st: [8], add: ['glitter'], sh: 'disc', cov: [0.12, 0.5] },
+  { id: 'm_sh_pearl', d: 2, rt: 1, pl: 2, n: 'Перламутровая плитка', s: 'Розовый прямоугольник с перламутром.', t: 'solid', st: [0], add: ['pearl'], sh: 'rect', ar: [1.2, 2], cov: [0.15, 0.55] },
   { id: 'm_sh_flag', d: 3, n: 'Флажок', s: 'Прямоугольный флажок из трёх полос: розовая, белая и бирюзовая, границы мягкие.', t: 'bands', st: [0, 13, 7], sh: 'rect', ar: [1.2, 2], cov: [0.2, 0.6] },
   { id: 'm_sh_pic', d: 3, n: 'Картина «Закат»', s: 'Прямоугольная картина: жёлтое солнце, оранжевый горизонт и фиолетовое небо.', t: 'lin', st: [4, 3, 11], sh: 'rect', ar: [1.2, 2], cov: [0.25, 0.65] },
   { id: 'm_sh_target', d: 3, n: 'Круглая мишень', s: 'Круг: в центре жёлтое, дальше оранжевое, по краю красное.', t: 'rad', st: [4, 3, 1], sh: 'disc', cov: [0.25, 0.65] },
@@ -10964,8 +11026,8 @@ function mxAlong(S, t) { const p = Math.max(0, Math.min(1, t)) * (S.length - 1),
 function mixoAt(o, x, y, th, raw) {
   const vv = raw ? (r, g, b) => [r, g, b] : vivid, S = o.st.map(mixoStopRgb), n = S.length; let c;
   if (o.t === 'solid') { c = [0, 0, 0]; S.forEach(q => { c[0] += q[0] / n; c[1] += q[1] / n; c[2] += q[2] / n; }); }
-  else if (o.t === 'rad') c = mxAlong(S, Math.hypot(x, y) / 0.95);
-  else if (o.t === 'spot') { const d = Math.hypot(x, y); c = mxLerp(S[0], S[1], mxSmooth(0.36, 0.52, d)); }
+  else if (o.t === 'rad') c = mxAlong(S, Math.hypot(x, y) / (0.95 * MIXO_SC));
+  else if (o.t === 'spot') { const d = Math.hypot(x, y) / MIXO_SC; c = mxLerp(S[0], S[1], mxSmooth(0.36, 0.52, d)); }
   else if (o.t === 'glow') c = mxAlong(S, Math.hypot(x - 0.95 * Math.cos(th), y - 0.95 * Math.sin(th)) / 1.9);
   else if (o.t === 'swirl') { const u = (((Math.atan2(y, x) + th) / (2 * Math.PI)) % 1 + 1) % 1, p = u * n, i = Math.floor(p) % n; c = mxLerp(S[i], S[(i + 1) % n], mxSmooth(0.55, 1, p - Math.floor(p))); }
   else {
@@ -11025,10 +11087,11 @@ function mixoSmooth(get, n) { // get(gi) -> [lab, weight] or null; returns the s
   }
   return out;
 }
+var MIXO_SC = 1; // v212: for a picture "in the middle" (spot, rad) the size of the circles may differ: 1 = as drawn on the card
 var MIXO_TF = null; // v207: for a shape order the picture lies on the puddle itself (its centre and size), not on the whole plate
 function mixoTarget(o, th, ox, oy, cache) { // the colour the order wants at every place of the 16x16 grid (cached: the places never change)
   if (MIXO_TF) cache = false;
-  const key = o.id + ':' + Math.round(th * 100) + ':' + ox + ':' + oy; if (cache && MIXO_TL[key]) return MIXO_TL[key];
+  const key = o.id + ':' + Math.round(th * 100) + ':' + ox + ':' + oy + ':' + MIXO_SC; if (cache && MIXO_TL[key]) return MIXO_TL[key];
   const tf = MIXO_TF, raw = []; for (let gi = 0; gi < 256; gi++) { let x = ((gi % 16) + 0.5) / 8 - 1 + ox, y = (Math.floor(gi / 16) + 0.5) / 8 - 1 + oy; if (tf) { x = (x - tf.cx) / tf.R * 0.95; y = (y - tf.cy) / tf.R * 0.95; } raw.push([mixoLab(mixoAt(o, x, y, th)), 1]); }
   if (cache) MIXO_TL[key] = raw; return raw;
 }
@@ -11076,7 +11139,7 @@ function mixoScoreRaw(o, adds) {
   if (o.sh) { res.shape = mixoShape(o); res.cover = res.shape.cover; }
   if (cc.cells.length < 4) return res;
   MIXO_TF = o.sh && res.shape.n >= 12 ? { cx: res.shape.cx, cy: res.shape.cy, R: Math.max(0.2, res.shape.R) } : null;
-  try { return mixoScoreCore(o, cc, res); } finally { MIXO_TF = null; }
+  try { return mixoScoreCore(o, cc, res); } finally { MIXO_TF = null; MIXO_SC = 1; }
 }
 function mixoScoreCore(o, cc, res) {
   const byGi = {}; cc.cells.forEach(c => { byGi[c.gi] = c; });
@@ -11096,25 +11159,38 @@ function mixoScoreCore(o, cc, res) {
     for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (i || j) { const e = err(bt, i * 0.125, j * 0.125); if (e < best) { best = e; bx = i * 0.125; by = j * 0.125; } }
     if (mixoRot(o) && (bx || by)) fine();
   }
+  // v212: rings round the middle (spot, rad) are hard to pour at exactly the size of the card (the colours run into each other and the middle ends up smaller):
+  // the circles may be a bit smaller or bigger, and a little off centre
+  let bs = 1;
+  if (o.t === 'spot' || o.t === 'rad') {
+    for (const sc of o.t === 'spot' ? [0.5, 0.62, 0.75, 0.88, 1.15, 1.35] : [0.78, 0.89, 1.12]) { MIXO_SC = sc; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const e = err(0, i * 0.125, j * 0.125) + 0.6 * Math.abs(Math.log(sc)) * 5; if (e < best) { best = e; bs = sc; bx = i * 0.125; by = j * 0.125; } } }
+    MIXO_SC = bs;
+  }
   // the first few points of difference cannot be avoided with a spoon, so they are free; after that the match falls gently
   let a = Math.exp(-Math.max(0, best - 3) / 27);
   // a plate stirred into one even colour must not pass for a gradient or a picture: what that plain "mud" would score is partly taken off
   // (nothing is taken off when the picture itself is nearly one colour)
   if (o.t !== 'solid') {
-    const raw = mixoTarget(o, bt, bx, by, false), tl = mixoSmooth(gi => byGi[gi] ? raw[gi] : null); let L = 0, A = 0, B = 0, W = 0, s = 0;
-    for (const c of cc.cells) { const t = tl[c.gi]; if (!t) continue; L += t[0] * c.w; A += t[1] * c.w; B += t[2] * c.w; W += c.w; }
-    if (W > 0) {
-      L /= W; A /= W; B /= W;
-      for (const c of cc.cells) { const t = tl[c.gi]; if (t) s += c.w * Math.hypot(t[0] - L, t[1] - A, t[2] - B); }
-      const mud = Math.exp(-Math.max(0, s / W - 3) / 27), credit = 0.4 * mud * Math.min(1, (1 - mud) * 3);
-      a = Math.max(0, (a - credit) / (1 - credit));
+    let credit = 0, a0 = a;
+    for (const sc of bs === 1 ? [1] : [1, bs]) { // the plain-mud check is made on the picture as drawn too, so a smaller circle cannot make mud look like a match
+      MIXO_SC = sc;
+      const raw = mixoTarget(o, bt, bx, by, false), tl = mixoSmooth(gi => byGi[gi] ? raw[gi] : null); let L = 0, A = 0, B = 0, W = 0, s = 0;
+      for (const c of cc.cells) { const t = tl[c.gi]; if (!t) continue; L += t[0] * c.w; A += t[1] * c.w; B += t[2] * c.w; W += c.w; }
+      if (W > 0) {
+        L /= W; A /= W; B /= W;
+        for (const c of cc.cells) { const t = tl[c.gi]; if (t) s += c.w * Math.hypot(t[0] - L, t[1] - A, t[2] - B); }
+        const mud = Math.exp(-Math.max(0, s / W - 3) / 27); credit = Math.max(credit, 0.4 * mud * Math.min(1, (1 - mud) * 3));
+      }
     }
+    MIXO_SC = bs;
+    a = Math.max(0, (a0 - credit) / (1 - credit));
   }
   if (o.sh && res.shape) a *= res.shape.f;
   res.pct = Math.max(1, Math.round(100 * a)); return res; // never a bare 0 once there is liquid: it looks like a broken counter
 }
 var MIXO_TL = {};
-function mixoReward(o, pct) { const k = mixoAddK(o); return { coins: Math.round(ORD_COIN[o.d] * MIXO_BASE * k * Math.pow(pct / 100, 1.5)), cubes: pct >= MIXO_CUBE_PCT ? ORD_REWARD[o.d] : 0 }; }
+// v213: o.rt = the star level whose coins the order pays (a one-colour order with a mould pays like the one-colour order without it, o.pl coins more)
+function mixoReward(o, pct) { const k = mixoAddK(o); return { coins: Math.round((ORD_COIN[o.rt || o.d] * MIXO_BASE * k + (o.pl || 0)) * Math.pow(pct / 100, 1.5)), cubes: pct >= MIXO_CUBE_PCT ? ORD_REWARD[o.d] : 0 }; }
 // the picture of the order (a round plate)
 function SHG(o) { return o._g || (o._g = mixoGeom(o)); }
 function mixoDraw(cv, o, size) {
@@ -12059,7 +12135,7 @@ function update(dt) {
           G.layers.push(newLayer(G.maxCov, cost, 1));
         }
         G.level = Math.max(0, G.level - cost - patched);
-        G.pieces = null; G.cool = 0; G.hardened = false; G.commitLayer = true; sqResetPlastic();
+        G.pieces = null; G.cool = 0; G.hardened = false; G.commitLayer = true; sqResetPlastic(); if (typeof sqEaseOut === 'function') sqEaseOut();
         Q.onLayer();
         rebuildShell();
         makeAirBubbles(); // a fresh layer traps fresh air, older bubbles are buried
