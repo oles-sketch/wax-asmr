@@ -152,7 +152,7 @@
   .ny-scene { position: relative; border-radius: 12px; overflow: hidden; }
   canvas.ny-cv { position: static; inset: auto; display: block; width: 100%; height: auto; border-radius: 12px; touch-action: pan-y; }
   .ny-pops { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-  .ny-pop { position: absolute; bottom: 34%; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,0.92); color: #20305a; font-size: 13px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 10px rgba(0,0,0,0.3); animation: nyPop 3.4s ease-out forwards; }
+  .ny-pop { position: absolute; bottom: 34%; max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,0.92); color: #20305a; font-size: 13px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 10px rgba(0,0,0,0.3); animation: nyPop 3.4s ease-out forwards; }
   @keyframes nyPop { 0% { transform: translateY(14px) scale(0.8); opacity: 0; } 12% { transform: translateY(0) scale(1); opacity: 1; } 80% { opacity: 1; } 100% { transform: translateY(-110px) scale(1); opacity: 0; } }
   .ny-bar { position: relative; height: 16px; margin: 10px 2px 4px; border-radius: 999px; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.28); overflow: hidden; }
   .ny-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #4be38a, #ffd24a, #ff8ad8); border-radius: 999px; transition: width 0.8s ease; }
@@ -241,6 +241,9 @@
   .ord-r { font-size: 14px; opacity: 0.8; }
   .ord-r.ok { opacity: 1; color: #bfeccd; }
   .ord-r.bonus { opacity: 1; color: #ffe58a; border: 1px dashed rgba(240,185,58,0.7); background: rgba(240,185,58,0.1); border-radius: 10px; padding: 4px 8px; margin-top: 4px; }
+  .ord-r.bonus.prog { animation: ordPulse 2.6s ease-in-out infinite; }
+  .ord-prog { font-size: 10px; opacity: 0.6; margin-top: 1px; }
+  @keyframes ordPulse { 0%, 100% { border-color: rgba(240,185,58,0.25); background: rgba(240,185,58,0.05); } 50% { border-color: rgba(240,185,58,0.95); background: rgba(240,185,58,0.16); } }
   .ord-r.bonus.ok { color: #bfeccd; border-color: rgba(191,236,205,0.7); background: rgba(191,236,205,0.1); }
   .qm { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-left: 7px; padding: 0; border-radius: 50%; border: 1.5px solid rgba(214,196,255,.7); background: transparent; color: #d6c4ff; font: 700 12px/1 inherit; vertical-align: middle; cursor: pointer; }
   .qm.on { background: rgba(214,196,255,.25); }
@@ -713,7 +716,7 @@
       <div class="opt-note" id="saveNote" hidden></div>
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы перенести его на другой телефон или если браузер всё забывает. Если ты вошла в аккаунт, файл хранит и вход: при загрузке ты сразу в аккаунте, поэтому не отправляй его посторонним.</div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v214</div>
+      <div class="ver-tag" id="verTag">v222</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -5387,7 +5390,7 @@ applyPrefs();
 DARKK = DARKT;
 function closeSettings() { { const sr = document.getElementById('secretRow'); if (sr) sr.hidden = true; } settingsEl.hidden = true; setBtn.setAttribute('aria-expanded', 'false'); if (sheetEl.hidden) backdropEl.hidden = true; }
 setBtn.addEventListener('click', () => {
-  Snd.init();
+  Snd.init(); Snd.tick(0);
   if (!settingsEl.hidden) { closeSettings(); return; }
   closeSheet(); closeQuest(); settingsEl.hidden = false; backdropEl.hidden = false; setBtn.setAttribute('aria-expanded', 'true');
 });
@@ -6063,6 +6066,7 @@ function toolStep(dt) {
         if (!p.alive) continue;
         const d = Math.hypot(p.cx - cp.x, p.cy - cp.y);
         if (d > 36) continue;
+        ordNote('heat'); // v217: the bonus of an order sees the hair dryer before the first piece melts
         p.heat = (p.heat || 0) + dt / 0.9 * (1.2 - d / 45);
         if (p.heat >= 1) {
           p.alive = false; P.dirty = true; Q.tool('heat');
@@ -6318,6 +6322,10 @@ TIMG.oil = new Image(); TIMG.oil.src = OIL_SVG;
 const NN = NG * NG;
 const FA = new Float32Array(NN), FR = new Float32Array(NN), FG = new Float32Array(NN), FB = new Float32Array(NN);
 const FU = new Float32Array(NN), FV = new Float32Array(NN), FP = new Float32Array(NN), FD = new Float32Array(NN);
+var MREG = new Uint8Array(NN), STREG = -1; // v217: with a mould on, the cells inside it are 1; STREG is the side where the current stroke began (-1: no mould, every cell reacts)
+var FILM_A = 0.35; // v221: the opacity a very thin liquid stops at
+var FLOW_FAR = 0.75; // v219: the share of the flow that is left far from the stirrer (1 = the old whole-plate flow, 0 = none)
+const FM = new Float32Array(NN); // v217: where a stirrer has just been: the flow lives only around it (the pressure solve over the whole plate used to drag far puddles along)
 const T1 = new Float32Array(NN), T2 = new Float32Array(NN), T3 = new Float32Array(NN), T4 = new Float32Array(NN);
 const MASK = new Uint8Array(NN);
 for (let j = 0; j < NG; j++) for (let i = 0; i < NG; i++) {
@@ -6490,7 +6498,7 @@ function stProject() {
 }
 function stAdvect(dt) {
   const s = dt * NG / 2;
-  let before = 0; for (let k = 0; k < NN; k++) before += FA[k];
+  let before = 0; for (let k = 0; k < NN; k++) if (Math.abs(FU[k]) + Math.abs(FV[k]) > 1e-4) before += FA[k]; // v217: the volume is kept only where the liquid moves (liquid behind a mould wall is not touched)
   for (let j = 1; j < NG - 1; j++) for (let i = 1; i < NG - 1; i++) {
     const k = j * NG + i;
     if (!MASK[k]) { T1[k] = T2[k] = T3[k] = T4[k] = 0; continue; }
@@ -6498,10 +6506,10 @@ function stAdvect(dt) {
     T1[k] = samp(FA, x, y); T2[k] = samp(FR, x, y); T3[k] = samp(FG, x, y); T4[k] = samp(FB, x, y);
   }
   FA.set(T1); FR.set(T2); FG.set(T3); FB.set(T4);
-  let after = 0; for (let k = 0; k < NN; k++) after += FA[k];
+  let after = 0; for (let k = 0; k < NN; k++) if (Math.abs(FU[k]) + Math.abs(FV[k]) > 1e-4) after += FA[k];
   if (after > 1e-3 && before > 1e-3) {
     const f = before / after;
-    for (let k = 0; k < NN; k++) { FA[k] *= f; FR[k] *= f; FG[k] *= f; FB[k] *= f; }
+    for (let k = 0; k < NN; k++) if (Math.abs(FU[k]) + Math.abs(FV[k]) > 1e-4) { FA[k] *= f; FR[k] *= f; FG[k] *= f; FB[k] *= f; }
   }
 }
 // thick spots spread out sideways so a puddle never stacks up like a tower
@@ -6545,7 +6553,7 @@ function stTint(ux, uy, rgb, amt, rad) {
   const y0 = Math.max(1, Math.floor(cy - rc * 1.6)), y1 = Math.min(NG - 2, Math.ceil(cy + rc * 1.6));
   for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {
     const k = j * NG + i;
-    if (!MASK[k] || FA[k] < 0.1) continue;
+    if (!MASK[k] || FA[k] < 0.1 || (STREG >= 0 && MREG[k] !== STREG)) continue;
     const w = Math.min(1, Math.exp(-(((i - cx) ** 2 + (j - cy) ** 2) / (rc * rc)) * 1.6) * amt);
     FR[k] += (rgb[0] * FA[k] - FR[k]) * w; FG[k] += (rgb[1] * FA[k] - FG[k]) * w; FB[k] += (rgb[2] * FA[k] - FB[k]) * w;
   }
@@ -6556,10 +6564,16 @@ function stSplat(x, y, vx, vy, r) {
   const y0 = Math.max(1, Math.floor(cy - rc * 1.7)), y1 = Math.min(NG - 2, Math.ceil(cy + rc * 1.7));
   for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {
     const k = j * NG + i;
-    if (!MASK[k]) continue;
+    if (!MASK[k] || (STREG >= 0 && MREG[k] !== STREG)) continue;
     const w = Math.exp(-(((i - cx) ** 2 + (j - cy) ** 2) / (rc * rc)) * 1.2) * 0.8;
     FU[k] += (vx - FU[k]) * w; FV[k] += (vy - FV[k]) * w;
   }
+  stInfl(cx, cy, rc);
+}
+// marks the area round a stirrer where the liquid may flow (it fades about a third of a second after the stirrer leaves)
+function stInfl(cx, cy, rc) {
+  const R = rc * 3.4, x0 = Math.max(1, Math.floor(cx - R)), x1 = Math.min(NG - 2, Math.ceil(cx + R)), y0 = Math.max(1, Math.floor(cy - R)), y1 = Math.min(NG - 2, Math.ceil(cy + R));
+  for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const m = Math.exp(-(((i - cx) ** 2 + (j - cy) ** 2) / (rc * rc)) / 3.2); const k = j * NG + i; if (STREG >= 0 && MREG[k] !== STREG) continue; if (m > FM[k]) FM[k] = m; }
 }
 // the colour of the liquid at a point (or null where there is none)
 function stColorAt(ux, uy) {
@@ -6573,13 +6587,13 @@ function stSmooth(ux, uy, rad, amt) {
   const y0 = Math.max(1, Math.floor(cy - rc)), y1 = Math.min(NG - 2, Math.ceil(cy + rc));
   let sa = 0, sr = 0, sg2 = 0, sb = 0;
   for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {
-    const k = j * NG + i; if (!MASK[k] || FA[k] < 0.1 || (i - cx) ** 2 + (j - cy) ** 2 > rc * rc) continue;
+    const k = j * NG + i; if (!MASK[k] || FA[k] < 0.1 || (STREG >= 0 && MREG[k] !== STREG) || (i - cx) ** 2 + (j - cy) ** 2 > rc * rc) continue;
     sa += FA[k]; sr += FR[k]; sg2 += FG[k]; sb += FB[k];
   }
   if (sa < 0.2) return;
   const mr = sr / sa, mg = sg2 / sa, mb = sb / sa;
   for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {
-    const k = j * NG + i; if (!MASK[k] || FA[k] < 0.1) continue;
+    const k = j * NG + i; if (!MASK[k] || FA[k] < 0.1 || (STREG >= 0 && MREG[k] !== STREG)) continue;
     const w = Math.exp(-(((i - cx) ** 2 + (j - cy) ** 2) / (rc * rc)) * 1.4) * amt;
     FR[k] += (mr * FA[k] - FR[k]) * w; FG[k] += (mg * FA[k] - FG[k]) * w; FB[k] += (mb * FA[k] - FB[k]) * w;
   }
@@ -6590,7 +6604,7 @@ function stVortex(ux, uy, dt) {
   const x0 = Math.max(1, Math.floor(cx - rc)), x1 = Math.min(NG - 2, Math.ceil(cx + rc));
   const y0 = Math.max(1, Math.floor(cy - rc)), y1 = Math.min(NG - 2, Math.ceil(cy + rc));
   for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {
-    const k = j * NG + i; if (!MASK[k]) continue;
+    const k = j * NG + i; if (!MASK[k] || (STREG >= 0 && MREG[k] !== STREG)) continue;
     const dx = i - cx, dy = j - cy, r = Math.hypot(dx, dy) + 0.001; if (r > rc) continue;
     const f = Math.sin(Math.min(1, r / (rc * 0.35)) * Math.PI / 2) * (1 - r / rc);
     const vt = 2.6 * f, vr = -0.55 * f;
@@ -6598,6 +6612,7 @@ function stVortex(ux, uy, dt) {
     const w = Math.min(1, 7 * dt);
     FU[k] += (tx - FU[k]) * w; FV[k] += (ty - FV[k]) * w;
   }
+  stInfl(cx, cy, rc * 1.2);
 }
 function stVolume() {
   let v = 0;
@@ -6610,7 +6625,7 @@ function stCell(x, y) {
 }
 function stSpecReset() { ST.dep = 0; for (const k in ST.pp) ST.pp[k] = 0; }
 function stSpecShare() { const r = {}; for (const k in ST.pp) r[k] = ST.dep > 1 ? clamp(ST.pp[k] / ST.dep, 0, 1) : 0; return r; }
-function stEmptyPlate() { if (typeof stMoldClearStash === 'function') stMoldClearStash(); WH.fill(0); WVL.fill(0); FA.fill(0); FR.fill(0); FG.fill(0); FB.fill(0); FU.fill(0); FV.fill(0); }
+function stEmptyPlate() { if (typeof stMoldClearStash === 'function') stMoldClearStash(); WH.fill(0); WVL.fill(0); FA.fill(0); FR.fill(0); FG.fill(0); FB.fill(0); FU.fill(0); FV.fill(0); FM.fill(0); }
 
 /* ----- cubes ----- */
 function stMakeCube(bin) {
@@ -6687,6 +6702,7 @@ function stUpdate(dt) {
   // stirring
   let stirSpeed = 0;
   const tool = ST.tool;
+  STREG = ST.mold && ST.down && ST.down.mode === 'stir' && ST.down.reg != null ? ST.down.reg : -1;
   if (ST.down && ST.down.mode === 'stir' && ST.ptr && !ST.pouring) {
     const u = stTo(ST.ptr.x, ST.ptr.y), d = Math.hypot(u[0], u[1]);
     const ux = d > 0.95 ? u[0] * 0.95 / d : u[0], uy = d > 0.95 ? u[1] * 0.95 / d : u[1];
@@ -6720,12 +6736,14 @@ function stUpdate(dt) {
     if (tool.fx === 'vortex') { stVortex(ux, uy, dt); stirSpeed = Math.max(stirSpeed, 200); }
     ST.stirLast = [ux, uy];
   } else ST.stirLast = null;
+  STREG = -1;
 
   // fluid
   let vmax = 0;
   for (let k = 0; k < NN; k++) { const m = Math.abs(FU[k]) + Math.abs(FV[k]); if (m > vmax) vmax = m; }
   if (vmax > 0.01) {
     stProject();
+    { const fk = Math.exp(-dt * 3.5); for (let k = 0; k < NN; k++) { const f = FLOW_FAR + (1 - FLOW_FAR) * Math.min(1, FM[k] * 2.4); FU[k] *= f; FV[k] *= f; FM[k] *= fk; } } // v217/v219: far from the stirrer the flow is weaker (not gone: the rest of the puddle still follows a little)
     stAdvect(dt);
     const damp = Math.exp(-dt * (7 - 3.5 * ST.oil));
     for (let k = 0; k < NN; k++) { FU[k] *= damp; FV[k] *= damp; }
@@ -7029,7 +7047,7 @@ function stRenderGrid() {
     r += sp * 0.9; g2 += sp * 0.9; b += sp;
     GCA[k] = a; GCR[k] = clamp(r + sh, 0, 255); GCG[k] = clamp(g2 + sh, 0, 255); GCB[k] = clamp(b + sh, 0, 255);
   }
-  const GA = window.NOSMOOTH ? GCA : GSA2, T0 = window.NOSMOOTH ? 0.1 : 0.15, TW = window.NOSMOOTH ? 0.2 : 0.09;
+  const GA = window.NOSMOOTH ? GCA : GSA2;
   // weight of every cell's colour; the colours of the outermost cells are also spread a little outwards so that the softened edge has a colour (not black)
   for (let k = 0; k < NN; k++) GCC[k] = Math.min(1, GCA[k] * 8);
   if (!window.NOSMOOTH) for (let pass = 0; pass < 2; pass++) {
@@ -7042,6 +7060,10 @@ function stRenderGrid() {
     for (let k = 0; k < NN; k++) if (GCC[k] <= 0 && GTW[k] > 0 && GTR[k] >= 0) { GCR[k] = GTR[k]; GCG[k] = GTG[k]; GCB[k] = GTB[k]; GCC[k] = GTW[k]; }
   }
   // 2) ... then blown up with smooth interpolation: the thickness is interpolated first and only then cut into an edge
+  // v221: when there is very little liquid for the area it covers (one cube smeared over the plate) it turns see-through, but stops at a fixed see-through level and does not vanish; a normal puddle is not touched
+  let film = 0;
+  { let vol = 0, wet = 0; for (let k = 0; k < NN; k++) if (FA[k] > 0.03 && MASK[k]) { vol += FA[k]; wet++; } film = clamp((0.25 - vol / Math.max(1, wet)) / 0.12, 0, 1) * clamp((wet - 600) / 500, 0, 1); } // thin AND spread wide (a small fresh puddle under a melting cube is not touched)
+  const T0 = window.NOSMOOTH ? 0.1 : 0.15 - 0.12 * film, TW = window.NOSMOOTH ? 0.2 : 0.09 - 0.05 * film; // the edge reaches thinner wax when the liquid is very thin
   const d = gridImg.data, W = NG * GHR, clA = 1 - 0.62 * (ST.clear || 0); // clear additive: the liquid turns see-through
   for (let y = 0; y < W; y++) {
     const fy = (y + 0.5) / GHR - 0.5, y0 = Math.floor(fy), ty = fy - y0, ya = Math.max(0, y0), yb = Math.min(NG - 1, y0 + 1);
@@ -7057,7 +7079,9 @@ function stRenderGrid() {
       d[o + 1] = (GCG[k00] * c00 + GCG[k10] * c10 + GCG[k01] * c01 + GCG[k11] * c11) / cs;
       d[o + 2] = (GCB[k00] * c00 + GCB[k10] * c10 + GCB[k01] * c01 + GCB[k11] * c11) / cs;
       const t = clamp((A - T0) / TW, 0, 1);
-      d[o + 3] = t * t * (3 - 2 * t) * 255 * clA;
+      let al = t * t * (3 - 2 * t);
+      if (film > 0) { const bt = clamp((A - 0.08) / 0.7, 0, 1); al *= 1 - film * (1 - FILM_A) * (1 - bt * bt * (3 - 2 * bt)); } // one smooth fade with the thickness: bright where thick, see-through (but not gone) where thin
+      d[o + 3] = al * 255 * clA;
     }
   }
   gridG.putImageData(gridImg, 0, 0);
@@ -7475,7 +7499,7 @@ sv.addEventListener('pointerdown', (e) => {
   if (stInside(p.x, p.y, 1.05)) stFoamAt(p.x, p.y, 10).forEach(stBreakFoam);
   if (stInside(p.x, p.y, 1.05)) {
     const k = ST.tool.kind;
-    if (k === 'stir') ST.down.mode = 'stir';
+    if (k === 'stir') { ST.down.mode = 'stir'; ST.down.reg = (typeof moldRegionAt === 'function') ? moldRegionAt(stTo(p.x, p.y)[0], stTo(p.x, p.y)[1]) : -1; } // v217: the side of the mould where the press began
     else if (k === 'glit' || k === 'pearl' || k === 'ex') { if (stkTake('a:' + ST.tool.id)) { ST.down.mode = 'spr'; ST.sprUse = 0; } }
     else if (k === 'charm') {
       if (!stkTake('a:' + ST.tool.id)) return;
@@ -7837,7 +7861,7 @@ function shellInfo() {
     layerFx(L).forEach(x => fx.add(x));
   }
   const intact = !G.pieces || (!G.pieces.cracked && G.pieces.list.every(p => p.alive));
-  return { kind: G.kind, n: G.layers.length, hard: G.cool >= 0.98, intact, cracked: !!(G.pieces && G.pieces.cracked), hues, hues2, fx };
+  return { kind: G.kind, n: G.layers.length, hard: G.cool >= 0.98, intact, cracked: !!(G.pieces && (G.pieces.cracked || !intact)), hues, hues2, fx };
 }
 
 /* ----- order templates: a name, a joke and a checklist ----- */
@@ -7860,8 +7884,12 @@ var HELP_OPEN = {};
 // the last lines of the card: "set and whole" and, when the order has one, the bonus wish
 function ordTailRows(ul, st) {
   const b = st.bonus;
-  ul.appendChild(h('div', 'ord-r' + (st.solid ? ' ok' : ''), (st.solid ? '✅ ' : '⬜ ') + 'Застывший и целый (не ломай!)'));
-  if (b) ul.appendChild(h('div', 'ord-r bonus' + (b.ok ? ' ok' : ''), (b.ok ? '✅ ' : '🎯 ') + 'Бонус: ' + b.t + ' +' + b.c + ' 🪙'));
+  ul.appendChild(h('div', 'ord-r' + (st.solid ? ' ok' : ''), (st.solid ? '✅ ' : '⬜ ') + 'Застывший и целый' + (b ? ' (без бонуса не ломай!)' : ' (не ломай!)')));
+  if (b) {
+    const r = h('div', 'ord-r bonus' + (b.ok ? ' ok' : '') + (b.prog ? ' prog' : ''), (b.ok ? '✅ ' : '🎯 ') + 'Бонус: ' + b.t + ' · +' + b.c + ' 🪙');
+    if (b.prog) { r.style.animationDelay = '-' + (Date.now() % 2600) + 'ms'; r.appendChild(h('div', 'ord-prog', 'в процессе')); } // the card is redrawn every tick: the phase of the blinking is taken from the clock, so it does not restart
+    ul.appendChild(r);
+  }
 }
 function reqRow(ul, r, redraw) {
   const line = h('div', 'ord-r' + (r.ok ? ' ok' : ''), (r.ok ? '✅ ' : '⬜ ') + r.t);
@@ -8035,11 +8063,11 @@ const VIP_K = 2, VIP_CHANCE = 0.15; // a VIP order pays double, and comes up les
 const ORD_BONUS_CHANCE = 0.15;
 const BRK_FREE = ['finger', 'hammer', 'golden', 'pinch', 'twist'];
 const ORD_BONUS = {
-  free: { t: 'разбей руками', c: 3, w: 3, ok: BRK_FREE },
-  freeze: { t: 'мороз, потом руками', c: 5, w: 2, ok: BRK_FREE.concat(['freeze']), need: 'freeze' },
-  laser: { t: 'лазером', c: 10, w: 2, ok: ['laser'], need: 'laser' },
-  heat: { t: 'феном', c: 12, w: 2, ok: ['heat'], need: 'heat' },
-  bomb: { t: 'бомбой', c: 14, w: 1, ok: ['bomb'], need: 'bomb' }
+  free: { t: 'разбей руками (пальцем, молотком, щипком или скруткой)', c: 3, w: 3, ok: BRK_FREE },
+  freeze: { t: 'заморозь воск морозом, потом разбей руками', c: 5, w: 2, ok: BRK_FREE.concat(['freeze']), need: 'freeze' },
+  laser: { t: 'разбей лазером', c: 10, w: 2, ok: ['laser'], need: 'laser' },
+  heat: { t: 'разбей феном', c: 12, w: 2, ok: ['heat'], need: 'heat' },
+  bomb: { t: 'разбей бомбой', c: 14, w: 1, ok: ['bomb'], need: 'bomb' }
 };
 function bonusOpen(k) {
   if (k === 'free') return true;
@@ -8114,13 +8142,13 @@ function orderStatus() {
   const vx = QS.order.vip ? VIP_EXTRA[QS.order.x | 0] : null;
   const bn = QS.order.bonus ? ORD_BONUS[QS.order.bonus] : null;
   let lt = bn ? QS.order.lt : null;
-  if (lt && !lt.full && (!info || !info.cracked)) { delete QS.order.lt; lt = null; } // the shell was dipped again / poured away: the latch is gone
+  if (lt && !lt.full && (!info || !G.pieces)) { delete QS.order.lt; lt = null; } // the shell was dipped again / poured away: the latch is gone
   const full = !!(lt && lt.full), bad = !!(lt && lt.bad);
   const rows = o.r.concat(vx ? [{ t: vx.t, ok: vx.ok }] : []).map((r, i) => ({ t: (vx && i === o.r.length ? '⭐ ' : '') + r.t, ok: !bad && (full || (!!info && r.ok(info))), hint: r.hint }));
   const body = rows.every(r => r.ok);
   const solid = !bad && (full || (!!info && info.hard && (info.intact || !!lt)));
   const done = full || (body && !!info && info.hard && info.intact);
-  const bonus = bn ? { k: QS.order.bonus, t: bn.t, c: bn.c * (QS.order.vip ? VIP_K : 1), ok: full } : null;
+  const bonus = bn ? { k: QS.order.bonus, t: bn.t, c: bn.c * (QS.order.vip ? VIP_K : 1), ok: full, prog: !!(lt && !lt.bad && !full && lt.used.length) } : null;
   return { o, rows, info, body, done, solid, bonus, bonusOk: full };
 }
 // a cube for the shelf as a reward: mostly a random one, but now and then one of the colours that are scarce (the fewest in the bin, or none at all). Nothing about this is announced
@@ -8251,7 +8279,7 @@ function openQuest(tab, viaTrophy) {
   questEl.hidden = false; backdropEl.hidden = false; syncQuestBtns(); renderQuest();
 }
 ordBtn.addEventListener('click', () => {
-  Snd.init();
+  Snd.init(); Snd.tick(0);
   if (!questEl.hidden) { closeQuest(); return; }
   openQuest();
 });
@@ -10839,21 +10867,21 @@ const MIXO = [
   { id: 'm_nyeve', d: 3, n: 'Новогодняя ночь', s: 'Тёмно-синий, сиреневый и белый, а сверху падают снежинки.', t: 'lin', st: [24, 25, 13], add: ['snowf'] },
   { id: 'm_snowglobe', d: 3, n: 'Снежный шар', s: 'Белое в центре, дальше голубое, по краю тёмно-синее, и всё в снежинках.', t: 'rad', st: [13, 8, 24], add: ['snowf'] },
   // v207: orders with a shape (a mould helps: the liquid keeps the shape of the mould). sh: disc | rect, cov: how much of the plate the puddle should cover, ar: the sides of a rectangle
-  { id: 'm_sh_pink', d: 1, n: 'Розовая лепёшка', s: 'Круглая лужица одного розового цвета, не слишком большая.', t: 'solid', st: [0], sh: 'disc', cov: [0.12, 0.5] },
-  { id: 'm_sh_mint', d: 1, n: 'Мятная таблетка', s: 'Маленький ровный мятный кружок.', t: 'solid', st: [5], sh: 'disc', cov: [0.06, 0.28] },
-  { id: 'm_sh_sky', d: 1, n: 'Голубое озерцо', s: 'Большой ровный голубой круг.', t: 'solid', st: [8], sh: 'disc', cov: [0.4, 0.8] },
-  { id: 'm_sh_peach', d: 1, n: 'Персиковая пуговица', s: 'Круглая персиковая лужица: оранжевый пополам с белым, размешай ровно.', t: 'solid', st: [3, 13], sh: 'disc', cov: [0.1, 0.45] },
-  { id: 'm_sh_tile', d: 2, rt: 1, pl: 2, n: 'Мятная плитка', s: 'Прямоугольная плитка одного мятного цвета. С формой-рамкой выйдет ровно.', t: 'solid', st: [5], sh: 'rect', ar: [1.2, 2], cov: [0.2, 0.6] },
-  { id: 'm_sh_lemon', d: 2, rt: 1, pl: 2, n: 'Лимонная плитка', s: 'Жёлтый прямоугольник, ровный, как лимонный мармелад.', t: 'solid', st: [4], sh: 'rect', ar: [1.2, 2], cov: [0.15, 0.55] },
-  { id: 'm_sh_candy', d: 2, n: 'Круглый леденец', s: 'Круглый леденец: розовый переходит в красный.', t: 'lin', st: [0, 1], sh: 'disc', cov: [0.15, 0.55] },
-  { id: 'm_sh_planet', d: 2, n: 'Планета', s: 'Круглая планета: белая в центре, дальше синяя.', t: 'rad', st: [13, 9], sh: 'disc', cov: [0.25, 0.65] },
-  { id: 'm_sh_ice', d: 2, n: 'Брикет мороженого', s: 'Прямоугольный брикет: половина мятная, половина розовая, на стыке мягкий переход.', t: 'bands', st: [5, 0], sh: 'rect', ar: [1.2, 2], cov: [0.2, 0.6] },
-  { id: 'm_sh_glit', d: 2, rt: 1, pl: 2, n: 'Кружок с блёстками', s: 'Ровный голубой кружок, а в нём блёстки.', t: 'solid', st: [8], add: ['glitter'], sh: 'disc', cov: [0.12, 0.5] },
-  { id: 'm_sh_pearl', d: 2, rt: 1, pl: 2, n: 'Перламутровая плитка', s: 'Розовый прямоугольник с перламутром.', t: 'solid', st: [0], add: ['pearl'], sh: 'rect', ar: [1.2, 2], cov: [0.15, 0.55] },
-  { id: 'm_sh_flag', d: 3, n: 'Флажок', s: 'Прямоугольный флажок из трёх полос: розовая, белая и бирюзовая, границы мягкие.', t: 'bands', st: [0, 13, 7], sh: 'rect', ar: [1.2, 2], cov: [0.2, 0.6] },
-  { id: 'm_sh_pic', d: 3, n: 'Картина «Закат»', s: 'Прямоугольная картина: жёлтое солнце, оранжевый горизонт и фиолетовое небо.', t: 'lin', st: [4, 3, 11], sh: 'rect', ar: [1.2, 2], cov: [0.25, 0.65] },
-  { id: 'm_sh_target', d: 3, n: 'Круглая мишень', s: 'Круг: в центре жёлтое, дальше оранжевое, по краю красное.', t: 'rad', st: [4, 3, 1], sh: 'disc', cov: [0.25, 0.65] },
-  { id: 'm_sh_whirl', d: 3, n: 'Вихрь в кружке', s: 'Круглая лужица: розовый, жёлтый и голубой по кругу, как в леденце.', t: 'swirl', st: [0, 4, 8], sh: 'disc', cov: [0.25, 0.65] }
+  { id: 'm_sh_pink', d: 1, pl: 2, n: 'Розовая лепёшка', s: 'Круглая лужица одного розового цвета, не слишком большая.', t: 'solid', st: [0], sh: 'disc', cov: [0.12, 0.5] },
+  { id: 'm_sh_mint', d: 1, pl: 2, n: 'Мятная таблетка', s: 'Маленький ровный мятный кружок.', t: 'solid', st: [5], sh: 'disc', cov: [0.06, 0.28] },
+  { id: 'm_sh_sky', d: 1, pl: 2, n: 'Голубое озерцо', s: 'Большой ровный голубой круг.', t: 'solid', st: [8], sh: 'disc', cov: [0.4, 0.8] },
+  { id: 'm_sh_peach', d: 1, pl: 2, n: 'Персиковая пуговица', s: 'Круглая персиковая лужица: оранжевый пополам с белым, размешай ровно.', t: 'solid', st: [3, 13], sh: 'disc', cov: [0.1, 0.45] },
+  { id: 'm_sh_tile', d: 1, pl: 2, n: 'Мятная плитка', s: 'Прямоугольная плитка одного мятного цвета. С формой-рамкой выйдет ровно.', t: 'solid', st: [5], sh: 'rect', ar: [1.2, 2], cov: [0.2, 0.6] },
+  { id: 'm_sh_lemon', d: 1, pl: 2, n: 'Лимонная плитка', s: 'Жёлтый прямоугольник, ровный, как лимонный мармелад.', t: 'solid', st: [4], sh: 'rect', ar: [1.2, 2], cov: [0.15, 0.55] },
+  { id: 'm_sh_candy', d: 2, pl: 2, n: 'Круглый леденец', s: 'Круглый леденец: розовый переходит в красный.', t: 'lin', st: [0, 1], sh: 'disc', cov: [0.15, 0.55] },
+  { id: 'm_sh_planet', d: 2, pl: 2, n: 'Планета', s: 'Круглая планета: белая в центре, дальше синяя.', t: 'rad', st: [13, 9], sh: 'disc', cov: [0.25, 0.65] },
+  { id: 'm_sh_ice', d: 2, pl: 2, n: 'Брикет мороженого', s: 'Прямоугольный брикет: половина мятная, половина розовая, на стыке мягкий переход.', t: 'bands', st: [5, 0], sh: 'rect', ar: [1.2, 2], cov: [0.2, 0.6] },
+  { id: 'm_sh_glit', d: 1, pl: 2, n: 'Кружок с блёстками', s: 'Ровный голубой кружок, а в нём блёстки.', t: 'solid', st: [8], add: ['glitter'], sh: 'disc', cov: [0.12, 0.5] },
+  { id: 'm_sh_pearl', d: 1, pl: 2, n: 'Перламутровая плитка', s: 'Розовый прямоугольник с перламутром.', t: 'solid', st: [0], add: ['pearl'], sh: 'rect', ar: [1.2, 2], cov: [0.15, 0.55] },
+  { id: 'm_sh_flag', d: 3, pl: 2, n: 'Флажок', s: 'Прямоугольный флажок из трёх полос: розовая, белая и бирюзовая, границы мягкие.', t: 'bands', st: [0, 13, 7], sh: 'rect', ar: [1.2, 2], cov: [0.2, 0.6] },
+  { id: 'm_sh_pic', d: 3, pl: 2, n: 'Картина «Закат»', s: 'Прямоугольная картина: жёлтое солнце, оранжевый горизонт и фиолетовое небо.', t: 'lin', st: [4, 3, 11], sh: 'rect', ar: [1.2, 2], cov: [0.25, 0.65] },
+  { id: 'm_sh_target', d: 3, pl: 2, n: 'Круглая мишень', s: 'Круг: в центре жёлтое, дальше оранжевое, по краю красное.', t: 'rad', st: [4, 3, 1], sh: 'disc', cov: [0.25, 0.65] },
+  { id: 'm_sh_whirl', d: 3, pl: 2, n: 'Вихрь в кружке', s: 'Круглая лужица: розовый, жёлтый и голубой по кругу, как в леденце.', t: 'swirl', st: [0, 4, 8], sh: 'disc', cov: [0.25, 0.65] }
 ];
 // v208: a lot more mixing orders. [id, stars, name, story, type, stops (shelf slots), add-ins]
 // shelf slots: 0 розовый 1 красный 2 коралл 3 оранжевый 4 жёлтый 5 мята 6 зелёный 7 бирюза 8 голубой 9 синий 10 лаванда 11 фиолетовый 12 коричневый 13 белый 14 чёрный
@@ -11366,7 +11394,7 @@ async function nyLoad() {
     // v206: by the time of the last drop, not by the change of the sum: whoever dropped last is shown, big or small (a small drop right after a big one used to be lost)
     NY.seen = NY.seen || {};
     if (prev) rows.forEach(r => { if (r.uid !== ACC.uid && r.ts > (NY.seen[r.uid] || 0) && r.ld > 0) NY.q.push({ nick: r.nick, n: r.ld }); });
-    else rows.filter(r => r.ld > 0 && Date.now() - r.ts < 86400000 && r.uid !== ACC.uid).sort((a, b) => b.ts - a.ts).slice(0, 3).forEach(r => NY.q.push({ nick: r.nick, n: r.ld }));
+    // v215: nothing is queued by the first load: when the tree is opened, only the single latest drop of everybody floats up (see the timer below)
     rows.forEach(r => { NY.seen[r.uid] = Math.max(NY.seen[r.uid] || 0, r.ts || 0); });
     NY.prev = now; NY.rows = rows; NY.tot = rows.reduce((a, r) => a + r.c, 0); NY.t = Date.now(); NY.err = '';
     const me = rows.find(r => r.uid === ACC.uid); NY.my = me ? me.c : 0; if (me) nyS().my = me.c;
@@ -11412,7 +11440,7 @@ async function nyDonate(n) {
     await fsPatch('ny/' + ACC.uid, { nick: fvS(ACC.nick), c: fvI(nc), ts: fvI(Date.now()), ld: fvI(n) }); // first it is written, only then the coins leave the pocket
     QS.coins -= n; saveNow();
     NY.my = nc; nyS().my = nc; NY.tot += n; if (!NY.t) NY.t = Date.now();
-    const r = NY.rows.find(x => x.uid === ACC.uid); if (r) { r.c = nc; r.nick = ACC.nick; } else NY.rows.push({ uid: ACC.uid, nick: ACC.nick, c: nc, ts: Date.now(), ld: n });
+    const r = NY.rows.find(x => x.uid === ACC.uid); if (r) { r.c = nc; r.nick = ACC.nick; r.ts = Date.now(); r.ld = n; } else NY.rows.push({ uid: ACC.uid, nick: ACC.nick, c: nc, ts: Date.now(), ld: n });
     const passed = NY.rows.filter(x => x.uid !== ACC.uid && x.c > base && x.c < nc).map(x => x.nick), maxO = NY.rows.reduce((a, x) => x.uid !== ACC.uid ? Math.max(a, x.c) : a, 0), nowTop = passed.length > 0 && maxO < nc && maxO > base; // who this drop has just passed (from the last known list)
     NY.rows.sort((a, b) => b.c - a.c); if (NY.prev) NY.prev[ACC.uid] = nc;
     nyPop('Ты', n); NY.coins.push(...nyCoinBurst(n)); Snd.init(); Snd.chime(); nySync(); nyMilestones(); nyChatEv(base, nc, passed, nowTop); if (prefs.nyGold === false || prefs.nyBadge === false) nyFlagSync();
@@ -11679,15 +11707,20 @@ function nyScene(dt, tm) {
 // names floating up: one every moment
 setInterval(() => {
   const vis = !!(NY.pops && NY.pops.isConnected && !questEl.hidden && QTAB === 'ny');
-  if (vis && !NY.wasVis && !NY.q.length && NY.rows && NY.rows.length) { // the tree was just opened: the latest drop floats up again, whoever and however big
+  // v215: the tree was just opened: whatever queued up while it was closed is dropped, and only the single latest drop (whoever and however big) floats up, from a fresh list
+  if (vis && !NY.wasVis) { NY.q.length = 0; NY.popOpen = Date.now(); if (Date.now() - NY.t > 20000 && !NY.busy && ACC.uid) nyLoad(); }
+  if (vis && NY.popOpen && NY.rows && NY.rows.length && !NY.busy && (Date.now() - NY.t < 20000 || Date.now() - NY.popOpen > 6000)) {
+    NY.popOpen = 0;
     const lr = NY.rows.filter(r => r.ld > 0 && Date.now() - r.ts < 3 * 86400000).sort((a, b) => b.ts - a.ts)[0];
-    if (lr) NY.q.push({ nick: lr.uid === ACC.uid ? 'Ты' : lr.nick, n: lr.ld });
+    if (lr) { const nk = lr.uid === ACC.uid ? 'Ты' : lr.nick; if (!NY.q.some(q => q.nick === nk && q.n === lr.ld)) NY.q.push({ nick: nk, n: lr.ld }); }
   }
+  if (!vis) NY.popOpen = 0;
   NY.wasVis = vis;
   if (!vis) { if (NY.q.length > 12) NY.q.length = 0; return; }
   const p = NY.q.shift(); if (!p) return;
   const e = h('div', 'ny-pop', (p.nick === 'Ты' ? '🎁 Ты' : '🎅 ' + p.nick) + ' +' + nyFmt(p.n) + ' 🪙');
-  e.style.left = (8 + Math.random() * 46) + '%'; e._t = performance.now(); e.addEventListener('animationend', () => e.remove()); NY.pops.appendChild(e);
+  e._t = performance.now(); e.addEventListener('animationend', () => e.remove()); e.style.visibility = 'hidden'; NY.pops.appendChild(e);
+  { const W = NY.pops.clientWidth || 300, w = e.offsetWidth || 120; e.style.left = Math.max(6, Math.min(W - w - 6, W / 2 - w / 2 + (Math.random() - 0.5) * 70)) + 'px'; e.style.visibility = ''; } // always near the middle, by the tree, and never cut off at the edge
 }, 800);
 
 /* ----- prizes of the tree: given to everybody who put in NY_MIN or more when the tree was full (the flag s.gar is kept on the phone) ----- */
@@ -11932,7 +11965,11 @@ function stMoldBuild() {
   // v208: where a wall has just left, liquid of two colours (or liquid and bare plate) would meet along the old stairs of cells: soften that place a little
   if (MOLD_OLD) { const rel = new Uint8Array(NN); let any = false; for (let k = 0; k < NN; k++) if (MOLD_OLD[k] && !nw[k]) { rel[k] = 1; any = true; } if (any) stMoldBlend(rel); }
   MOLD_OLD = M ? nw : null;
+  // v217: which cells are inside the mould (a press inside it moves only the liquid inside, a press outside only the liquid outside)
+  MREG.fill(0);
+  if (M) { const d = M.def, hw = moldHalf(), hh = hw * d.ar, mx = M.cx || 0, my = M.cy || 0; for (let j = 0; j < NG; j++) for (let i = 0; i < NG; i++) { const x = (i + 0.5) / NG * 2 - 1 - mx, y = (j + 0.5) / NG * 2 - 1 - my; if (moldSD(d, x, y, hw, hh) < 0) MREG[j * NG + i] = 1; } }
 }
+function moldRegionAt(ux, uy) { const M = ST.mold; if (!M) return -1; const d = M.def, hw = moldHalf(); return moldSD(d, ux - (M.cx || 0), uy - (M.cy || 0), hw, hw * d.ar) < 0 ? 1 : 0; }
 var MOLD_B = [new Float32Array(NN), new Float32Array(NN), new Float32Array(NN), new Float32Array(NN)];
 function stMoldBlend(rel) {
   let reg = rel;
