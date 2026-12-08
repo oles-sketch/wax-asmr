@@ -507,6 +507,8 @@
   .quest.chat-mode { overflow: hidden; height: var(--chatH, min(72vh, 560px)); max-height: none; }
   .quest.chat-mode > * { flex: none; }
   .quest.chat-mode > .chat-wrap { flex: 1 1 0; min-height: 90px; display: flex; flex-direction: column; }
+  .quest.chat-mode.help-on > .chat-wrap { min-height: 56px; }
+  .quest.chat-mode > .req-help { flex: 0 1 auto; min-height: 100px; overflow-y: auto; overscroll-behavior: contain; } /* v229: the note about the automatic lines opened under the chat scrolls inside itself, the grip stays on the screen */
   .quest.chat-mode .chat-list { flex: 1 1 0; min-height: 0; max-height: none; overscroll-behavior: contain; }
   .chat-grip { position: relative; flex: none; height: 20px; margin: -4px -12px -12px; cursor: ns-resize; touch-action: none; -webkit-tap-highlight-color: transparent; }
   .chat-grip::before { content: ''; position: absolute; left: 50%; top: 7px; width: 40px; height: 4px; margin-left: -20px; border-radius: 2px; background: rgba(255,255,255,0.28); }
@@ -745,7 +747,7 @@
       <div class="opt-note" id="saveNote" hidden></div>
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы перенести его на другой телефон или если браузер всё забывает. Если ты вошла в аккаунт, файл хранит и вход: при загрузке ты сразу в аккаунте, поэтому не отправляй его посторонним.</div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v228</div>
+      <div class="ver-tag" id="verTag">v229</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -10363,8 +10365,9 @@ function renderChat(el) {
     const nt = h('div', 'opt-note', 'Пауза 10 секунд между сообщениями. Видны последние ' + CHAT_SHOW + '.'); let taps = 0, tt = 0, card = null;
     nt.addEventListener('click', () => {
       const now = Date.now(); taps = now - tt < 1200 ? taps + 1 : 1; tt = now; if (taps < 3) return; taps = 0;
-      if (card) { card.remove(); card = null; return; }
-      card = h('div', 'req-help', evHelpText()); nt.after(card);
+      const fit = () => { if (card) el.style.setProperty('--chatH', chatMaxH(el) + 'px'); else if (CHAT.h) el.style.setProperty('--chatH', Math.min(CHAT.h, chatMaxH(el)) + 'px'); else el.style.removeProperty('--chatH'); el.classList.toggle('help-on', !!card); };
+      if (card) { card.remove(); card = null; fit(); return; }
+      card = h('div', 'req-help', evHelpText()); nt.after(card); fit(); // the panel takes all the height the screen allows while the note is open
     });
     el.appendChild(nt);
   }
