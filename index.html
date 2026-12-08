@@ -258,6 +258,7 @@
   .savebtns { display: flex; gap: 6px; }
   .acc-in { width: 100%; box-sizing: border-box; margin: 6px 0 0; font: inherit; font-size: 15px; color: var(--fg); background: #2a2036; border: 1px solid var(--panel-line); border-radius: 10px; padding: 9px 10px; }
   .qtabs.sub { position: static; padding: 10px 0 6px; }
+  .qtabs.sub button { white-space: pre-line; line-height: 1.25; }
   .qtabs .pcol { flex: 1; display: flex; flex-direction: column; min-width: 0; }
   .qtabs .pcol button { flex: none; }
   .ptime { font-size: 10px; line-height: 12px; height: 12px; margin-bottom: 3px; text-align: center; color: #a99bc4; white-space: nowrap; }
@@ -501,6 +502,16 @@
   .sm-tab .sm-v { font-weight: 500; }
   .chat-list { max-height: 42vh; min-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 12px; background: #2a2036; border: 1px solid var(--panel-line); }
   .chat-wrap { position: relative; }
+  /* v225: in the chat the panel is a fixed-height column: only the list of messages scrolls (before, the panel itself could scroll and the scroll of the list chained into it);
+     the height comes from --chatH (the grip at the bottom edge changes it), by default it is the old maximum of the panel */
+  .quest.chat-mode { overflow: hidden; height: var(--chatH, min(72vh, 560px)); max-height: none; }
+  .quest.chat-mode > * { flex: none; }
+  .quest.chat-mode > .chat-wrap { flex: 1 1 0; min-height: 90px; display: flex; flex-direction: column; }
+  .quest.chat-mode .chat-list { flex: 1 1 0; min-height: 0; max-height: none; overscroll-behavior: contain; }
+  .chat-grip { position: relative; flex: none; height: 20px; margin: -4px -12px -12px; cursor: ns-resize; touch-action: none; -webkit-tap-highlight-color: transparent; }
+  .chat-grip::before { content: ''; position: absolute; left: 50%; top: 7px; width: 40px; height: 4px; margin-left: -20px; border-radius: 2px; background: rgba(255,255,255,0.28); }
+  .chat-grip .chat-rst { position: absolute; right: 10px; top: 1px; width: 26px; height: 18px; padding: 0; border: 0; border-radius: 9px; background: rgba(255,255,255,0.1); color: var(--fg-dim); font-size: 13px; line-height: 18px; }
+  .chat-grip .chat-rst[hidden] { display: none; }
   .chat-new { align-self: stretch; text-align: center; font-size: 11px; font-weight: 700; color: #ffd479; border-top: 1px solid rgba(255,212,121,0.45); padding-top: 3px; margin-top: 4px; }
   .chat-down { position: absolute; right: 10px; bottom: 10px; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--accent); background: #4a3a5c; color: var(--fg); font-size: 20px; line-height: 1; padding: 0; box-shadow: 0 2px 8px rgba(0,0,0,0.4); }
   .chat-down[hidden] { display: none; }
@@ -726,13 +737,15 @@
       <div class="vlvl" id="vibeLvl"><button type="button" data-k="1">Слабая</button><button type="button" data-k="2">Средняя</button><button type="button" data-k="4">Сильная</button></div>
       <button type="button" class="opt" id="optAcc" aria-expanded="false"><span>👤 Аккаунт и облако</span><i class="chev">▾</i></button>
       <div id="accAdv" hidden></div>
+      <div class="savebtns" style="margin-bottom:6px"><button type="button" id="reloadBtn">🔄 Обновить игру</button></div>
+      <div class="opt-note" style="margin-top:-2px;margin-bottom:8px">Если что-то глючит (пропал воск или предмет): сохранит прогресс и перезапустит игру</div>
       <div class="savebtns"><button type="button" id="saveFileBtn">💾 Сохранить в файл</button><button type="button" id="loadFileBtn">📂 Загрузить</button></div>
       <div class="savebtns" style="margin-top:6px"><button type="button" id="wipeBtn">🗑 Стереть прогресс на этом устройстве</button></div>
       <input type="file" id="loadFile" accept=".json,application/json" hidden>
       <div class="opt-note" id="saveNote" hidden></div>
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы перенести его на другой телефон или если браузер всё забывает. Если ты вошла в аккаунт, файл хранит и вход: при загрузке ты сразу в аккаунте, поэтому не отправляй его посторонним.</div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v224</div>
+      <div class="ver-tag" id="verTag">v228</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -1537,6 +1550,22 @@ const Snd = (() => {
       tone({ f0: f, f1: f * 1.5, dur: 0.5, gain: 0.03, pan, attack: 0.08 });
       tone({ f0: f * 1.5, f1: f * 2.2, dur: 0.45, gain: 0.018, pan, attack: 0.08, delay: 0.07 });
     },
+    specGold(pan) { // a small bright coin-like chime
+      const f = rnd(1500, 2000);
+      tone({ f0: f, f1: f * 0.995, dur: 0.7, gain: 0.04, pan, attack: 0.002 });
+      tone({ f0: f * 1.5, f1: f * 1.49, dur: 0.55, gain: 0.025, pan, attack: 0.002, delay: 0.06 });
+      tone({ f0: f * 2.01, f1: f * 2, dur: 0.4, gain: 0.014, pan, attack: 0.002, delay: 0.12 });
+    },
+    specCosmos(pan) { // a deep soft pad note with a far-away twinkle
+      const f = rnd(180, 260);
+      tone({ f0: f, f1: f * 1.02, dur: 0.9, gain: 0.04, pan, attack: 0.25 });
+      tone({ f0: f * 3, f1: f * 3.02, dur: 0.7, gain: 0.015, pan, attack: 0.2, delay: 0.1 });
+      tone({ f0: rnd(3200, 4600), f1: rnd(3000, 4400), dur: 0.3, gain: 0.012, pan, attack: 0.002, delay: 0.35 });
+    },
+    specRainbow(pan) { // a quick rainbow glissando up
+      const f = rnd(700, 900);
+      [0, 1, 2, 3, 4].forEach(i => tone({ f0: f * Math.pow(1.26, i), f1: f * Math.pow(1.26, i) * 1.01, dur: 0.22, gain: 0.025, pan, attack: 0.004, delay: i * 0.055 }));
+    },
     chime() {
       tone({ f0: 880, f1: 870, dur: 1.2, gain: 0.06, attack: 0.01 });
       tone({ f0: 1320, f1: 1310, dur: 1.0, gain: 0.04, attack: 0.01, delay: 0.09 });
@@ -1631,7 +1660,7 @@ const SND_GROUPS = [
   { id: 'ice', n: 'Мороз', fn: ['ice'], test: () => Snd.ice(0) },
   { id: 'hiss', n: 'Фен', fn: ['hiss'], test: () => Snd.hiss(0) },
   { id: 'scent', n: 'Аромат', fn: ['scent'], test: () => Snd.scent(0) },
-  { id: 'spec', n: 'Особые цвета в мастерской (лёд, лава, мягкий, светлячок)', fn: ['specIce', 'specLava', 'specSoft', 'specGlow'], test: () => { Snd.specIce(0); setTimeout(() => Snd.specLava(0), 450); setTimeout(() => Snd.specSoft(0), 900); setTimeout(() => Snd.specGlow(0), 1350); } },
+  { id: 'spec', n: 'Особые цвета в мастерской (лёд, лава, мягкий, светлячок, золото, космос, радуга)', fn: ['specIce', 'specLava', 'specSoft', 'specGlow', 'specGold', 'specCosmos', 'specRainbow'], test: () => { Snd.specIce(0); setTimeout(() => Snd.specLava(0), 450); setTimeout(() => Snd.specSoft(0), 900); setTimeout(() => Snd.specGlow(0), 1350); setTimeout(() => Snd.specGold(0), 1800); setTimeout(() => Snd.specCosmos(0), 2250); setTimeout(() => Snd.specRainbow(0), 2900); } },
   { id: 'chime', n: 'Звоночки (заказ, награда)', fn: ['chime'], test: () => Snd.chime() }
 ];
 SND_GROUPS.forEach(gr => gr.fn.forEach(n => {
@@ -1790,7 +1819,7 @@ function layerAlpha(l) { return l.type === 'glass' ? GLASS_ALPHA : 1 - (1 - GLAS
 const NG = 64;
 const MIX = {
   pd: new Float32Array(NG * NG * 3).map((v, i) => [226, 208, 236][i % 3]), pat: null,
-  avg: [226, 208, 236], gl: {}, sp: 0, charms: {}, ex: { sugar: 0, confetti: 0, foil: 0, flake: 0, foam: 0, eyes: 0, shroom: 0 }, fz: 0.6, pearl: 0, ptint: [255, 255, 255], oil: 0, gloss: 0, neon: 0, clear: 0, pr: { ice: 0, lava: 0, soft: 0, glow: 0 }, url: '', urlDirty: true
+  avg: [226, 208, 236], gl: {}, sp: 0, charms: {}, ex: { sugar: 0, confetti: 0, foil: 0, flake: 0, foam: 0, eyes: 0, shroom: 0 }, fz: 0.6, pearl: 0, ptint: [255, 255, 255], oil: 0, gloss: 0, neon: 0, clear: 0, pr: { ice: 0, lava: 0, soft: 0, glow: 0, gold: 0, cosmos: 0, rainbow: 0 }, url: '', urlDirty: true
 };
 
 function mulberry32(a) {
@@ -1985,6 +2014,26 @@ function buildLayerShape(sil, S, r, layer, bot) {
         g.fillStyle = rg; g.fillRect(0, 0, C, C);
       }
     }
+  }
+  if (layer.pr && (layerPr(layer, 'gold') > 0.05 || layerPr(layer, 'cosmos') > 0.05 || layerPr(layer, 'rainbow') > 0.05)) { // v225: gold, cosmos and rainbow cubes paint the wax by their share
+    g.globalCompositeOperation = 'source-atop';
+    const kg = layerPr(layer, 'gold'), kc = layerPr(layer, 'cosmos'), kr = layerPr(layer, 'rainbow');
+    if (kc > 0.05) {
+      const gr = g.createLinearGradient(0, MARGIN, 0, MARGIN + bot); gr.addColorStop(0, '#2a1a6e'); gr.addColorStop(0.55, '#4a2288'); gr.addColorStop(1, '#14285c');
+      g.globalAlpha = Math.min(1, kc * 1.3); g.fillStyle = gr; g.fillRect(0, 0, C, C);
+      const rn = mulberry32((layer.seed || 7) + 31), blobs = [[255, 90, 190], [70, 190, 255], [150, 100, 255], [255, 150, 90]];
+      for (let i = 0; i < 6; i++) { const x = MARGIN + rn() * S, y = MARGIN + rn() * bot, rr = S * (0.18 + rn() * 0.24), b = blobs[i % 4], rg = g.createRadialGradient(x, y, 1, x, y, rr); rg.addColorStop(0, 'rgba(' + b[0] + ',' + b[1] + ',' + b[2] + ',' + 0.5 * kc + ')'); rg.addColorStop(1, 'rgba(' + b[0] + ',' + b[1] + ',' + b[2] + ',0)'); g.globalAlpha = 1; g.fillStyle = rg; g.fillRect(0, 0, C, C); }
+    }
+    if (kr > 0.05) {
+      const gr = g.createLinearGradient(MARGIN, MARGIN, MARGIN + S, MARGIN + bot); for (let i = 0; i <= 6; i++) gr.addColorStop(i / 6, css(hsl2rgb(i * 60 + 330, 0.85, 0.74)));
+      g.globalAlpha = Math.min(1, kr * 1.2); g.fillStyle = gr; g.fillRect(0, 0, C, C);
+    }
+    if (kg > 0.05) {
+      const gr = g.createLinearGradient(MARGIN, MARGIN, MARGIN + S, MARGIN + bot);
+      [[0, '#8a5a0c'], [0.14, '#e9b63c'], [0.27, '#fff3b0'], [0.4, '#d9a021'], [0.55, '#9a640e'], [0.7, '#f2cb58'], [0.82, '#fff0b0'], [0.92, '#c98f1c'], [1, '#8a5a0c']].forEach(a => gr.addColorStop(a[0], a[1]));
+      g.globalAlpha = Math.min(1, kg * 1.2); g.fillStyle = gr; g.fillRect(0, 0, C, C);
+    }
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-atop';
   }
   if (cov < 0.999) {
     g.globalCompositeOperation = 'destination-in';
@@ -6237,7 +6286,7 @@ const STCOL = ['#f4a6c0', '#e8434f', '#f58f84', '#ff9a3c', '#f6cf72', '#9fe0c6',
   '#ffc9a8', '#8e1f3a', '#d6336c', '#e040b0', '#f4ee6a', '#b5e550', '#7a8450', '#2f6b4f',
   '#2aa5d8', '#27346b', '#cf9ae0', '#e6cfb0', '#b9bcc8', '#c4694a', '#d4a72c']).concat([
   // third page: special colours with a property (see p9h_special.js): ice, lava, soft, firefly
-  '#bdefff', '#ff5a1f', '#f6d9ff', '#d9ff7a']);
+  '#bdefff', '#ff5a1f', '#f6d9ff', '#d9ff7a', '#e8b830', '#2d2466', '#ff7ac8']);
 const SHELF_PAGE = 15;   // colours per shelf page; the 16th slot of each page is the switch button
 const PLATE_FULL = Math.PI / ((2 / NG) * (2 / NG)); // liquid in a plate that is full to depth 1
 const SAT_BOOST = 1.4;         // mixed pastel colours turn grey-ish, so they get a little extra punch
@@ -6364,9 +6413,11 @@ function stWaveAt(ux, uy, amt, rad) {
   const cx = (ux + 1) / 2 * NG - 0.5, cy = (uy + 1) / 2 * NG - 0.5, rc = Math.max(1.2, rad * NG / 2);
   const x0 = Math.max(1, Math.floor(cx - rc * 2)), x1 = Math.min(NG - 2, Math.ceil(cx + rc * 2));
   const y0 = Math.max(1, Math.floor(cy - rc * 2)), y1 = Math.min(NG - 2, Math.ceil(cy + rc * 2));
+  // v225: with a mould the wave belongs to the side where it started (the stroke began there, or the drop fell there): it does not appear on the other side of the wall
+  const reg = STREG >= 0 ? STREG : (ST.mold ? MREG[Math.max(0, Math.min(NG - 1, Math.round(cy))) * NG + Math.max(0, Math.min(NG - 1, Math.round(cx)))] : -1);
   for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {
     const k = j * NG + i;
-    if (!MASK[k] || FA[k] < 0.15) continue;
+    if (!MASK[k] || FA[k] < 0.15 || (reg >= 0 && MREG[k] !== reg)) continue;
     WH[k] += amt * Math.exp(-(((i - cx) ** 2 + (j - cy) ** 2) / (rc * rc)) * 1.4);
   }
 }
@@ -6382,8 +6433,9 @@ function stWaves(dt) {
       const k = j * NG + i;
       if (!MASK[k] || FA[k] < 0.15) { WH[k] = 0; WVL[k] = 0; continue; }
       const a = WH[k];
-      const l = FA[k - 1] >= 0.15 && MASK[k - 1] ? WH[k - 1] : a, r = FA[k + 1] >= 0.15 && MASK[k + 1] ? WH[k + 1] : a;
-      const u = FA[k - NG] >= 0.15 && MASK[k - NG] ? WH[k - NG] : a, d = FA[k + NG] >= 0.15 && MASK[k + NG] ? WH[k + NG] : a;
+      const mr = MREG[k]; // v225: the wall of a mould is a wall for the waves too (the other side does not take part)
+      const l = FA[k - 1] >= 0.15 && MASK[k - 1] && MREG[k - 1] === mr ? WH[k - 1] : a, r = FA[k + 1] >= 0.15 && MASK[k + 1] && MREG[k + 1] === mr ? WH[k + 1] : a;
+      const u = FA[k - NG] >= 0.15 && MASK[k - NG] && MREG[k - NG] === mr ? WH[k - NG] : a, d = FA[k + NG] >= 0.15 && MASK[k + NG] && MREG[k + NG] === mr ? WH[k + NG] : a;
       WVL[k] = (WVL[k] + (l + r + u + d - 4 * a) * c2 * h) * damp;
     }
     for (let k = 0; k < NN_(); k++) {
@@ -6402,7 +6454,7 @@ const ST = {
   flame: false, flameK: 0, speed: 1.4, tool: TOOLS[0],
   nbin: STCOL.map(() => BIN_START), cubes: [], parts: [], drops: [], bubs: [], rings: [], wisps: [],
   drag: null, down: null, ptr: null, stirLast: null, spr: false, sprT: 0, dust: [],
-  V: 0, oil: 0, gloss: 0, neon: 0, clear: 0, dep: 0, pp: { ice: 0, lava: 0, soft: 0, glow: 0 }, time: 0, blubT: 0, hintT: 0,
+  V: 0, oil: 0, gloss: 0, neon: 0, clear: 0, dep: 0, pp: { ice: 0, lava: 0, soft: 0, glow: 0, gold: 0, cosmos: 0, rainbow: 0 }, time: 0, blubT: 0, hintT: 0,
   pouring: false, snap: null, pourK: 0, patT: 0, tool_el: null
 };
 
@@ -7825,8 +7877,11 @@ function earnedGuess() {
   return (QS.coins | 0) + sp;
 }
 /* ----- "today" and "this week": the totals at the start of the period are remembered, the difference is the period score ----- */
-function dayKey(t) { const d = new Date(t || Date.now()); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-function weekKey(t) { const d = new Date(t || Date.now()); return dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)).getTime()); } // the Monday of this week
+// v225: the day and the week are counted by MOSCOW time for everybody (UTC+3, no summer time): the boards, the daily results and the daily limits must turn over for all players at the same moment, wherever they live
+function mskD(t) { return new Date((t || Date.now()) + 3 * 3600000); } // read the result only with getUTC*
+function dayKey(t) { const d = mskD(t); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); }
+function weekKey(t) { const d = mskD(t); return dayKey(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - ((d.getUTCDay() + 6) % 7), 12) - 3 * 3600000); } // the Monday of this week
+function keyTs(k) { const a = k.split('-'); return Date.UTC(+a[0], +a[1] - 1, +a[2], 12) - 3 * 3600000; } // noon of that day in Moscow
 function perTotals() { return { b: G.broken | 0, c: QS.earned | 0, o: QS.stats.orders | 0 }; }
 function perSync() {
   const dk = dayKey(), wk = weekKey(), t = perTotals();
@@ -8203,6 +8258,7 @@ const ACH = [
   { id: 'drained', n: 'Чистюля', e: '🗑', d: 'Слить жидкости в мусорку', st: [1, 5, 20, 60, 150], v: () => QS.stats.drained }
 ];
 function achStage(a) { const v = a.v(); let s = 0; while (s < a.st.length && v >= a.st[s]) s++; return s; }
+var LOCKSIG = '';
 function questTick() {
   if (!QS.order) orderNew();
   ordBtn.classList.toggle('gold', fxOn('orders'));
@@ -8220,7 +8276,9 @@ function questTick() {
     if (QS.ach[a.id] == null) QS.ach[a.id] = s;
     else if (s > prev) { let c = 0; for (let q = prev; q < s; q++) c += STAGE_COINS[Math.min(q, STAGE_COINS.length - 1)]; addCoins(c); QS.ach[a.id] = s; got.push('🏆 ' + a.n + ': этап ' + s + (s === a.st.length ? ' (последний!)' : '') + ' +' + c + ' 🪙'); }
   }
-  if (got.length) { showInfo(got.join('  ·  '), 4200); Snd.init(); Snd.chime(); saveNow(); if (typeof applyLocks === 'function') applyLocks(); } // a reward earned just now must unlock at once
+  if (got.length) { showInfo(got.join('  ·  '), 4200); Snd.init(); Snd.chime(); saveNow(); if (typeof applyLocks === 'function') applyLocks(); }
+  // v225: the locks are also redrawn whenever the set of open rewards changes by itself (the old way worked only at the moment a stage grew; after a cloud load or a changed list of objects a chip could stay locked although it was open)
+  if (typeof applyLocks === 'function' && typeof rewardOn === 'function') { const sg = ['pours', 'effects', 'kinds', 'shells', 'tools'].map(id => rewardOn(id) ? 1 : 0).join('') + ':' + Object.keys(QS.owned || {}).length; if (sg !== LOCKSIG) { LOCKSIG = sg; applyLocks(); } } // a reward earned just now must unlock at once
   if (!questEl.hidden && QTAB !== 'top' && QTAB !== 'ny') renderQuest(); // the account form must not be redrawn under the fingers; the tree redraws itself only when its numbers change (otherwise the floating names vanish)
   else if (!questEl.hidden && QTAB === 'ny' && typeof nyRedraw === 'function') nyRedraw();
   if (scrollOpen && (!sheetEl.hidden || !settingsEl.hidden || !questEl.hidden)) scrollSet(false);
@@ -8302,7 +8360,7 @@ ordBtn.addEventListener('click', () => {
 function h(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 function renderQuest() {
   if (questEl.hidden) return;
-  const keep = questEl.scrollTop; questEl.textContent = '';
+  const keep = questEl.scrollTop; questEl.textContent = ''; questEl.classList.remove('chat-mode');
   if (QTAB === 'ny' && !(typeof nyVisible === 'function' && nyVisible())) QTAB = QBTN = 'shop';
   const tabs = h('div', 'qtabs');
   const tabList = [['orders', '📋 Заказ'], ['ach', '🏆 Этапы'], ['shop', '🛒 Магазин'], ['shelf', '🗄️ Полка'], ['top', '🥇 Лидеры']];
@@ -8350,13 +8408,13 @@ function renderQuest() {
     top.appendChild(h('span', 'ach-n', a.e + ' ' + a.n));
     const dots = h('span', 'ach-dots'); for (let i = 0; i < a.st.length; i++) dots.appendChild(h('i', i < s ? 'on' : '')); top.appendChild(dots);
     card.appendChild(top);
-    const rwd = { pours: '🌈 радужный воск', effects: '🌌 космический воск', drained: '🕳️ чёрная дыра вместо мусорки', kinds: '✨ золотой воск (предмет как золотая статуэтка)', shells: '🔨 золотой молоток', finds: '👑 редкие сюрпризы: корона и алмаз', tools: '💣 бомба и 🔦 лазер для ломания', orders: '🖼 золотая рамка и ⭐ VIP-заказы (награда ×' + VIP_K + ')' }[a.id];
+    const rwd = { pours: '🌈 радужный воск', effects: '🌌 космический воск', drained: '🕳️ чёрная дыра вместо мусорки', kinds: '✨ золотой воск (предмет как золотая статуэтка)', shells: '🔨 золотой молоток', finds: '👑 редкие сюрпризы: корона и алмаз', tools: '💣 бомба и 🔦 лазер для ломания', orders: '🖼 золотая рамка и ⭐ VIP-заказы (награда ×' + VIP_K + ')', pieces: '💥 супер-хруст при ломании', layers: '🏆 золотое ведро', melted: '🔵 синий огонь на плитке' }[a.id];
     if (rwd) card.appendChild(h('div', 'opt-note', '🎁 За последний этап: ' + rwd));
     card.appendChild(h('div', 'opt-note', a.d + ': ' + (last ? 'всё, ты легенда (' + v + ')' : v + ' / ' + nxt)));
     const bar = h('div', 'ach-bar'), fill = h('i'); fill.style.width = (last ? 100 : Math.min(100, (v - prevT) / (nxt - prevT) * 100)) + '%'; bar.appendChild(fill); card.appendChild(bar);
     questEl.appendChild(card);
   }
-  questEl.appendChild(h('div', 'opt-note', 'За каждый этап дают монеты: ' + STAGE_COINS.join(' / ') + ' 🪙. Особые награды за последний этап добавим позже'));
+  { const nt = h('div', 'opt-note', 'За каждый этап дают монеты: ' + STAGE_COINS.join(' / ') + ' 🪙'); nt.style.fontSize = '11px'; nt.style.whiteSpace = 'nowrap'; questEl.appendChild(nt); }
   }
   questEl.scrollTop = keep;
 }
@@ -8425,7 +8483,7 @@ function shopAdd(it) { it.p = priceUp(it.p); SHOP.push(it); SHOP_BY_ID[it.id] = 
     const p = t.kind === 'charm' ? (CHARMS.find(c => c.id === t.ch).p || 40) : (toolP[t.id] == null ? 40 : toolP[t.id]);
     shopAdd({ id: 'tool:' + t.id, g: t.kind === 'stir' ? 'Мешалки и формы' : 'Добавки', sub: t.kind === 'stir' ? 'Мешалки' : undefined, n: t.n, e: t.e, timg: t.img, pearl: t.kind === 'pearl', p });
   });
-  const packs = [['Ягодно-лимонные цвета', ['#ffc9a8', '#8e1f3a', '#d6336c', '#e040b0', '#f4ee6a']], ['Зелёно-синие цвета', ['#b5e550', '#7a8450', '#2f6b4f', '#2aa5d8', '#27346b']], ['Редкие цвета', ['#cf9ae0', '#e6cfb0', '#b9bcc8', '#c4694a', '#d4a72c']], ['Особые цвета (лёд, лава, мягкий, светлячок)', ['#bdefff', '#ff5a1f', '#f6d9ff', '#d9ff7a']]];
+  const packs = [['Ягодно-лимонные цвета', ['#ffc9a8', '#8e1f3a', '#d6336c', '#e040b0', '#f4ee6a']], ['Зелёно-синие цвета', ['#b5e550', '#7a8450', '#2f6b4f', '#2aa5d8', '#27346b']], ['Редкие цвета', ['#cf9ae0', '#e6cfb0', '#b9bcc8', '#c4694a', '#d4a72c']], ['Особые цвета (лёд, лава, мягкий, светлячок, золото, космос, радуга)', ['#bdefff', '#ff5a1f', '#f6d9ff', '#d9ff7a', '#e8b830', '#2d2466', '#ff7ac8']]];
   packs.forEach((pk, i) => shopAdd({ id: 'cols:' + (i + 1), g: 'Цвета кубиков', n: pk[0], sw: pk[1], p: i === 3 ? 150 : 40 }));
   [['night', 'Ночь', 0], ['sunset', 'Закат', 100], ['mint', 'Мята', 100], ['space', 'Космос', 150]].forEach(b => shopAdd({ id: 'bg:' + b[0], g: 'Фоны', n: 'Фон «' + b[1] + '»', e: '🖼️', eq: 'bg', val: b[0], p: b[2] }));
   POT_SKINS.forEach(k => { if (k.p) shopAdd({ id: 'skin:' + k.id, g: 'Скины ведра', n: k.n, e: k.e, eq: 'skin', val: k.id, p: k.p }); });
@@ -9230,10 +9288,13 @@ var SPEC = [
   { id: 'ice', hex: '#bdefff', e: '❄️', n: 'Ледяной', d: 'Застывает быстрее, искрится, ломается на много звонких осколков', s: 'быстро застывает, звонкие осколки' },
   { id: 'lava', hex: '#ff5a1f', e: '🌋', n: 'Лавовый', d: 'Долго остаётся мягким, а застыв светится в темноте', s: 'долго мягкий, светится в темноте' },
   { id: 'soft', hex: '#f6d9ff', e: '☁️', n: 'Мягкий', d: 'Застывает дольше, ломается на крупные куски с мягким хрустом', s: 'крупные куски, мягкий хруст' },
-  { id: 'glow', hex: '#d9ff7a', e: '✨', n: 'Светлячок', d: 'Слабо светится в темноте сам по себе', s: 'светится в темноте' }
+  { id: 'glow', hex: '#d9ff7a', e: '✨', n: 'Светлячок', d: 'Слабо светится в темноте сам по себе', s: 'светится в темноте' },
+  { id: 'gold', hex: '#e8b830', e: '🥇', n: 'Золото', d: 'Блестит золотом и звенит', s: 'золотой блеск и звон' },
+  { id: 'cosmos', hex: '#2d2466', e: '🌌', n: 'Космос', d: 'Тёмно-синий, с мерцающими звёздами', s: 'тёмно-синий, мерцающие звёзды' },
+  { id: 'rainbow', hex: '#ff7ac8', e: '🌈', n: 'Радуга', d: 'Переливается всеми цветами', s: 'переливается радугой' }
 ];
 var STSPEC = {}; SPEC.forEach(s => { STSPEC[s.hex] = s; });
-function specPr0() { return { ice: 0, lava: 0, soft: 0, glow: 0 }; }
+function specPr0() { return { ice: 0, lava: 0, soft: 0, glow: 0, gold: 0, cosmos: 0, rainbow: 0 }; }
 function layerPr(l, k) { return (l && l.pr && l.pr[k]) || 0; }
 // strongest property over all layers (what the shell as a whole does when it breaks / glows)
 function waxPr(k) { let m = 0; for (const l of G.layers || []) m = Math.max(m, layerPr(l, k)); return m; }
@@ -9275,6 +9336,9 @@ var SPEC_EM = {
   ice: { rate: 11, mk(w, c, r) { return Math.random() < 0.65 ? { t: 'mist', x: w.x + r(-6, 6), y: w.y + r(-4, 8), vx: r(-7, 7), vy: r(10, 26), r: r(9, 16), lt: r(1.3, 2.1) } : { t: 'flake', x: w.x + r(-14, 14), y: w.y + r(-14, 14), vx: r(-5, 5), vy: r(-4, 14), r: r(2.2, 4), lt: r(0.8, 1.5) }; } },
   lava: { rate: 14, mk(w0, c, r) { const w = specOut(w0, r(2, 12), c.x, c.y); return Math.random() < 0.6 ? { t: 'ember', x: w.x + r(-4, 4), y: w.y + r(-4, 2), vx: r(-10, 10), vy: r(-48, -22), r: r(2.2, 3.6), lt: r(1.0, 2.0) } : { t: 'haze', x: w.x + r(-8, 8), y: w.y - 4, vx: r(-4, 4), vy: r(-20, -10), r: r(12, 22), lt: r(1.2, 1.9) }; } },
   soft: { rate: 8, mk(w0, c, r) { const w = specOut(w0, r(4, 14), c.x, c.y); return Math.random() < 0.7 ? { t: 'cloud', x: w.x + r(-6, 6), y: w.y + r(-6, 2), vx: r(-5, 5), vy: r(-17, -8), r: r(9, 16), lt: r(1.6, 2.6) } : { t: 'heart', x: w.x + r(-6, 6), y: w.y - 4, vx: r(-6, 6), vy: r(-26, -14), r: r(3, 4.6), lt: r(1.2, 1.9) }; } },
+  gold: { rate: 10, mk(w, c, r) { return { t: 'gspark', x: w.x + r(-3, 3), y: w.y + r(-3, 3), vx: r(-3, 3), vy: r(-8, 1), r: r(2.6, 4.6), lt: r(0.8, 1.5) }; } },
+  cosmos: { rate: 10, mk(w, c, r) { return { t: 'star', x: w.x + r(-4, 4), y: w.y + r(-4, 4), vx: r(-2, 2), vy: r(-3, 3), r: r(1.6, 3.2), lt: r(1.4, 2.6) }; } },
+  rainbow: { rate: 9, mk(w, c, r) { return { t: 'rglint', x: w.x + r(-4, 4), y: w.y + r(-4, 4), vx: r(-4, 4), vy: r(-9, -2), r: r(2.4, 4), lt: r(1.0, 1.9) }; } },
   glow: { rate: 6, mk(w0, c, r) { const w = specOut(w0, r(8, 30), c.x, c.y); return { t: 'fly', x: w.x, y: w.y, vx: r(-7, 7), vy: r(-9, 5), r: r(2.6, 4), lt: r(2.6, 4.2) }; } }
 };
 function specEmit(list, shares, dt, ptFn, centre, cap) {
@@ -9300,7 +9364,7 @@ function specAdvance(list, dt, on) {
 }
 function specStep(dt) {
   const on = G.layers.length && G.shell && !G.inWax && (G.cool >= 0.3 || G.pieces);
-  if (on) specEmit(specFx, { ice: waxPr('ice'), lava: waxPr('lava'), soft: waxPr('soft'), glow: waxPr('glow') }, dt, specPoint, { x: G.ox, y: G.oy + G.bot * 0.5 });
+  if (on) specEmit(specFx, { ice: waxPr('ice'), lava: waxPr('lava'), soft: waxPr('soft'), glow: waxPr('glow'), gold: waxPr('gold'), cosmos: waxPr('cosmos'), rainbow: waxPr('rainbow') }, dt, specPoint, { x: G.ox, y: G.oy + G.bot * 0.5 });
   specAdvance(specFx, dt, on);
 }
 function drawSpecFx() { drawSpecParts(g, specFx); }
@@ -9328,6 +9392,15 @@ function drawSpecParts(c, list) {
     } else if (f.t === 'heart') {
       c.globalCompositeOperation = 'source-over'; c.globalAlpha = a * 0.9; c.fillStyle = '#ffb8d8'; const s = f.r;
       c.beginPath(); c.moveTo(f.x, f.y + s * 0.9); c.bezierCurveTo(f.x - s * 1.7, f.y - s * 0.2, f.x - s * 0.8, f.y - s * 1.5, f.x, f.y - s * 0.5); c.bezierCurveTo(f.x + s * 0.8, f.y - s * 1.5, f.x + s * 1.7, f.y - s * 0.2, f.x, f.y + s * 0.9); c.fill(); c.globalAlpha = 1;
+    } else if (f.t === 'gspark' || f.t === 'star') { // four-point twinkles: golden, or white-blue for the cosmos
+      const tw = 0.4 + 0.6 * Math.abs(Math.sin(time * (f.t === 'star' ? 3.4 : 7) + f.ph * 3)), s = f.r * (0.6 + 0.6 * tw);
+      c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, a * tw * 1.2); c.fillStyle = f.t === 'star' ? '#dfe8ff' : '#ffe27a';
+      c.beginPath(); c.moveTo(f.x, f.y - s * 1.7); c.lineTo(f.x + s * 0.28, f.y - s * 0.28); c.lineTo(f.x + s * 1.7, f.y); c.lineTo(f.x + s * 0.28, f.y + s * 0.28);
+      c.lineTo(f.x, f.y + s * 1.7); c.lineTo(f.x - s * 0.28, f.y + s * 0.28); c.lineTo(f.x - s * 1.7, f.y); c.lineTo(f.x - s * 0.28, f.y - s * 0.28); c.closePath(); c.fill(); c.globalAlpha = 1;
+    } else if (f.t === 'rglint') {
+      c.globalCompositeOperation = 'lighter'; const hh = (time * 120 + f.ph * 57) % 360, r = f.r * 2.6, rgb = hsl2rgb(hh, 0.95, 0.65);
+      const gr = c.createRadialGradient(f.x, f.y, 0, f.x, f.y, r); gr.addColorStop(0, css(rgb, 0.85 * a)); gr.addColorStop(1, css(rgb, 0));
+      c.fillStyle = gr; c.fillRect(f.x - r, f.y - r, r * 2, r * 2);
     } else if (f.t === 'fly') {
       c.globalCompositeOperation = 'lighter';
       const tw = 0.45 + 0.55 * Math.abs(Math.sin(time * 4.2 + f.ph * 3)), r = f.r * 4.2;
@@ -9343,7 +9416,7 @@ var sfxCv = null, sfxG = null;
 function stSpecDraw() { // called from stDraw after the liquid; f = share of each property in what is on the plate
   const f = stSpecShare(), V = ST.V; ST.sfxF = null;
   if (V < 40) { if (ST.sfx && ST.sfx.length) ST.sfx.length = 0; return; }
-  const any = f.ice + f.lava + f.soft + f.glow;
+  const any = f.ice + f.lava + f.soft + f.glow + f.gold + f.cosmos + f.rainbow;
   if (any < 0.02) return;
   const w = Math.ceil(ST.ix * 2), h = Math.ceil(ST.iy * 2);
   if (!sfxCv) { sfxCv = document.createElement('canvas'); sfxG = sfxCv.getContext('2d'); }
@@ -9354,7 +9427,22 @@ function stSpecDraw() { // called from stDraw after the liquid; f = share of eac
     q.fillStyle = 'rgba(255,240,255,' + 0.16 * f.soft + ')'; q.fillRect(0, 0, w, h);
     for (let i = 0; i < 4; i++) { const x = w * (0.5 + 0.38 * Math.sin(t * 0.3 + i * 1.9)), y = h * (0.5 + 0.34 * Math.cos(t * 0.25 + i * 2.3)), r = d * 0.3, gr = q.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,245,255,' + 0.32 * f.soft + ')'); gr.addColorStop(1, 'rgba(255,245,255,0)'); q.fillStyle = gr; q.fillRect(x - r, y - r, r * 2, r * 2); }
   }
+  if (f.cosmos > 0.02) { // deep blue night with a slow nebula, the stars come as particles and twinkles below
+    q.fillStyle = 'rgba(28,24,92,' + 0.55 * f.cosmos + ')'; q.fillRect(0, 0, w, h);
+    for (let i = 0; i < 4; i++) { const x = w * (0.5 + 0.36 * Math.sin(t * 0.22 + i * 1.7)), y = h * (0.5 + 0.34 * Math.cos(t * 0.19 + i * 2.2)), r = d * 0.34, gr = q.createRadialGradient(x, y, 0, x, y, r), rgb = ['110,80,230', '230,80,190', '70,160,255', '170,90,255'][i]; gr.addColorStop(0, 'rgba(' + rgb + ',' + 0.4 * f.cosmos + ')'); gr.addColorStop(1, 'rgba(' + rgb + ',0)'); q.fillStyle = gr; q.fillRect(0, 0, w, h); }
+  }
+  if (f.rainbow > 0.02) { // a slowly turning rainbow swirl
+    for (let i = 0; i < 6; i++) { const x = w * (0.5 + 0.34 * Math.sin(t * 0.5 + i * 1.05)), y = h * (0.5 + 0.32 * Math.cos(t * 0.45 + i * 1.05)), r = d * 0.3, gr = q.createRadialGradient(x, y, 0, x, y, r), rgb = hsl2rgb((t * 50 + i * 60) % 360, 0.95, 0.62); gr.addColorStop(0, css(rgb, 0.55 * f.rainbow)); gr.addColorStop(1, css(rgb, 0)); q.fillStyle = gr; q.fillRect(0, 0, w, h); }
+  }
   q.globalCompositeOperation = 'lighter';
+  if (f.gold > 0.02) { // a warm golden sheen sweeping over the liquid and glints
+    const sx = ((t * 0.22) % 1.7 - 0.35) * w, gr = q.createLinearGradient(sx - w * 0.2, 0, sx + w * 0.2, h * 0.6); gr.addColorStop(0, 'rgba(255,215,110,0)'); gr.addColorStop(0.5, 'rgba(255,225,130,' + 0.55 * f.gold + ')'); gr.addColorStop(1, 'rgba(255,215,110,0)'); q.fillStyle = gr; q.fillRect(0, 0, w, h);
+    q.fillStyle = 'rgba(255,190,60,' + 0.12 * f.gold + ')'; q.fillRect(0, 0, w, h);
+    for (let i = 0; i < 12; i++) { const x = w * ((i * 0.7071 + 0.15) % 1), y = h * ((i * 0.5391 + 0.2) % 1), tw = Math.pow(Math.max(0, Math.sin(t * 2.4 + i * 2.3)), 6), s = 1.5 + 3.5 * tw; q.fillStyle = 'rgba(255,240,170,' + tw * f.gold + ')'; q.fillRect(x - s, y - 0.6, s * 2, 1.2); q.fillRect(x - 0.6, y - s, 1.2, s * 2); }
+  }
+  if (f.cosmos > 0.02) { // twinkling stars inside the liquid
+    for (let i = 0; i < 22; i++) { const x = w * ((i * 0.618 + 0.05) % 1), y = h * ((i * 0.4142 + 0.17) % 1), tw = Math.pow(Math.max(0, Math.sin(t * 1.8 + i * 2.9)), 3); q.fillStyle = 'rgba(235,240,255,' + 0.95 * tw * f.cosmos + ')'; q.beginPath(); q.arc(x, y, 1.1 + 1.2 * tw, 0, 7); q.fill(); }
+  }
   if (f.lava > 0.02) { // glowing hot veins pulsing under the surface
     for (let i = 0; i < 6; i++) { const x = w * (0.5 + 0.42 * Math.sin(t * 0.5 + i * 2.1)), y = h * (0.5 + 0.4 * Math.sin(t * 0.43 + i * 1.3 + 1)), r = d * (0.16 + 0.06 * Math.sin(t * 2 + i)), pu = 0.55 + 0.45 * Math.sin(t * 2.4 + i * 1.7), gr = q.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,150,40,' + 0.75 * f.lava * pu + ')'); gr.addColorStop(0.5, 'rgba(255,80,20,' + 0.4 * f.lava * pu + ')'); gr.addColorStop(1, 'rgba(255,60,0,0)'); q.fillStyle = gr; q.fillRect(x - r, y - r, r * 2, r * 2); }
   }
@@ -9383,7 +9471,7 @@ function stSpecDraw() { // called from stDraw after the liquid; f = share of eac
 // lights off in the workshop: the special liquid keeps shining (called inside stDark's additive pass)
 function stSpecDark() {
   const f = ST.sfxF; if (!f || !sfxCv) return;
-  sg.save(); stEll(ST.cx, ST.cy, ST.ix, ST.iy); sg.clip(); sg.globalAlpha = DARKK * (0.35 + 0.65 * Math.max(f.lava, f.glow, f.ice * 0.6, f.soft * 0.3)); sg.drawImage(sfxCv, ST.cx - ST.ix, ST.cy - ST.iy); sg.restore();
+  sg.save(); stEll(ST.cx, ST.cy, ST.ix, ST.iy); sg.clip(); sg.globalAlpha = DARKK * (0.35 + 0.65 * Math.max(f.lava, f.glow, f.ice * 0.6, f.soft * 0.3, f.gold * 0.55, f.cosmos * 0.7, f.rainbow * 0.45)); sg.drawImage(sfxCv, ST.cx - ST.ix, ST.cy - ST.iy); sg.restore();
   const k = Math.max(f.lava, f.glow);
   if (k > 0.05) { const col = f.lava > f.glow ? '255,120,40' : '200,255,100', a = DARKK * 0.3 * k * (0.85 + 0.15 * Math.sin(ST.time * 2.3)), gr = sg.createRadialGradient(ST.cx, ST.cy, ST.ix * 0.3, ST.cx, ST.cy, ST.ix * 1.6); gr.addColorStop(0, 'rgba(' + col + ',' + a + ')'); gr.addColorStop(1, 'rgba(' + col + ',0)'); sg.fillStyle = gr; sg.fillRect(ST.cx - ST.ix * 2, ST.cy - ST.ix * 2, ST.ix * 4, ST.ix * 4); }
   drawSpecParts(sg, ST.sfx || []);
@@ -9397,7 +9485,7 @@ function stSpecStep(dt) { // emission, particle motion and the little sounds; sh
       return null;
     }, { x: ST.cx, y: ST.cy + ST.iy * 0.3 }, 60);
     ST.sfxT = ST.sfxT || {};
-    for (const k of ['ice', 'lava', 'soft', 'glow']) {
+    for (const k of ['ice', 'lava', 'soft', 'glow', 'gold', 'cosmos', 'rainbow']) {
       if (!(f[k] > 0.05)) continue;
       ST.sfxT[k] = (ST.sfxT[k] || 0) - dt;
       if (ST.sfxT[k] <= 0) { ST.sfxT[k] = (0.7 + Math.random() * 1.3) / (0.35 + f[k]); const pn = stPan(ST.cx + (Math.random() - 0.5) * ST.ix * 1.4); const fn = Snd['spec' + k[0].toUpperCase() + k.slice(1)]; if (fn) fn(pn); }
@@ -9714,30 +9802,35 @@ var RELOAD = { away: 0, fn: () => location.reload() };
 // the workshop (or goo still lying on the plate) is not saved: never reload under it, wait until it is free
 function reloadBusy() { try { return !!(ST.on || ST.cubes.length || ST.V > 0.02); } catch (e) { return false; } }
 var reloadWait = 0;
-function reloadFresh(goneSec, late) {
+function reloadFresh(goneSec, late, carded) {
   if (reloadBusy()) { // the workshop is open (or goo lies on the plate): not under her hands. v223: it is remembered and done as soon as the workshop is left and the plate is empty
     RELOAD.pend = { gone: goneSec | 0 };
     try { window.dispatchEvent(new Event('resize')); } catch (e) { }
     return;
   }
   if (REC.on || SAVEUI.wiped) return;
+  if (!carded && !RELOAD.manual) { reloadCard('Игра отдохнула в фоне', () => reloadFresh(goneSec, late, true)); return; } // v225: the soft card for the direct reload as well
   try { const last = +sessionStorage.getItem('waxAsmrReloaded') || 0; if (Date.now() - last < 15000) return; sessionStorage.setItem('waxAsmrReloaded', String(Date.now())); } catch (e) { }
   saveNow(); try { localStorage.setItem('waxAsmrWhy', JSON.stringify({ t: Date.now(), gone: goneSec | 0, late: !!late, st: ST.on ? 'в мастерской' : 'на главном' })); } catch (e) { } RELOAD.fn();
 }
-// the postponed reload: it must not look like the game restarted for no reason, so a soft card tells what is going on and then the page restarts
+// v225: a soft card tells what is going on and then the page restarts (so it never looks like the game restarted for no reason)
+function reloadCard(text, then) {
+  const ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(29,22,39,.86);opacity:0;transition:opacity .35s;font:600 15px/1.4 system-ui,sans-serif;color:#f0e6ff;text-align:center;padding:24px';
+  ov.innerHTML = '<div>✨ ' + text + '<br><span style="font-weight:400;opacity:.75;font-size:13px">обновляю, чтобы ничего не пропало</span></div>';
+  document.body.appendChild(ov); requestAnimationFrame(() => { ov.style.opacity = '1'; });
+  setTimeout(() => { then(); setTimeout(() => { try { ov.remove(); } catch (e) { } }, 1500); }, 900); // (if the page is still here, the reload did not happen: the card goes away)
+}
+// the postponed reload (the workshop was open)
 setInterval(() => {
   if (!RELOAD.pend || document.hidden || reloadBusy() || RELOAD.pend.shown) return;
   const p = RELOAD.pend; p.shown = true;
-  const ov = document.createElement('div');
-  ov.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(29,22,39,.86);opacity:0;transition:opacity .35s;font:600 15px/1.4 system-ui,sans-serif;color:#f0e6ff;text-align:center;padding:24px';
-  ov.innerHTML = '<div>✨ Игра отдохнула в фоне<br><span style="font-weight:400;opacity:.75;font-size:13px">обновляю, чтобы ничего не пропало</span></div>';
-  document.body.appendChild(ov); requestAnimationFrame(() => { ov.style.opacity = '1'; });
-  setTimeout(() => { RELOAD.pend = null; reloadFresh(p.gone, true); setTimeout(() => { try { ov.remove(); } catch (e) { } }, 1500); }, 1100); // (if the page is still here, the reload did not happen: the card goes away)
+  reloadCard('Игра отдохнула в фоне', () => { RELOAD.pend = null; reloadFresh(p.gone, true, true); });
 }, 500);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { RELOAD.away = Date.now(); return; }
   const gone = RELOAD.away ? Date.now() - RELOAD.away : 0; RELOAD.away = 0;
-  if (gone > 20000) reloadFresh(Math.round(gone / 1000));
+  if (gone > 6000) reloadFresh(Math.round(gone / 1000)); // v225: from 6 seconds (it was 20): a short trip to another app could also leave a wiped picture
 });
 
 /* ----- the installed app: the height is the real height of the window, measured again a few times after the page starts or the app comes back.
@@ -9766,6 +9859,18 @@ document.addEventListener('visibilitychange', () => {
   const tag = document.getElementById('verTag'); if (!tag) return;
   const box = document.createElement('div'); box.style.cssText = 'display:none;font-size:11px;line-height:1.35;opacity:.7;padding:6px 10px;text-align:left;white-space:normal'; tag.after(box);
   tag.addEventListener('click', () => { box.style.display = box.style.display === 'none' ? 'block' : 'none'; box.innerHTML = (ls(K) || []).slice().reverse().map(e => { const d = new Date(e.t); return d.toLocaleDateString('ru', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' }) + ' — ' + e.r; }).join('<br>'); });
+})();
+
+// v225: «Обновить игру» in the settings: saves everything and reloads by hand (when something glitches without leaving the game)
+(function () {
+  const b = document.getElementById('reloadBtn'); if (!b) return; let armed = 0, tm = 0;
+  b.addEventListener('click', () => {
+    Snd.init(); Snd.tick(0);
+    if (reloadBusy() && !armed) { armed = 1; b.textContent = '⚠️ В мастерской жижа на тарелке пропадёт. Нажми ещё раз'; clearTimeout(tm); tm = setTimeout(() => { armed = 0; b.textContent = '🔄 Обновить игру'; }, 4000); return; }
+    saveNow(); closeSettings && closeSettings();
+    RELOAD.manual = true; try { sessionStorage.removeItem('waxAsmrReloaded'); } catch (e) { }
+    reloadCard('Обновляю игру', () => { try { ST.on = false; ST.cubes.length = 0; ST.V = 0; } catch (e) { } reloadFresh(0, false, true); });
+  });
 })();
 /* ---------- Online: nick + password account, cloud save, leaderboard (Firebase over plain REST) ---------- */
 // The game still works fully offline. Online only adds: an account, the progress kept in the cloud, and the top lists.
@@ -10017,7 +10122,7 @@ const TOPP = [['day', 'Сегодня'], ['week', 'Неделя'], ['all', 'Вс
 // how long until the day / the week starts over (shown over its tab)
 function perLeftText(per) {
   if (per !== 'day' && per !== 'week') return '';
-  const n = new Date(), end = per === 'day' ? new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) : new Date(n.getFullYear(), n.getMonth(), n.getDate() + 7 - ((n.getDay() + 6) % 7));
+  const n = mskD(), end = per === 'day' ? new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + 1)) : new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + 7 - ((n.getUTCDay() + 6) % 7))); // v225: Moscow time
   const m = Math.max(0, Math.floor((end - n) / 60000)), d = Math.floor(m / 1440), hr = Math.floor(m % 1440 / 60);
   return per === 'day' ? Math.floor(m / 60) + ' ч. ' + (m % 60) + ' мин.' : d + ' дн. ' + hr + ' ч.'; // the day has no days left to count: hours and minutes
 }
@@ -10240,6 +10345,7 @@ function renderChat(el) {
     el.appendChild(h('div', 'opt-note', 'Чат только для тех, кто вошёл в аккаунт: так видно, кто пишет.'));
     const ab = h('button', 'top-ref', '👤 Войти или создать аккаунт'); ab.type = 'button'; ab.addEventListener('click', openAccSettings); el.appendChild(ab); return;
   }
+  el.classList.add('chat-mode'); if (CHAT.h) el.style.setProperty('--chatH', Math.min(CHAT.h, chatMaxH(el)) + 'px');
   const wrap = h('div', 'chat-wrap'), list = h('div', 'chat-list'); list.id = 'chatList'; wrap.appendChild(list); el.appendChild(wrap);
   const dn = h('button', 'chat-down'); dn.id = 'chatDown'; dn.type = 'button'; dn.hidden = true; dn.setAttribute('aria-label', 'К новым сообщениям'); dn.appendChild(h('span', 'ar', '⌄')); { const bd = h('span', 'bd', ''); bd.hidden = true; dn.appendChild(bd); }
   dn.addEventListener('click', () => { Snd.tick(0); list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' }); });
@@ -10262,8 +10368,22 @@ function renderChat(el) {
     });
     el.appendChild(nt);
   }
+  { // v225: the grip at the bottom edge: pull down for a taller panel, up for a lower one; ↺ appears only when the height was changed by hand (the height lives until the game is reloaded)
+    const grip = h('div', 'chat-grip'), rst = h('button', 'chat-rst', '↺'); rst.type = 'button'; rst.hidden = !CHAT.h; rst.setAttribute('aria-label', 'Вернуть высоту'); rst.title = 'Вернуть высоту';
+    grip.setAttribute('aria-label', 'Потянуть, чтобы изменить высоту'); grip.appendChild(rst);
+    let y0 = 0, h0 = 0, mx = 0, mn = 0, on = false;
+    grip.addEventListener('pointerdown', e => { if (e.target === rst) return; on = true; y0 = e.clientY; h0 = el.getBoundingClientRect().height; mx = chatMaxH(el); mn = Math.min(mx, chatMinH(el)); try { grip.setPointerCapture(e.pointerId); } catch (er) { } e.preventDefault(); });
+    grip.addEventListener('pointermove', e => { if (!on) return; const v = Math.round(Math.max(mn, Math.min(mx, h0 + e.clientY - y0))); CHAT.h = v; el.style.setProperty('--chatH', v + 'px'); rst.hidden = false; });
+    const end = () => { on = false; }; grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
+    rst.addEventListener('click', e => { e.stopPropagation(); Snd.tick(0); CHAT.h = 0; el.style.removeProperty('--chatH'); rst.hidden = true; });
+    el.appendChild(grip);
+    if (CHAT.h) { const v = Math.max(Math.min(chatMinH(el), chatMaxH(el)), Math.min(CHAT.h, chatMaxH(el))); el.style.setProperty('--chatH', v + 'px'); }
+  }
   if (Date.now() - CHAT.t > 4000) chatLoad();
 }
+// the lowest the panel may go: everything except the list of messages keeps its room, the list keeps at least 90px
+function chatMinH(el) { const w = el.querySelector('.chat-wrap'); return w ? Math.ceil(el.scrollHeight - w.offsetHeight + 94) : 340; }
+function chatMaxH(el) { return Math.max(340, Math.floor(window.innerHeight - el.getBoundingClientRect().top - 10)); } // the panel must stay on the screen
 setInterval(() => { chatBtnTick(); }, 1000);
 setInterval(() => { if (!questEl.hidden && QTAB === 'top' && CHAT.view === 'chat' && !document.hidden) chatLoad(); }, 6000);
 
@@ -10362,8 +10482,8 @@ var SUM = { busy: false, next: 0 };
 function sumMark() { try { return JSON.parse(localStorage.getItem('waxAsmrSum_' + ACC.uid) || 'null'); } catch (e) { return null; } }
 function sumSetMark(m) { try { localStorage.setItem('waxAsmrSum_' + ACC.uid, JSON.stringify(m)); } catch (e) { } }
 function sumKeys() { // the finished day (yesterday) and the finished week (the Monday of the last one)
-  const d = new Date(), y = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1, 12), w = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7) - 7, 12);
-  return { d: dayKey(y.getTime()), w: dayKey(w.getTime()), wEnd: dayKey(w.getTime() + 6 * 86400000) };
+  const y = Date.now() - 86400000, w = keyTs(weekKey(Date.now() - 7 * 86400000)); // v225: Moscow days
+  return { d: dayKey(y), w: dayKey(w), wEnd: dayKey(w + 6 * 86400000) };
 }
 function sumFmt(k) { const a = k.split('-'); return a[2] + '.' + a[1]; }
 async function sumPlayers() {
@@ -10470,7 +10590,7 @@ function renderTop(el) {
   }
   el.appendChild(st);
   const kt = h('div', 'qtabs sub');
-  TOPK.forEach(t => { const b = h('button', null, t[1]); b.type = 'button'; b.setAttribute('aria-pressed', TOPS.k === t[0] ? 'true' : 'false'); b.addEventListener('click', () => { TOPS.k = t[0]; Snd.tick(0); renderQuest(); topLoad(t[0], false); }); kt.appendChild(b); });
+  TOPK.forEach(t => { const b = h('button', null, t[1].replace(' ', '\n')); b.type = 'button'; b.setAttribute('aria-pressed', TOPS.k === t[0] ? 'true' : 'false'); b.addEventListener('click', () => { TOPS.k = t[0]; Snd.tick(0); renderQuest(); topLoad(t[0], false); }); kt.appendChild(b); });
   el.appendChild(kt);
   if (TOPS.k !== 'hand') {
     const pt = h('div', 'qtabs sub per');
@@ -10490,17 +10610,19 @@ function renderTop(el) {
     { const nk = h('span', 'top-nick', r.nick); const bd = typeof nyBadgeEl === 'function' && nyBadgeEl(r.uid); if (bd) nk.appendChild(bd); row.appendChild(nk); if (typeof nyGold === 'function' && nyGold(r.uid)) row.classList.add('nygold'); } row.appendChild(h('span', 'top-v', String(r.v)));
     list.appendChild(row);
     };
-    d.rows.slice(0, TOPN).forEach((r, i) => draw(r, i));
+    const nk0 = TOPS.k + ':' + TOPS.p; if (TOPS.nk !== nk0) { TOPS.nk = nk0; TOPS.n = TOPN; } const NS = Math.min(TOPS.n || TOPN, d.rows.length); // v225: «Показать ещё» adds ten more rows (up to the loaded 60)
+    d.rows.slice(0, NS).forEach((r, i) => draw(r, i));
     // v223: not in the first ten: below them the player's own place with two neighbours on each side (the rows next to the ten simply go on)
-    if (mi >= TOPN) {
-      const s0 = Math.max(TOPN, mi - 2), e0 = Math.min(d.rows.length - 1, mi + 2);
-      if (s0 > TOPN) list.appendChild(h('div', 'top-gap', '⋯'));
+    if (mi >= NS) {
+      const s0 = Math.max(NS, mi - 2), e0 = Math.min(d.rows.length - 1, mi + 2);
+      if (s0 > NS) list.appendChild(h('div', 'top-gap', '⋯'));
       for (let i = s0; i <= e0; i++) draw(d.rows[i], i);
     } else if (mi < 0 && ACC.uid && d.rows.length >= TOPCAP) { // further than the loaded part: only the own line, without a number
       const v = topMyVal(TOPS.k, TOPS.p); if (v > 0) { list.appendChild(h('div', 'top-gap', '⋯')); draw({ uid: ACC.uid, nick: ACC.nick, v }, 99, TOPCAP + '+'); }
     }
   }
   el.appendChild(list);
+  { const dd = d && d.rows ? d.rows : [], shown = Math.min(TOPS.n || TOPN, dd.length); if (!TOPS.err && dd.length > shown) { const mb = h('button', 'top-ref', '▾ Показать ещё'); mb.type = 'button'; mb.addEventListener('click', () => { Snd.tick(0); TOPS.n = (TOPS.n || TOPN) + 10; renderQuest(); }); el.appendChild(mb); } }
   const rf = h('button', 'top-ref', TOPS.loading ? '…' : '↻ Обновить'); rf.type = 'button'; rf.addEventListener('click', () => { Snd.tick(0); topLoad(TOPS.k, true); }); el.appendChild(rf);
 }
 
@@ -12053,8 +12175,8 @@ function moldIcon(d) {
   }
   moldStroke(g, d, 42, 42 * d.ar * (d.cr ? 1.0 : 1), 8); return c;
 }
-// v209: the moulds are sold in the shop (100 coins; the base price is chosen so that the shop's price rise gives exactly 100), group «Мешалки и формы» (sub-section «Формы»)
-MOLDS.forEach(d => { if (typeof shopAdd === 'function') { shopAdd({ id: 'mold:' + d.id, g: 'Мешалки и формы', sub: 'Формы', n: 'Форма «' + d.n + '»', e: d.e || (d.id === 'ring' ? '⭕' : '🖼️'), p: 85 }); } });
+// v209: the moulds are sold in the shop (v225: 80 coins, was 100; the base price 62 is chosen so that the shop's price rise gives exactly 80), group «Мешалки и формы» (sub-section «Формы»)
+MOLDS.forEach(d => { if (typeof shopAdd === 'function') { shopAdd({ id: 'mold:' + d.id, g: 'Мешалки и формы', sub: 'Формы', n: 'Форма «' + d.n + '»', e: d.e || (d.id === 'ring' ? '⭕' : '🖼️'), p: 62 }); } });
 var MOLD_OLD = null, MOLD_STA = new Float32Array(NN), MOLD_STR = new Float32Array(NN), MOLD_STG = new Float32Array(NN), MOLD_STB = new Float32Array(NN);
 function stMoldClearStash() { if (!MOLD_STA) return; MOLD_STA.fill(0); MOLD_STR.fill(0); MOLD_STG.fill(0); MOLD_STB.fill(0); }
 function stMoldBuild() {
@@ -12074,19 +12196,20 @@ function stMoldBuild() {
   }
   MASK.set(MASK0); for (let k = 0; k < NN; k++) if (nw[k]) MASK[k] = 0;
   // v208: where a wall has just left, liquid of two colours (or liquid and bare plate) would meet along the old stairs of cells: soften that place a little
-  if (MOLD_OLD) { const rel = new Uint8Array(NN); let any = false; for (let k = 0; k < NN; k++) if (MOLD_OLD[k] && !nw[k]) { rel[k] = 1; any = true; } if (any) stMoldBlend(rel); }
-  MOLD_OLD = M ? nw : null;
+  if (MOLD_OLD) { const rel = new Uint8Array(NN); let any = false; for (let k = 0; k < NN; k++) if (MOLD_OLD[k] && !nw[k]) { rel[k] = 1; any = true; } if (any) stMoldBlend(rel, MOLD_OLDPOLY ? 3 : 2); } // v225: slanted sides (star, triangle, heart, rhombus) leave longer stairs than a circle: they are softened more
+  MOLD_OLDPOLY = !!(M && M.def.poly); MOLD_OLD = M ? nw : null;
   // v217: which cells are inside the mould (a press inside it moves only the liquid inside, a press outside only the liquid outside)
   MREG.fill(0);
   if (M) { const d = M.def, hw = moldHalf(), hh = hw * d.ar, mx = M.cx || 0, my = M.cy || 0; for (let j = 0; j < NG; j++) for (let i = 0; i < NG; i++) { const x = (i + 0.5) / NG * 2 - 1 - mx, y = (j + 0.5) / NG * 2 - 1 - my; if (moldSD(d, x, y, hw, hh) < 0) MREG[j * NG + i] = 1; } }
 }
 function moldRegionAt(ux, uy) { const M = ST.mold; if (!M) return -1; const d = M.def, hw = moldHalf(); return moldSD(d, ux - (M.cx || 0), uy - (M.cy || 0), hw, hw * d.ar) < 0 ? 1 : 0; }
+var MOLD_OLDPOLY = false;
 var MOLD_B = [new Float32Array(NN), new Float32Array(NN), new Float32Array(NN), new Float32Array(NN)];
-function stMoldBlend(rel) {
-  let reg = rel;
-  for (let r = 0; r < 2; r++) { const n = new Uint8Array(reg); for (let j = 1; j < NG - 1; j++) for (let i = 1; i < NG - 1; i++) { const k = j * NG + i; if (reg[k]) { n[k - 1] = n[k + 1] = n[k - NG] = n[k + NG] = 1; } } reg = n; }
+function stMoldBlend(rel, passes) {
+  let reg = rel; passes = window.MOLD_PASS || passes || 2;
+  for (let r = 0; r < passes; r++) { const n = new Uint8Array(reg); for (let j = 1; j < NG - 1; j++) for (let i = 1; i < NG - 1; i++) { const k = j * NG + i; if (reg[k]) { n[k - 1] = n[k + 1] = n[k - NG] = n[k + NG] = 1; } } reg = n; }
   const F = [FA, FR, FG, FB], T = MOLD_B;
-  for (let pass = 0; pass < 2; pass++) {
+  for (let pass = 0; pass < passes; pass++) {
     for (let j = 1; j < NG - 1; j++) for (let i = 1; i < NG - 1; i++) {
       const k = j * NG + i; if (!reg[k] || !MASK[k]) continue;
       let w = 0, a = 0, r = 0, g = 0, b = 0;
@@ -12115,7 +12238,8 @@ function moldResize(t) { if (!ST.mold) return; ST.mold.t = t; moldClamp(ST.mold,
 function moldClamp(M, x, y) {
   // the farthest point of the mould from the centre of the plate must stay inside the plate (radius 0.95); the target is pulled along the ray to the centre, so it slides along the edge
   const d = M.def, hw = moldHalf(), hh = hw * d.ar, lim = 0.95;
-  const ext = (a, b) => d.poly ? Math.hypot(a, b) + (hw - MOLD_WT / 2) * d.rad + MOLD_WT / 2 : d.cr ? Math.hypot(Math.abs(a) + hw - d.cr, Math.abs(b) + hh - d.cr) + d.cr : Math.hypot(a, b) + hw;
+  const hpp = hw - MOLD_WT / 2; // v225: for a polygon the farthest point is one of its corners (not the circle round all of them), so every shape can touch the edge of the plate with any side
+  const ext = (a, b) => d.poly ? Math.max(...d.poly.map(q => Math.hypot(a + q[0] * hpp, b + q[1] * hpp))) + MOLD_WT / 2 : d.cr ? Math.hypot(Math.abs(a) + hw - d.cr, Math.abs(b) + hh - d.cr) + d.cr : Math.hypot(a, b) + hw;
   if (ext(x, y) <= lim) { M.cx = x; M.cy = y; return; }
   let lo = 0, hi = 1; for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (ext(x * m, y * m) <= lim) lo = m; else hi = m; }
   M.cx = x * lo; M.cy = y * lo;
