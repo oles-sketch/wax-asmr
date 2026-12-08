@@ -747,7 +747,7 @@
       <div class="opt-note" id="saveNote" hidden></div>
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы перенести его на другой телефон или если браузер всё забывает. Если ты вошла в аккаунт, файл хранит и вход: при загрузке ты сразу в аккаунте, поэтому не отправляй его посторонним.</div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v229</div>
+      <div class="ver-tag" id="verTag">v230</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -10320,6 +10320,7 @@ function chatDraw() {
   if (firstDraw) {
     CHAT.placed = true;
     const un = CHAT.msgs.some(m => m.ts > CHAT.openSeen && m.uid !== ACC.uid);
+    CHAT.pinEnd = !un;
     if (!un) box.scrollTop = box.scrollHeight;
     else if (divEl) box.scrollTop = Math.max(0, divEl.offsetTop - 8);
     else { box.scrollTop = 0; if (CHAT.msgs.length >= CHAT_SHOW && CHAT.msgs[0].ts > CHAT.openSeen) CHAT.badgeBase = Math.max(0, CHAT_BADGE_MAX - CHAT.msgs.filter(m => m.uid !== ACC.uid).length); } // everything is new (or the old ones are gone): from the very top, and the number is 100
@@ -10374,13 +10375,17 @@ function renderChat(el) {
   { // v225: the grip at the bottom edge: pull down for a taller panel, up for a lower one; ↺ appears only when the height was changed by hand (the height lives until the game is reloaded)
     const grip = h('div', 'chat-grip'), rst = h('button', 'chat-rst', '↺'); rst.type = 'button'; rst.hidden = !CHAT.h; rst.setAttribute('aria-label', 'Вернуть высоту'); rst.title = 'Вернуть высоту';
     grip.setAttribute('aria-label', 'Потянуть, чтобы изменить высоту'); grip.appendChild(rst);
-    let y0 = 0, h0 = 0, mx = 0, mn = 0, on = false;
-    grip.addEventListener('pointerdown', e => { if (e.target === rst) return; on = true; y0 = e.clientY; h0 = el.getBoundingClientRect().height; mx = chatMaxH(el); mn = Math.min(mx, chatMinH(el)); try { grip.setPointerCapture(e.pointerId); } catch (er) { } e.preventDefault(); });
-    grip.addEventListener('pointermove', e => { if (!on) return; const v = Math.round(Math.max(mn, Math.min(mx, h0 + e.clientY - y0))); CHAT.h = v; el.style.setProperty('--chatH', v + 'px'); rst.hidden = false; });
+    let y0 = 0, h0 = 0, mx = 0, mn = 0, on = false, pinned = false; // pinned: the list was on its last message when the pull began, it stays there while the panel changes
+    grip.addEventListener('pointerdown', e => { if (e.target === rst) return; on = true; { const bx = document.getElementById('chatList'); pinned = !!bx && bx.scrollHeight - bx.scrollTop - bx.clientHeight < 40; } y0 = e.clientY; h0 = el.getBoundingClientRect().height; mx = chatMaxH(el); mn = Math.min(mx, chatMinH(el)); try { grip.setPointerCapture(e.pointerId); } catch (er) { } e.preventDefault(); });
+    grip.addEventListener('pointermove', e => { if (!on) return; const v = Math.round(Math.max(mn, Math.min(mx, h0 + e.clientY - y0))); CHAT.h = v; el.style.setProperty('--chatH', v + 'px'); rst.hidden = false; if (pinned) { const bx = document.getElementById('chatList'); if (bx) bx.scrollTop = bx.scrollHeight; } });
     const end = () => { on = false; }; grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
-    rst.addEventListener('click', e => { e.stopPropagation(); Snd.tick(0); CHAT.h = 0; el.style.removeProperty('--chatH'); rst.hidden = true; });
+    rst.addEventListener('click', e => { e.stopPropagation(); Snd.tick(0); const bx = document.getElementById('chatList'), pn = !!bx && bx.scrollHeight - bx.scrollTop - bx.clientHeight < 40; CHAT.h = 0; el.style.removeProperty('--chatH'); rst.hidden = true; if (pn) bx.scrollTop = bx.scrollHeight; });
     el.appendChild(grip);
     if (CHAT.h) { const v = Math.max(Math.min(chatMinH(el), chatMaxH(el)), Math.min(CHAT.h, chatMaxH(el))); el.style.setProperty('--chatH', v + 'px'); }
+  }
+  { // v230: the list was measured before the input line, the note and the grip were added under it (it shrank by ~2 messages afterwards): with everything read, the chat stays on the very last message
+    const pin = () => { const bx = document.getElementById('chatList'); if (CHAT.pinEnd && bx && bx.scrollHeight - bx.scrollTop - bx.clientHeight < 260) bx.scrollTop = bx.scrollHeight; };
+    pin(); requestAnimationFrame(() => { pin(); setTimeout(pin, 150); });
   }
   if (Date.now() - CHAT.t > 4000) chatLoad();
 }
