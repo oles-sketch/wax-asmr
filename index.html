@@ -145,7 +145,7 @@
   .ver-tag { font-size: 11px; color: var(--fg-dim); opacity: .45; text-align: right; margin-top: 2px; }
   #optFree[hidden], #freeNote[hidden] { display: none !important; }
   /* ---- New Year tree ---- */
-  .qtabs.scr { overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .qtabs.scr { flex: none; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
   .qtabs.scr::-webkit-scrollbar { display: none; }
   .qtabs.scr button { flex: 0 0 auto; padding-left: 12px; padding-right: 12px; white-space: nowrap; }
   .qtabs.sub button .udot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #ff6b8b; margin-left: 6px; vertical-align: 1px; box-shadow: 0 0 6px rgba(255,107,139,.85); }
@@ -759,7 +759,7 @@
       <div class="opt-note" id="saveNote" hidden></div>
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы перенести его на другой телефон или если браузер всё забывает. Если ты вошла в аккаунт, файл хранит и вход: при загрузке ты сразу в аккаунте, поэтому не отправляй его посторонним.</div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v236</div>
+      <div class="ver-tag" id="verTag">v238</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -7149,13 +7149,31 @@ function stRenderGrid() {
   { let vol = 0, wet = 0; for (let k = 0; k < NN; k++) if (FA[k] > 0.03 && MASK[k]) { vol += FA[k]; wet++; } film = clamp((0.25 - vol / Math.max(1, wet)) / 0.12, 0, 1) * clamp((wet - 600) / 500, 0, 1); } // thin AND spread wide (a small fresh puddle under a melting cube is not touched)
   const T0 = window.NOSMOOTH ? 0.1 : 0.15 - 0.12 * film, TW = window.NOSMOOTH ? 0.2 : 0.09 - 0.05 * film; // the edge reaches thinner wax when the liquid is very thin
   const d = gridImg.data, W = NG * GHR, clA = 1 - 0.62 * (ST.clear || 0); // clear additive: the liquid turns see-through
+  // v237: the thickness that decides where the edge is and how see-through it is is blown up with a cubic curve (not a straight bilinear one): the straight one gave flat facets
+  // with sharp corners in thin places (a thin neck between two puddles, a stretched tail), the cubic one gives round, even contours
+  const CUB = !window.BICUBIC_OFF && !window.NOSMOOTH;
+  if (CUB) {
+    if (!stRenderGrid.ax) stRenderGrid.ax = new Float32Array(NG * W);
+    const ax = stRenderGrid.ax;
+    for (let x = 0; x < W; x++) {
+      const fx = (x + 0.5) / GHR - 0.5, x0 = Math.floor(fx), t = fx - x0, t2 = t * t, t3 = t2 * t;
+      const w0 = -0.5 * t3 + t2 - 0.5 * t, w1 = 1.5 * t3 - 2.5 * t2 + 1, w2 = -1.5 * t3 + 2 * t2 + 0.5 * t, w3 = 0.5 * t3 - 0.5 * t2;
+      const i0 = Math.max(0, Math.min(NG - 1, x0 - 1)), i1 = Math.max(0, Math.min(NG - 1, x0)), i2 = Math.max(0, Math.min(NG - 1, x0 + 1)), i3 = Math.max(0, Math.min(NG - 1, x0 + 2));
+      for (let r = 0; r < NG; r++) { const b0 = r * NG; ax[r * W + x] = GA[b0 + i0] * w0 + GA[b0 + i1] * w1 + GA[b0 + i2] * w2 + GA[b0 + i3] * w3; }
+    }
+  }
   for (let y = 0; y < W; y++) {
     const fy = (y + 0.5) / GHR - 0.5, y0 = Math.floor(fy), ty = fy - y0, ya = Math.max(0, y0), yb = Math.min(NG - 1, y0 + 1);
     for (let x = 0; x < W; x++) {
       const fx = (x + 0.5) / GHR - 0.5, x0 = Math.floor(fx), tx = fx - x0, xa = Math.max(0, x0), xb = Math.min(NG - 1, x0 + 1);
       const k00 = ya * NG + xa, k10 = ya * NG + xb, k01 = yb * NG + xa, k11 = yb * NG + xb;
       const w00 = (1 - tx) * (1 - ty), w10 = tx * (1 - ty), w01 = (1 - tx) * ty, w11 = tx * ty;
-      const A = GA[k00] * w00 + GA[k10] * w10 + GA[k01] * w01 + GA[k11] * w11, o = (y * W + x) * 4;
+      let A, o = (y * W + x) * 4;
+      if (CUB) {
+        const t = ty, t2 = t * t, t3 = t2 * t, v0 = -0.5 * t3 + t2 - 0.5 * t, v1 = 1.5 * t3 - 2.5 * t2 + 1, v2 = -1.5 * t3 + 2 * t2 + 0.5 * t, v3 = 0.5 * t3 - 0.5 * t2, ax = stRenderGrid.ax;
+        const j0 = Math.max(0, Math.min(NG - 1, y0 - 1)), j1 = Math.max(0, Math.min(NG - 1, y0)), j2 = Math.max(0, Math.min(NG - 1, y0 + 1)), j3 = Math.max(0, Math.min(NG - 1, y0 + 2));
+        A = ax[j0 * W + x] * v0 + ax[j1 * W + x] * v1 + ax[j2 * W + x] * v2 + ax[j3 * W + x] * v3; if (A < 0) A = 0;
+      } else A = GA[k00] * w00 + GA[k10] * w10 + GA[k01] * w01 + GA[k11] * w11;
       if (A < 0.03) { d[o + 3] = 0; continue; }
       const c00 = GCC[k00] * w00, c10 = GCC[k10] * w10, c01 = GCC[k01] * w01, c11 = GCC[k11] * w11;
       const cs = c00 + c10 + c01 + c11; if (cs < 0.02) { d[o + 3] = 0; continue; } // no colour known here (it would come out black)
@@ -8311,7 +8329,7 @@ function questTick() {
   if (got.length) { showInfo(got.join('  ·  '), 4200); Snd.init(); Snd.chime(); saveNow(); if (typeof applyLocks === 'function') applyLocks(); }
   // v225: the locks are also redrawn whenever the set of open rewards changes by itself (the old way worked only at the moment a stage grew; after a cloud load or a changed list of objects a chip could stay locked although it was open)
   if (typeof applyLocks === 'function' && typeof rewardOn === 'function') { const sg = ['pours', 'effects', 'kinds', 'shells', 'tools'].map(id => rewardOn(id) ? 1 : 0).join('') + ':' + Object.keys(QS.owned || {}).length; if (sg !== LOCKSIG) { LOCKSIG = sg; applyLocks(); } } // a reward earned just now must unlock at once
-  if (!questEl.hidden && QTAB !== 'top' && QTAB !== 'ny') renderQuest(); // the account form must not be redrawn under the fingers; the tree redraws itself only when its numbers change (otherwise the floating names vanish)
+  if (!questEl.hidden && QTAB !== 'top' && QTAB !== 'ny') { if (Date.now() - QTOUCH > 1200) renderQuest(); } // v237: not while a finger is on the panel / it is scrolling (the redraw made the tab row jerk). the account form must not be redrawn under the fingers; the tree redraws itself only when its numbers change (otherwise the floating names vanish)
   else if (!questEl.hidden && QTAB === 'ny' && typeof nyRedraw === 'function') nyRedraw();
   if (scrollOpen && (!sheetEl.hidden || !settingsEl.hidden || !questEl.hidden)) scrollSet(false);
   if (scrollOpen) scrollRender();
@@ -8370,6 +8388,8 @@ function syncQuestBtns() {
   try { localStorage.setItem('waxAsmrTab', QBTN); } catch (e) { }
 }
 function closeQuest() { questEl.hidden = true; syncQuestBtns(); if (sheetEl.hidden && settingsEl.hidden) backdropEl.hidden = true; }
+var QTOUCH = 0, QDREW = 0; /* v237: time of the last touch / scroll on the panel */
+(function () { const q = document.getElementById('quest'); if (!q) return; const mark = () => { if (Date.now() - QDREW > 80) QTOUCH = Date.now(); }; ['touchstart', 'touchmove', 'pointerdown', 'wheel', 'scroll'].forEach(ev => q.addEventListener(ev, mark, { passive: true })); q.addEventListener('touchend', mark, { passive: true }); })();
 var TABX = 0; // sideways scroll of the tab row (kept between redraws)
 var QTAB = 'shop', QBTN = 'shop'; // the one button at the top opens the tab used last (the shop at the very first start); the trophy on the bucket opens the leaders without changing that
 try { const t = localStorage.getItem('waxAsmrTab'); if (['orders', 'ach', 'shop', 'shelf', 'top', 'lvl'].includes(t)) QTAB = QBTN = t; } catch (e) { }
@@ -8393,7 +8413,7 @@ ordBtn.addEventListener('click', () => {
 function h(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 function renderQuest() {
   if (questEl.hidden) return;
-  const keep = questEl.scrollTop; questEl.textContent = ''; questEl.classList.remove('chat-mode');
+  QDREW = Date.now(); const keep = questEl.scrollTop; questEl.textContent = ''; questEl.classList.remove('chat-mode');
   if (QTAB === 'ny' && !(typeof nyVisible === 'function' && nyVisible())) QTAB = QBTN = 'shop';
   const tabs = h('div', 'qtabs');
   const tabList = [['orders', '📋 Заказ'], ['ach', '🏆 Этапы'], ['shop', '🛒 Магазин'], ['shelf', '🗄️ Полка'], ['top', '🥇 Лидеры'], ['lvl', '⭐ Уровень']]; // v234: six tabs, the row scrolls sideways
@@ -9978,7 +9998,8 @@ function accExpire() {
   TOPF.msg = 'Вход устарел: пароль меняли на другом устройстве. Войди заново по логину. Прогресс на этом устройстве остался.';
   try { renderQuestIfTop(); showInfo('Вход в аккаунт устарел, войди заново', 4000); } catch (e) { }
 }
-function renderQuestIfTop() { if (!questEl.hidden && QTAB === 'top') renderQuest(); }
+function renderQuestIfTop() { if (!questEl.hidden && QTAB === 'top') { if (Date.now() - QTOUCH < 1200) { clearTimeout(topRT2); topRT2 = setTimeout(renderQuestIfTop, 700); return; } renderQuest(); } } /* v237: not under a finger */
+var topRT2 = 0;
 function accOut() { ONL.hold = false; ACC.login = null; ACC.uid = ACC.nick = ACC.idToken = ACC.refresh = null; ACC.exp = ACC.lastTs = ACC.pushed = 0; accStore(); }
 
 /* ----- Firestore value helpers ----- */
@@ -10188,7 +10209,7 @@ async function topLoad(k0, force) {
   TOPS.loading = false; renderTopSoon();
 }
 var topRT = 0;
-function renderTopSoon() { clearTimeout(topRT); topRT = setTimeout(() => { if (!questEl.hidden && QTAB === 'top' && CHAT.view !== 'chat') renderQuest(); }, 30); }
+function renderTopSoon() { clearTimeout(topRT); topRT = setTimeout(() => { if (!questEl.hidden && QTAB === 'top' && CHAT.view !== 'chat') { if (Date.now() - QTOUCH < 1200 && !TOPS.loading) { topRT = setTimeout(renderTopSoon, 300); return; } renderQuest(); } }, 30); }
 // a password field with an eye to peek at what was typed
 function pwField(ph, key, ac, max) {
   const w = h('div', 'pw-wrap'), i2 = h('input', 'acc-in'); i2.type = 'password'; i2.placeholder = ph; if (max) i2.maxLength = max; i2.autocomplete = ac; i2.value = TOPF[key] || '';
