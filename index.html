@@ -145,6 +145,13 @@
   .ver-tag { font-size: 11px; color: var(--fg-dim); opacity: .45; text-align: right; margin-top: 2px; }
   #optFree[hidden], #freeNote[hidden] { display: none !important; }
   /* ---- New Year tree ---- */
+  .qtabs.scr { overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .qtabs.scr::-webkit-scrollbar { display: none; }
+  .qtabs.scr button { flex: 0 0 auto; padding-left: 12px; padding-right: 12px; white-space: nowrap; }
+  .qtabs.sub button .udot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #ff6b8b; margin-left: 6px; vertical-align: 1px; box-shadow: 0 0 6px rgba(255,107,139,.85); }
+  .qtabs.sub button .unr { display: block; font-size: 10px; color: #c9b8f3; line-height: 1.1; margin-top: 1px; }
+  .lvl-wip { margin: 18px 4px; padding: 26px 14px; text-align: center; border: 1px dashed var(--panel-line); border-radius: 14px; color: #c9b8f3; font-size: 14px; }
+  .lvl-wip b { display: block; font-size: 30px; margin-bottom: 8px; }
   .qtabs.six { gap: 3px; }
   .qtabs.six button { flex: 1 1 0; min-width: 0; font-size: 10.5px; line-height: 1.2; padding: 6px 0; white-space: pre-line; }
   @media (max-width: 350px) { .qtabs.six button { font-size: 9.5px; } }
@@ -280,6 +287,11 @@
   .vlvl { display: flex; gap: 6px; }
   .vlvl button { flex: 1; font-family: var(--font-display); font-size: 13px; color: var(--fg-dim); background: #3a2d49; border: 1px solid var(--panel-line); border-radius: 10px; padding: 7px 4px; }
   .vlvl button[aria-pressed="true"] { color: var(--fg); border-color: var(--accent); background: #5a3a63; }
+  .whisk-box { display: flex; gap: 10px; align-items: center; padding: 6px 10px; margin: 0 0 2px; border-radius: 12px; background: rgba(58,45,73,.7); border: 1px solid var(--panel-line); font-size: 11px; color: #d9cdf3; }
+  .whisk-box[hidden], .app:not([data-view="studio"]) .whisk-box { display: none; }
+  .whisk-box label { display: flex; flex: 1; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; }
+  .whisk-box input[type=range] { flex: 1; min-width: 0; width: 100%; }
+  .whisk-box button { flex: none; font: inherit; font-size: 14px; border: 0; background: transparent; color: #d9cdf3; padding: 2px 4px; cursor: pointer; }
   .stage {
     position: relative;
     flex: 1 1 auto;
@@ -747,7 +759,7 @@
       <div class="opt-note" id="saveNote" hidden></div>
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы перенести его на другой телефон или если браузер всё забывает. Если ты вошла в аккаунт, файл хранит и вход: при загрузке ты сразу в аккаунте, поэтому не отправляй его посторонним.</div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v232</div>
+      <div class="ver-tag" id="verTag">v236</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -787,6 +799,7 @@
       <button type="button" class="bbtn" id="barJar" data-sheet="jarRow" data-title="Добавки"><span class="bico" id="icoJar"></span><span class="blbl">Добавки</span></button>
       <button type="button" class="bbtn" id="flameBtn" aria-pressed="false"><span class="bico">🔥</span><span class="blbl">Огонь</span></button>
     </div>
+    <div class="whisk-box" id="whiskBox" hidden><label>◯ Размер <input type="range" id="whiskR" min="0.5" max="1.5" step="0.05" value="1" aria-label="Размер венчика"></label><label>💨 Сила <input type="range" id="whiskG" min="0.4" max="1.6" step="0.05" value="1" aria-label="Сила размазывания венчика"></label><button type="button" id="whiskRst" title="Сбросить" aria-label="Сбросить настройки венчика">↺</button></div>
     <div class="bar2" id="studioBar2">
       <label class="speed" title="Скорость плавления">⚡ <input type="range" id="speedRange" aria-label="Скорость плавления" min="0.6" max="3" step="0.1" value="1.4"></label>
       <button type="button" class="lbtn" id="pourBtn">Вылить</button>
@@ -5287,6 +5300,7 @@ function newLayer(cov, cost, t) {
     const pat = mkCanvas(NG, NG); pat.getContext('2d').drawImage(MIX.pat, 0, 0);
     const cols = [];
     Object.keys(MIX.gl).forEach(c => { for (let i = 0, n = Math.round(MIX.gl[c] * 6) + (MIX.gl[c] > 0.02 ? 1 : 0); i < n; i++) cols.push(c); });
+    mixAvg(); // v233: the colour of the layer is counted afresh from the very picture that is dipped (the stored average could lag behind it)
     const av = rgbHex(MIX.avg);
     // a surprise from the bucket may bob up on the object
     let charm = null;
@@ -5296,7 +5310,7 @@ function newLayer(cov, cost, t) {
       for (const k of keys) { r -= MIX.charms[k]; if (r <= 0) { pick = k; break; } }
       MIX.charms[pick]--; charm = { kind: pick };
     }
-    return keepPat({ charm, color: av, color2: av, type: 'mix', src: 'mix', pat, sp: MIX.sp, ex: Object.assign({}, MIX.ex), fz: MIX.fz, spCols: cols, pearl: MIX.pearl, ptint: MIX.ptint.slice(), oil: MIX.oil, gloss: Math.max(MIX.gloss, 0.7 * ((MIX.pr && MIX.pr.ice) || 0)), neon: MIX.neon || 0, clear: MIX.clear || 0, pr: Object.assign(specPr0(), MIX.pr || {}), seed: (Math.random() * 1e9) | 0, cov, t, cost  });
+    return keepPat({ charm, color: av, color2: av, hc: av, type: 'mix', src: 'mix', pat, sp: MIX.sp, ex: Object.assign({}, MIX.ex), fz: MIX.fz, spCols: cols, pearl: MIX.pearl, ptint: MIX.ptint.slice(), oil: MIX.oil, gloss: Math.max(MIX.gloss, 0.7 * ((MIX.pr && MIX.pr.ice) || 0)), neon: MIX.neon || 0, clear: MIX.clear || 0, pr: Object.assign(specPr0(), MIX.pr || {}), seed: (Math.random() * 1e9) | 0, cov, t, cost  });
   }
   const c = COLORS[G.colorIdx], type = WAX_TYPES[G.typeIdx].id;
   if (type === 'rainbow') { const hh = (time * 40) % 360; return { color: rgbHex(hsl2rgb(hh, 0.9, 0.72)), color2: rgbHex(hsl2rgb(hh + 90, 0.9, 0.72)), type, src: 'pot', sp: 0, seed: (Math.random() * 1e9) | 0, cov, t, cost }; }
@@ -6771,7 +6785,7 @@ function stUpdate(dt) {
 
   // stirring
   let stirSpeed = 0;
-  const tool = ST.tool;
+  const tool = stEff(ST.tool);
   STREG = ST.mold && ST.down && ST.down.mode === 'stir' && ST.down.reg != null ? ST.down.reg : -1;
   if (ST.down && ST.down.mode === 'stir' && ST.ptr && !ST.pouring) {
     const u = stTo(ST.ptr.x, ST.ptr.y), d = Math.hypot(u[0], u[1]);
@@ -7452,6 +7466,22 @@ function stDark() {
 }
 function mixAvgNow() { return ST.snap.avg; }
 
+// v234: the whisk has two settings of the player (size and strength of the smearing); the other stirrers are used as they are
+function stEff(t) {
+  if (t.id !== 'whisk') return t;
+  const kr = prefs.whiskR || 1, kg = prefs.whiskG || 1;
+  if (!t._e || t._e.kr !== kr || t._e.kg !== kg) { const e = Object.assign({}, t, { r: t.r * kr, gain: t.gain * kg, kr, kg }); delete e._e; t._e = e; }
+  return t._e;
+}
+function whiskShow() { const b = document.getElementById('whiskBox'); if (b) b.hidden = !(ST.tool && ST.tool.id === 'whisk'); }
+(function () {
+  const r = document.getElementById('whiskR'), g = document.getElementById('whiskG'), x = document.getElementById('whiskRst'); if (!r || !g || !x) return;
+  const sync = () => { r.value = prefs.whiskR || 1; g.value = prefs.whiskG || 1; x.hidden = !prefs.whiskR && !prefs.whiskG; };
+  r.addEventListener('input', () => { prefs.whiskR = +r.value; x.hidden = false; savePrefs(); });
+  g.addEventListener('input', () => { prefs.whiskG = +g.value; x.hidden = false; savePrefs(); });
+  x.addEventListener('click', () => { delete prefs.whiskR; delete prefs.whiskG; savePrefs(); sync(); Snd.tick(0); });
+  sync();
+})();
 function stDrawTool() {
   const t = ST.tool, p = ST.ptr;
   sg.save(); sg.translate(p.x, p.y);
@@ -7634,7 +7664,7 @@ TOOLS.forEach((t, i) => {
     Snd.init(); ST.tool = t;
     if (t.kind === 'stir') ST.lastStir = t; else ST.lastJar = t;
     document.querySelectorAll('.tool').forEach(x => x.setAttribute('aria-pressed', +x.dataset.i === i ? 'true' : 'false'));
-    closeSheet(); refreshBar(); Snd.tick(0);
+    closeSheet(); refreshBar(); whiskShow(); Snd.tick(0);
   });
   (t.kind === 'stir' ? stirRow : jarRow).appendChild(b);
 });
@@ -7930,7 +7960,7 @@ function shellInfo() {
   if (!G.layers.length) return null;
   const hues = new Set(), hues2 = new Set(), fx = new Set();
   for (const L of G.layers) {
-    hues.add(hueFam(L.color)); { const a = hueAlt(L.color); if (a) hues2.add(a); } if (L.type === 'grad') { hues.add(hueFam(L.color2 || L.color)); const a2 = hueAlt(L.color2 || L.color); if (a2) hues2.add(a2); }
+    { const cc = L.hc || L.color; /* v233: the colour that was dipped counts, even if the film melted into a still soft layer and looks blended */ hues.add(hueFam(cc)); const a = hueAlt(cc); if (a) hues2.add(a); } if (L.type === 'grad') { hues.add(hueFam(L.color2 || L.color)); const a2 = hueAlt(L.color2 || L.color); if (a2) hues2.add(a2); }
     layerFx(L).forEach(x => fx.add(x));
   }
   const intact = !G.pieces || (!G.pieces.cracked && G.pieces.list.every(p => p.alive));
@@ -8340,8 +8370,9 @@ function syncQuestBtns() {
   try { localStorage.setItem('waxAsmrTab', QBTN); } catch (e) { }
 }
 function closeQuest() { questEl.hidden = true; syncQuestBtns(); if (sheetEl.hidden && settingsEl.hidden) backdropEl.hidden = true; }
+var TABX = 0; // sideways scroll of the tab row (kept between redraws)
 var QTAB = 'shop', QBTN = 'shop'; // the one button at the top opens the tab used last (the shop at the very first start); the trophy on the bucket opens the leaders without changing that
-try { const t = localStorage.getItem('waxAsmrTab'); if (['orders', 'ach', 'shop', 'shelf', 'top'].includes(t)) QTAB = QBTN = t; } catch (e) { }
+try { const t = localStorage.getItem('waxAsmrTab'); if (['orders', 'ach', 'shop', 'shelf', 'top', 'lvl'].includes(t)) QTAB = QBTN = t; } catch (e) { }
 const QICO = { orders: '📋', ach: '🏆', shop: '🛒', shelf: '🗄️', top: '🥇', ny: '🎄' }, QNAME = { orders: 'Заказ', ach: 'Этапы', shop: 'Магазин', shelf: 'Полка', top: 'Лидеры', ny: 'Ёлка' };
 syncQuestBtns();
 // a tap that opens the panel (for example on an empty cube bin) must not also "click" the button that now sits under the finger
@@ -8365,16 +8396,19 @@ function renderQuest() {
   const keep = questEl.scrollTop; questEl.textContent = ''; questEl.classList.remove('chat-mode');
   if (QTAB === 'ny' && !(typeof nyVisible === 'function' && nyVisible())) QTAB = QBTN = 'shop';
   const tabs = h('div', 'qtabs');
-  const tabList = [['orders', '📋 Заказ'], ['ach', '🏆 Этапы'], ['shop', '🛒 Магазин'], ['shelf', '🗄️ Полка'], ['top', '🥇 Лидеры']];
+  const tabList = [['orders', '📋 Заказ'], ['ach', '🏆 Этапы'], ['shop', '🛒 Магазин'], ['shelf', '🗄️ Полка'], ['top', '🥇 Лидеры'], ['lvl', '⭐ Уровень']]; // v234: six tabs, the row scrolls sideways
   tabList.forEach(t => {
     const b = h('button', null, t[1]); b.type = 'button'; b.setAttribute('aria-pressed', QTAB === t[0] ? 'true' : 'false');
     b.addEventListener('click', () => { QTAB = QBTN = t[0]; syncQuestBtns(); Snd.tick(0); renderQuest(); questEl.scrollTop = 0; });
     tabs.appendChild(b);
   });
-  if (QTAB !== 'ny') questEl.appendChild(tabs); // the tree has its own button at the top and no tab row
+  tabs.classList.add('scr'); // the pressed tab is brought into view
+  if (QTAB !== 'ny') questEl.appendChild(tabs);
+  { const pb = tabs.querySelector('[aria-pressed="true"]'); if (pb) { tabs.scrollLeft = TABX; requestAnimationFrame(() => { const l = pb.offsetLeft, r = l + pb.offsetWidth; if (l < tabs.scrollLeft) tabs.scrollLeft = Math.max(0, l - 6); else if (r > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = r - tabs.clientWidth + 6; TABX = tabs.scrollLeft; }); } tabs.addEventListener('scroll', () => { TABX = tabs.scrollLeft; }, { passive: true }); } // the tree has its own button at the top and no tab row
   if (QTAB === 'shop') { renderShop(questEl); questEl.scrollTop = keep; return; }
   if (QTAB === 'shelf') { renderShelf(questEl); questEl.scrollTop = keep; return; }
   if (QTAB === 'top') { renderTop(questEl); questEl.scrollTop = keep; return; }
+  if (QTAB === 'lvl') { renderLvl(questEl); questEl.scrollTop = keep; return; }
   if (QTAB === 'ny') { renderNy(questEl); questEl.scrollTop = keep; return; }
   const st = orderStatus();
   if (QTAB === 'orders') {
@@ -10419,22 +10453,22 @@ function tickRun() {
   if (sp.animate) { const a = sp.animate([{ transform: 'translateX(' + W + 'px)' }, { transform: 'translateX(' + (-w) + 'px)' }], { duration: dur, easing: 'linear' }); a.onfinish = done; a.oncancel = done; } else setTimeout(done, dur);
 }
 /* ----- events in the chat: milestones and overtaking, one line in the middle, made by the player's own phone ----- */
-const EV_DAY = { b: [10, 25, 50, 100, 150, 250, 400], o: [5, 10, 20, 35, 50, 75, 100, 150, 200], c: [200, 500, 1000, 2000, 3500, 5000, 8000, 12000] };
-const EV_ALL = { b: [50, 100, 250, 500, 1000, 2000, 3000, 5000], o: [10, 25, 50, 100, 150, 200, 300], c: [500, 1000, 2500, 5000, 10000, 25000, 50000] };
+const EV_DAY = { b: [10, 25, 50, 100, 150, 250, 400], o: [5, 10, 20, 35, 50, 75, 100, 150, 200, 250, 300, 400, 500], c: [200, 500, 1000, 2000, 3500, 5000, 8000, 12000] };
+const EV_ALL = { b: [100, 250, 500, 1000], o: [10, 25, 50, 100, 150, 200, 300, 500, 750, 1000], c: [500, 1000, 2500, 5000, 10000] };
 const EV_TXT = { b: ['сломано', 'предмет', 'предмета', 'предметов'], o: ['выполнено', 'заказ', 'заказа', 'заказов'], c: ['заработано', 'монета', 'монеты', 'монет'] };
 function ruPl(n, f) { const a = n % 100, b = n % 10; return a >= 11 && a <= 14 ? f[2] : b === 1 ? f[0] : b >= 2 && b <= 4 ? f[1] : f[2]; }
 var EV = { t: 0, board: 0, post: 0, busy: false };
 function evLoad() { try { return JSON.parse(localStorage.getItem('waxAsmrEv_' + ACC.uid) || 'null'); } catch (e) { return null; } }
 function evSave(r) { try { localStorage.setItem('waxAsmrEv_' + ACC.uid, JSON.stringify(r)); } catch (e) { } }
-const EV_STEP = { b: 1000, o: 100, c: 10000 }; // all-time: after the last number the announcements go on in equal steps
+const EV_STEP = { b: 200, o: 200, c: 5000 }; // all-time: after the last number the announcements go on in equal steps
 function evPassed(list, v, step) { let n = 0; list.forEach(t => { if (v >= t) n++; }); if (step && n === list.length && v > list[n - 1]) n += Math.floor((v - list[n - 1]) / step); return n; }
 function evThr(list, n, step) { return n <= list.length ? list[n - 1] : (step ? list[list.length - 1] + (n - list.length) * step : list[list.length - 1]); }
 function evFmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
 // which thresholds were crossed since the last look (the first look only remembers where things stand)
 function evMilestones() {
-  const pp = perSync(), cur = { v: 4, dk: pp.dk, d: { b: evPassed(EV_DAY.b, pp.dB), o: evPassed(EV_DAY.o, pp.dO), c: evPassed(EV_DAY.c, pp.dC) }, a: { b: evPassed(EV_ALL.b, G.broken, EV_STEP.b), o: evPassed(EV_ALL.o, QS.stats.orders, EV_STEP.o), c: evPassed(EV_ALL.c, QS.earned, EV_STEP.c) } };
+  const pp = perSync(), cur = { v: 5, dk: pp.dk, d: { b: evPassed(EV_DAY.b, pp.dB), o: evPassed(EV_DAY.o, pp.dO), c: evPassed(EV_DAY.c, pp.dC) }, a: { b: evPassed(EV_ALL.b, G.broken, EV_STEP.b), o: evPassed(EV_ALL.o, QS.stats.orders, EV_STEP.o), c: evPassed(EV_ALL.c, QS.earned, EV_STEP.c) } };
   const old = evLoad(), out = [];
-  if (old && old.v === 4) { // (a changed list of thresholds only re-measures where things stand, it announces nothing)
+  if (old && old.v === 5) { // (a changed list of thresholds only re-measures where things stand, it announces nothing)
     const od = old.dk === cur.dk ? old.d : { b: 0, o: 0, c: 0 };
     for (const k of ['c', 'b', 'o']) {
       if (cur.d[k] > od[k]) out.push({ k, per: 'day', n: EV_DAY[k][cur.d[k] - 1] });
@@ -10568,10 +10602,19 @@ async function evRun(force) {
 setInterval(() => { if (ACC.uid && !document.hidden) chatLoad(); }, 25000);
 setTimeout(() => { if (ACC.uid) chatLoad(); }, 4000);
 
+var LVLV = 'info';
+// v234: the level section is only announced for now (two tabs like in the leaders, both say it is in the making)
+function renderLvl(el) {
+  el.appendChild(h('div', 'sheet-title', 'Уровень'));
+  const vs = h('div', 'qtabs sub');
+  [['info', '📖 Уровни'], ['top', '🏅 Топ']].forEach(t => { const b = h('button', null, t[1]); b.type = 'button'; b.setAttribute('aria-pressed', LVLV === t[0] ? 'true' : 'false'); b.addEventListener('click', () => { LVLV = t[0]; Snd.tick(0); renderQuest(); questEl.scrollTop = 0; }); vs.appendChild(b); });
+  el.appendChild(vs);
+  const w = h('div', 'lvl-wip'); w.appendChild(h('b', null, '🚧')); w.appendChild(document.createTextNode('В разработке…')); el.appendChild(w);
+}
 function renderTop(el) {
   el.appendChild(h('div', 'sheet-title', 'Лидеры'));
   const vs = h('div', 'qtabs sub');
-  [['top', '🏆 Таблица'], ['chat', '💬 Чат' + (CHAT.view !== 'chat' && chatUnread() ? ' ●' : '')]].forEach(t => { const b = h('button', null, t[1]); b.type = 'button'; b.setAttribute('aria-pressed', CHAT.view === t[0] ? 'true' : 'false'); b.addEventListener('click', () => { CHAT.view = t[0]; Snd.tick(0); renderQuest(); questEl.scrollTop = 0; }); vs.appendChild(b); });
+  [['top', '🏆 Таблица'], ['chat', '💬 Чат']].forEach(t => { const b = h('button', null, t[1]); if (t[0] === 'chat' && CHAT.view !== 'chat' && chatUnread()) { b.appendChild(h('span', 'udot')); const n = chatUnreadN(); if (n > 0) b.appendChild(h('span', 'unr', (n >= CHAT_BADGE_MAX ? CHAT_BADGE_MAX + '+' : n) + ' непроч.')); } /* v234: a brighter dot and the number of unread under the word */ b.type = 'button'; b.setAttribute('aria-pressed', CHAT.view === t[0] ? 'true' : 'false'); b.addEventListener('click', () => { CHAT.view = t[0]; Snd.tick(0); renderQuest(); questEl.scrollTop = 0; }); vs.appendChild(b); });
   el.appendChild(vs);
   if (CHAT.view === 'chat') { renderChat(el); return; }
   if (ACC.uid && Date.now() - CHAT.t > 60000) chatLoad(); // only to know whether there is something new in the chat
@@ -12406,6 +12449,7 @@ function update(dt) {
           // and only where the object was actually dipped this time (cov), in a blend of both colours
           const prev = G.layers[G.layers.length - 1];
           const nl = newLayer(G.maxCov, cost, 0.35);
+          if (!nl.hc) nl.hc = nl.color; // v233: the colour that was dipped is remembered for the orders (the blend is only how the film looks)
           nl.color = rgbHex(mixRgb(hexRgb(prev.color), hexRgb(nl.color), 0.5));
           nl.color2 = rgbHex(mixRgb(hexRgb(prev.color2 || prev.color), hexRgb(nl.color2), 0.5));
           G.layers.push(nl);
