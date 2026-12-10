@@ -145,11 +145,35 @@
   .ver-tag { font-size: 11px; color: var(--fg-dim); opacity: .45; text-align: right; margin-top: 2px; }
   #optFree[hidden], #freeNote[hidden] { display: none !important; }
   /* ---- New Year tree ---- */
-  .qtabs.scr { flex: none; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .qtabs.scr { flex: none; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; position: static; padding-bottom: 0; background: none; }
   .qtabs.scr::-webkit-scrollbar { display: none; }
+  .qtw { position: sticky; top: -1px; z-index: 2; flex: none; background: var(--panel, #2f243c); padding: 2px 0 6px; }
+  .qstrip { height: 3px; margin: 5px 2px 0; border-radius: 2px; background: rgba(201,179,255,0.14); position: relative; overflow: hidden; }
+  .qstrip i { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: rgba(201,179,255,0.65); }
+  .qstrip.off { visibility: hidden; }
+  .qstrip { transition: opacity .4s; } .qstrip.idle { opacity: 0; }
   .qtabs.scr button { flex: 0 0 auto; padding-left: 12px; padding-right: 12px; white-space: nowrap; }
   .qtabs.sub button .udot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #ff6b8b; margin-left: 6px; vertical-align: 1px; box-shadow: 0 0 6px rgba(255,107,139,.85); }
   .qtabs.sub button .unr { display: block; font-size: 10px; color: #c9b8f3; line-height: 1.1; margin-top: 1px; }
+  .lvb-w { display: inline-flex; vertical-align: middle; line-height: 0; } .lvb { display: block; }
+  .lv-card { margin: 8px 0 4px; padding: 12px; border: 1px solid var(--panel-line); border-radius: 14px; background: #3a2d49; }
+  .lv-top { display: flex; align-items: center; gap: 12px; } .lv-nob { font-size: 38px; width: 54px; text-align: center; }
+  .lv-n { font-size: 18px; font-weight: 800; } .lv-xp { font-size: 12px; color: #c9b8f3; margin-top: 2px; }
+  .lv-bar, .lv-pb { height: 8px; border-radius: 4px; background: rgba(201,179,255,0.16); overflow: hidden; } .lv-bar { margin-top: 10px; }
+  .lv-bar i, .lv-pb i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #8f78d6, #c9b3ff); } .lv-pb.full i { background: #f0c75e; }
+  .top-r .lvb-w, .chat-n .lvb-w { margin-left: 5px; }
+  .lv-hrow { display: flex; justify-content: space-between; align-items: baseline; } .lv-reset { font-weight: 500; font-size: 11px; color: #a998c7; }
+  .lv-h { margin: 14px 2px 6px; font-weight: 700; font-size: 13px; color: #d9ccf0; }
+  .lv-badges { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+  .lv-bb { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0 4px; border-radius: 10px; border: 1px solid var(--panel-line); background: #3a2d49; color: var(--fg); font: inherit; cursor: pointer; }
+  .lv-bb[aria-pressed="true"] { border-color: var(--accent); background: #4a3a5c; } .lv-bb:disabled { opacity: .55; cursor: default; }
+  .lv-bl { font-size: 9.5px; color: #c9b8f3; white-space: nowrap; }
+  .lv-note { margin: 8px 2px 0; font-size: 11px; color: #a998c7; line-height: 1.35; }
+  .lv-day { display: flex; flex-direction: column; gap: 5px; }
+  .lv-r { display: grid; grid-template-columns: 104px 1fr 62px; gap: 8px; align-items: center; font-size: 12px; } .lv-rv { text-align: right; color: #c9b8f3; font-size: 11px; }
+  .lv-nr { font-size: 12px; padding: 5px 2px; border-bottom: 1px solid var(--panel-line); }
+  .lv-test { margin: 16px 2px 6px; font-size: 11px; color: #a998c7; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .lv-test button { font: inherit; font-size: 11px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--panel-line); background: #3a2d49; color: var(--fg); cursor: pointer; }
   .lvl-wip { margin: 18px 4px; padding: 26px 14px; text-align: center; border: 1px dashed var(--panel-line); border-radius: 14px; color: #c9b8f3; font-size: 14px; }
   .lvl-wip b { display: block; font-size: 30px; margin-bottom: 8px; }
   .qtabs.six { gap: 3px; }
@@ -529,6 +553,8 @@
   .chat-new { align-self: stretch; text-align: center; font-size: 11px; font-weight: 700; color: #ffd479; border-top: 1px solid rgba(255,212,121,0.45); padding-top: 3px; margin-top: 4px; }
   .chat-down { position: absolute; right: 10px; bottom: 10px; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--accent); background: #4a3a5c; color: var(--fg); font-size: 20px; line-height: 1; padding: 0; box-shadow: 0 2px 8px rgba(0,0,0,0.4); }
   .chat-down[hidden] { display: none; }
+  .chat-down { transition: opacity .35s; }
+  .chat-down.idle { opacity: 0; pointer-events: none; }
   .chat-down .ar { display: block; margin-top: -4px; }
   .chat-down .bd { position: absolute; top: -8px; right: -5px; min-width: 20px; height: 20px; border-radius: 10px; background: #ff7aa8; color: #2b1030; font-size: 11px; font-weight: 800; line-height: 20px; padding: 0 5px; box-sizing: border-box; }
   .chat-down .bd[hidden] { display: none; }
@@ -759,7 +785,7 @@
       <div class="opt-note" id="saveNote" hidden></div>
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы перенести его на другой телефон или если браузер всё забывает. Если ты вошла в аккаунт, файл хранит и вход: при загрузке ты сразу в аккаунте, поэтому не отправляй его посторонним.</div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v238</div>
+      <div class="ver-tag" id="verTag">v245</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -1585,6 +1611,9 @@ const Snd = (() => {
       tone({ f0: 880, f1: 870, dur: 1.2, gain: 0.06, attack: 0.01 });
       tone({ f0: 1320, f1: 1310, dur: 1.0, gain: 0.04, attack: 0.01, delay: 0.09 });
       tone({ f0: 1760, f1: 1750, dur: 0.9, gain: 0.025, attack: 0.01, delay: 0.18 });
+    },
+    levelUp() { // v239: a new level: four bells going up, not the same two chimes as an order (they used to pile on top of each other)
+      [523, 659, 784, 1047].forEach((f, i) => { tone({ f0: f, f1: f * 0.995, dur: 0.9, gain: 0.05, attack: 0.008, delay: i * 0.11 }); tone({ f0: f * 2, f1: f * 1.99, dur: 0.6, gain: 0.018, attack: 0.008, delay: i * 0.11 }); });
     }
   };
   // many loud events at once (a whole shell breaking up): the more there are, the quieter each one gets,
@@ -1676,7 +1705,7 @@ const SND_GROUPS = [
   { id: 'hiss', n: 'Фен', fn: ['hiss'], test: () => Snd.hiss(0) },
   { id: 'scent', n: 'Аромат', fn: ['scent'], test: () => Snd.scent(0) },
   { id: 'spec', n: 'Особые цвета в мастерской (лёд, лава, мягкий, светлячок, золото, космос, радуга)', fn: ['specIce', 'specLava', 'specSoft', 'specGlow', 'specGold', 'specCosmos', 'specRainbow'], test: () => { Snd.specIce(0); setTimeout(() => Snd.specLava(0), 450); setTimeout(() => Snd.specSoft(0), 900); setTimeout(() => Snd.specGlow(0), 1350); setTimeout(() => Snd.specGold(0), 1800); setTimeout(() => Snd.specCosmos(0), 2250); setTimeout(() => Snd.specRainbow(0), 2900); } },
-  { id: 'chime', n: 'Звоночки (заказ, награда)', fn: ['chime'], test: () => Snd.chime() }
+  { id: 'chime', n: 'Звоночки (заказ, награда, новый уровень)', fn: ['chime', 'levelUp'], test: () => Snd.chime() }
 ];
 SND_GROUPS.forEach(gr => gr.fn.forEach(n => {
   const f = Snd[n]; if (!f) return;
@@ -5614,6 +5643,7 @@ function askRefill() {
 }
 function inPotBody(px, py) { return px > potCx - potRx * 0.92 && px < potCx + potRx * 0.92 && py > rimY + potRy + 14 && py < potBottom; }
 function handleTap(px, py) {
+  if (typeof lvMiniHit === 'function' && lvMiniHit(px, py)) { Snd.init(); Snd.tick(0); if (!questEl.hidden && QTAB === 'lvl') closeQuest(); else { LVLV = 'info'; openQuest('lvl', true); } return; }
   if (typeof trophyHit === 'function' && trophyHit(px, py)) { Snd.init(); Snd.tick(0); if (!questEl.hidden && QTAB === 'top') closeQuest(); else openQuest('top', true); topLoad(TOPS.k, false); return; }
   if (tray.chunks.length && !tray.melting) { const b = panTrashBtn(); if (Math.hypot(px - b.x, py - b.y) < b.r + 8) { askDumpChunks(); return; } }
   if (inPan(px, py)) { toggleMelt(); return; }
@@ -5662,7 +5692,7 @@ function collectCharms(piece) {
 function foundCharm(L) {
   L.charm.found = true;
   const w = objToWorld(L.cpos.x, L.cpos.y);
-  G.foundTotal++; G.foundBy[L.charm.kind] = (G.foundBy[L.charm.kind] || 0) + 1;
+  G.foundTotal++; G.foundBy[L.charm.kind] = (G.foundBy[L.charm.kind] || 0) + 1; if (typeof lvXp === 'function') lvXp('f', 10);
   finds.push({ kind: L.charm.kind, x: w.x, y: w.y, t: 0, v: L.seed });
   spawnChips(w.x, w.y, 8, 140);
   setTimeout(() => Snd.chime(), 120);
@@ -5716,7 +5746,7 @@ function finishBreak() {
   if (typeof ordFinish === 'function') ordFinish();
   for (const L of G.layers) if (L.charm && !L.charm.found && L.cpos) foundCharm(L);
   G.twist = 0; G.freezeP = 0; G.twistBusy = false;
-  G.layers = []; G.pieces = null; G.broken++; G.justCleared = true; G.cool = 1; G.committed = false;
+  G.layers = []; G.pieces = null; G.broken++; if (typeof lvXp === 'function') lvXp('s', 5); G.justCleared = true; G.cool = 1; G.committed = false;
   if (typeof sqRestore === 'function') sqRestore();
   rebuildShell();
   G.air = [];
@@ -7108,6 +7138,21 @@ function neonize(r, g, b, k) {
 function stRenderGrid() {
   // the thickness is nearly on/off per cell, which leaves little stairs (and a stepped dark rim) along a slanted edge: a softened copy of it is used for the edge and the shading
   for (let k = 0; k < NN; k++) GSA[k] = (!MASK[k] || FA[k] < 0.02) ? 0 : FA[k];
+  // v239: the cells of a mould wall hold no liquid (it waits under the wall), and the softening below would drag the liquid beside the wall down to thin air: a dark halo around the
+  // wall, whenever the liquid was thin there. For the softening only, a wall cell takes the thickness of the liquid around it (the wall itself is drawn on top)
+  if (typeof MOLD_OLD !== 'undefined' && MOLD_OLD && !window.NOWALLFILL) {
+    const wl = stRenderGrid.wl || (stRenderGrid.wl = new Uint8Array(NN)), wf = stRenderGrid.wf || (stRenderGrid.wf = new Float32Array(NN)); let any = false;
+    for (let k = 0; k < NN; k++) { wl[k] = MOLD_OLD[k] && MASK0[k] ? 1 : 0; if (wl[k]) any = true; }
+    if (any) for (let pass = 0; pass < 3; pass++) {
+      wf.set(GSA); let left = 0;
+      for (let j = 1; j < NG - 1; j++) for (let i = 1; i < NG - 1; i++) {
+        const k = j * NG + i; if (wl[k] !== 1) continue; let w = 0, a = 0;
+        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { if (!di && !dj) continue; const q = k + dj * NG + di; if (wl[q] === 1 || !MASK0[q]) continue; const ww = (di && dj) ? 1 : 2; w += ww; a += GSA[q] * ww; }
+        if (w > 0) { wf[k] = a / w; wl[k] = 2; } else left++;
+      }
+      GSA.set(wf); if (!left) break;
+    }
+  }
   for (let pass = 0; pass < 2; pass++) {
     for (let y = 0; y < NG; y++) for (let x = 0; x < NG; x++) { const k = y * NG + x; GSM[k] = (GSA[x > 0 ? k - 1 : k] + 2 * GSA[k] + GSA[x < NG - 1 ? k + 1 : k]) * 0.25; }
     for (let y = 0; y < NG; y++) for (let x = 0; x < NG; x++) { const k = y * NG + x; GSA[k] = (GSM[y > 0 ? k - NG : k] + 2 * GSM[k] + GSM[y < NG - 1 ? k + NG : k]) * 0.25; }
@@ -7911,11 +7956,11 @@ const Q = {
     const L = G.layers[G.layers.length - 1]; if (!L) return;
     for (const f of layerFx(L)) if (!QS.effects.includes(f)) QS.effects.push(f);
   },
-  save() { perSync(); return { earned: QS.earned, per: QS.per, stock: QS.stock, gift: QS.gift, rr: QS.rr, stats: QS.stats, kinds: QS.kinds, tools: QS.tools, effects: QS.effects, ach: QS.ach, order: QS.order, recent: QS.recent, coins: QS.coins, owned: QS.owned, bg: QS.bg, skin: QS.skin, snd: QS.snd, bfx: QS.bfx, plate: QS.plate, shelf: QS.shelf, rec: QS.rec, mixo: QS.mixo, mr: QS.mr, ny: QS.ny }; },
+  save() { perSync(); return { earned: QS.earned, per: QS.per, stock: QS.stock, gift: QS.gift, rr: QS.rr, stats: QS.stats, kinds: QS.kinds, tools: QS.tools, effects: QS.effects, ach: QS.ach, order: QS.order, recent: QS.recent, coins: QS.coins, owned: QS.owned, bg: QS.bg, skin: QS.skin, snd: QS.snd, bfx: QS.bfx, plate: QS.plate, shelf: QS.shelf, rec: QS.rec, mixo: QS.mixo, mr: QS.mr, ny: QS.ny, lv: QS.lv }; },
   load(d) {
     if (!d) return;
     Object.assign(QS.stats, d.stats || {}); QS.kinds = d.kinds || []; QS.tools = d.tools || []; QS.effects = d.effects || [];
-    QS.ach = d.ach || {}; QS.order = d.order || null; QS.recent = d.recent || []; QS.coins = d.coins || 0; QS.owned = d.owned || {}; QS.earned = d.earned != null ? d.earned | 0 : earnedGuess(); QS.per = d.per || null; QS.stock = d.stock || null; QS.gift = d.gift || ''; QS.rr = d.rr || null; if (typeof stkBadges === 'function') try { stkBadges(); } catch (e) { } QS.bg = d.bg || 'night'; QS.skin = d.skin || 'plain'; QS.snd = d.snd || 'classic'; QS.bfx = d.bfx || 'none'; QS.plate = d.plate || 'plain'; QS.shelf = d.shelf || []; QS.mixo = d.mixo && d.mixo.id ? { id: d.mixo.id, h: Array.isArray(d.mixo.h) ? d.mixo.h.slice(-4) : [] } : null; QS.mr = d.mr && d.mr.dk ? { dk: String(d.mr.dk) } : null; QS.ny = d.ny && typeof d.ny === 'object' ? d.ny : null; QS.rec = d.rec && typeof d.rec === 'object' ? { b: d.rec.b | 0, c: d.rec.c | 0, o: d.rec.o | 0 } : null;
+    QS.ach = d.ach || {}; QS.order = d.order || null; QS.recent = d.recent || []; QS.coins = d.coins || 0; QS.owned = d.owned || {}; QS.earned = d.earned != null ? d.earned | 0 : earnedGuess(); QS.per = d.per || null; QS.stock = d.stock || null; QS.gift = d.gift || ''; QS.rr = d.rr || null; if (typeof stkBadges === 'function') try { stkBadges(); } catch (e) { } QS.bg = d.bg || 'night'; QS.skin = d.skin || 'plain'; QS.snd = d.snd || 'classic'; QS.bfx = d.bfx || 'none'; QS.plate = d.plate || 'plain'; QS.shelf = d.shelf || []; QS.mixo = d.mixo && d.mixo.id ? { id: d.mixo.id, h: Array.isArray(d.mixo.h) ? d.mixo.h.slice(-4) : [] } : null; QS.mr = d.mr && d.mr.dk ? { dk: String(d.mr.dk) } : null; QS.ny = d.ny && typeof d.ny === 'object' ? d.ny : null; QS.lv = d.lv && typeof d.lv === 'object' ? { xp: d.lv.xp | 0, d: String(d.lv.d || ''), c: d.lv.c && typeof d.lv.c === 'object' ? d.lv.c : {}, b: d.lv.b | 0, ld: String(d.lv.ld || ''), xr: d.lv.xr | 0, xc: d.lv.xc | 0, lt: +d.lv.lt || 0 } : null; QS.rec = d.rec && typeof d.rec === 'object' ? { b: d.rec.b | 0, c: d.rec.c | 0, o: d.rec.o | 0 } : null;
   }
 };
 
@@ -8284,7 +8329,7 @@ function orderHandIn() {
   const st = orderStatus(); if (!st || !st.done) return;
   const vipK = QS.order && QS.order.vip ? VIP_K : 1, n = ORD_REWARD[st.o.d] * vipK, bc = st.bonusOk ? st.bonus.c : 0;
   for (let i = 0; i < n; i++) ST.nbin[rewardCube()]++;
-  addCoins(ORD_COIN[st.o.d] * vipK + bc); Q.stat('orders');
+  addCoins(ORD_COIN[st.o.d] * vipK + bc); Q.stat('orders'); if (typeof lvOrder === 'function') lvOrder(st.o.d, vipK > 1, false);
   G.twist = 0; G.freezeP = 0; G.twistBusy = false;
   G.layers = []; G.pieces = null; G.justCleared = true; G.cool = 1; G.committed = false; if (typeof sqRestore === 'function') sqRestore(); rebuildShell(); G.air = [];
   Snd.init(); Snd.chime(); setTimeout(() => Snd.chime(), 180);
@@ -8311,6 +8356,7 @@ function achStage(a) { const v = a.v(); let s = 0; while (s < a.st.length && v >
 var LOCKSIG = '';
 function questTick() {
   if (!QS.order) orderNew();
+  if (typeof lvTick === 'function') lvTick();
   ordBtn.classList.toggle('gold', fxOn('orders'));
   // order ready?
   const st = orderStatus(), dot = document.getElementById('ordDot');
@@ -8324,7 +8370,7 @@ function questTick() {
   for (const a of ACH) {
     const s = achStage(a), prev = QS.ach[a.id] == null ? s : QS.ach[a.id];
     if (QS.ach[a.id] == null) QS.ach[a.id] = s;
-    else if (s > prev) { let c = 0; for (let q = prev; q < s; q++) c += STAGE_COINS[Math.min(q, STAGE_COINS.length - 1)]; addCoins(c); QS.ach[a.id] = s; got.push('🏆 ' + a.n + ': этап ' + s + (s === a.st.length ? ' (последний!)' : '') + ' +' + c + ' 🪙'); }
+    else if (s > prev) { let c = 0; for (let q = prev; q < s; q++) c += STAGE_COINS[Math.min(q, STAGE_COINS.length - 1)]; addCoins(c); QS.ach[a.id] = s; if (typeof lvAch === 'function') lvAch(s - prev); got.push('🏆 ' + a.n + ': этап ' + s + (s === a.st.length ? ' (последний!)' : '') + ' +' + c + ' 🪙'); }
   }
   if (got.length) { showInfo(got.join('  ·  '), 4200); Snd.init(); Snd.chime(); saveNow(); if (typeof applyLocks === 'function') applyLocks(); }
   // v225: the locks are also redrawn whenever the set of open rewards changes by itself (the old way worked only at the moment a stage grew; after a cloud load or a changed list of objects a chip could stay locked although it was open)
@@ -8383,17 +8429,18 @@ const orderToastEl = document.getElementById('orderToast'), infoToastEl = docume
 let infoT = 0;
 function showInfo(t, ms) { document.getElementById('infoMsg').textContent = t; infoToastEl.hidden = false; clearTimeout(infoT); infoT = setTimeout(() => { infoToastEl.hidden = true; }, ms || 3000); }
 function syncQuestBtns() {
-  const on = !questEl.hidden; ordBtn.setAttribute('aria-expanded', on && QTAB !== 'ny' ? 'true' : 'false'); const nyb = document.getElementById('nyBtn'); if (nyb) nyb.setAttribute('aria-expanded', on && QTAB === 'ny' ? 'true' : 'false'); // the tree has its own button: the shop one must not light up with it
+  const on = !questEl.hidden; ordBtn.setAttribute('aria-expanded', on && QTAB !== 'ny' && !QVIA ? 'true' : 'false'); const nyb = document.getElementById('nyBtn'); if (nyb) nyb.setAttribute('aria-expanded', on && QTAB === 'ny' ? 'true' : 'false'); // the tree has its own button: the shop one must not light up with it
   const ic = document.getElementById('ordIco'); if (ic) ic.textContent = QICO[QBTN] || '🛒'; ordBtn.setAttribute('aria-label', (QNAME[QBTN] || 'Магазин') + ' (кнопка открывает последнюю вкладку)');
   try { localStorage.setItem('waxAsmrTab', QBTN); } catch (e) { }
 }
-function closeQuest() { questEl.hidden = true; syncQuestBtns(); if (sheetEl.hidden && settingsEl.hidden) backdropEl.hidden = true; }
+function closeQuest() { questEl.hidden = true; QVIA = false; syncQuestBtns(); if (sheetEl.hidden && settingsEl.hidden) backdropEl.hidden = true; }
 var QTOUCH = 0, QDREW = 0; /* v237: time of the last touch / scroll on the panel */
 (function () { const q = document.getElementById('quest'); if (!q) return; const mark = () => { if (Date.now() - QDREW > 80) QTOUCH = Date.now(); }; ['touchstart', 'touchmove', 'pointerdown', 'wheel', 'scroll'].forEach(ev => q.addEventListener(ev, mark, { passive: true })); q.addEventListener('touchend', mark, { passive: true }); })();
-var TABX = 0; // sideways scroll of the tab row (kept between redraws)
+var TABSEEN = '', TABX = 0, QSTRIPT = 0, QSTRIPTM = 0; // sideways scroll of the tab row (kept between redraws)
+var QVIA = false; /* v240: the panel was opened from the bucket (cup / level): then it is not tied to the top button, which stays dark and opens its own tab */
 var QTAB = 'shop', QBTN = 'shop'; // the one button at the top opens the tab used last (the shop at the very first start); the trophy on the bucket opens the leaders without changing that
 try { const t = localStorage.getItem('waxAsmrTab'); if (['orders', 'ach', 'shop', 'shelf', 'top', 'lvl'].includes(t)) QTAB = QBTN = t; } catch (e) { }
-const QICO = { orders: '📋', ach: '🏆', shop: '🛒', shelf: '🗄️', top: '🥇', ny: '🎄' }, QNAME = { orders: 'Заказ', ach: 'Этапы', shop: 'Магазин', shelf: 'Полка', top: 'Лидеры', ny: 'Ёлка' };
+const QICO = { orders: '📋', ach: '🏆', shop: '🛒', shelf: '🗄️', top: '🥇', lvl: '⭐', ny: '🎄' }, QNAME = { orders: 'Заказ', ach: 'Этапы', shop: 'Магазин', shelf: 'Полка', top: 'Лидеры', lvl: 'Уровень', ny: 'Ёлка' };
 syncQuestBtns();
 // a tap that opens the panel (for example on an empty cube bin) must not also "click" the button that now sits under the finger
 var QOPEN_T = 0;
@@ -8401,13 +8448,13 @@ questEl.addEventListener('click', e => { if (Date.now() - QOPEN_T < 420) { e.sto
 function openQuest(tab, viaTrophy) {
   QOPEN_T = Date.now();
   closeSheet(); closeSettings(); if (typeof scrollSet === 'function' && scrollOpen) scrollSet(false);
-  QTAB = tab || QBTN; if (!viaTrophy) QBTN = QTAB;
+  QVIA = !!viaTrophy; QTAB = tab || QBTN; if (!viaTrophy) QBTN = QTAB;
   if (!QS.order) orderNew();
   questEl.hidden = false; backdropEl.hidden = false; syncQuestBtns(); renderQuest();
 }
 ordBtn.addEventListener('click', () => {
   Snd.init(); Snd.tick(0);
-  if (!questEl.hidden) { closeQuest(); return; }
+  if (!questEl.hidden && !QVIA) { closeQuest(); return; }
   openQuest();
 });
 function h(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
@@ -8419,12 +8466,15 @@ function renderQuest() {
   const tabList = [['orders', '📋 Заказ'], ['ach', '🏆 Этапы'], ['shop', '🛒 Магазин'], ['shelf', '🗄️ Полка'], ['top', '🥇 Лидеры'], ['lvl', '⭐ Уровень']]; // v234: six tabs, the row scrolls sideways
   tabList.forEach(t => {
     const b = h('button', null, t[1]); b.type = 'button'; b.setAttribute('aria-pressed', QTAB === t[0] ? 'true' : 'false');
-    b.addEventListener('click', () => { QTAB = QBTN = t[0]; syncQuestBtns(); Snd.tick(0); renderQuest(); questEl.scrollTop = 0; });
+    b.addEventListener('click', () => { QTAB = QBTN = t[0]; QVIA = false; syncQuestBtns(); Snd.tick(0); renderQuest(); questEl.scrollTop = 0; });
     tabs.appendChild(b);
   });
   tabs.classList.add('scr'); // the pressed tab is brought into view
-  if (QTAB !== 'ny') questEl.appendChild(tabs);
-  { const pb = tabs.querySelector('[aria-pressed="true"]'); if (pb) { tabs.scrollLeft = TABX; requestAnimationFrame(() => { const l = pb.offsetLeft, r = l + pb.offsetWidth; if (l < tabs.scrollLeft) tabs.scrollLeft = Math.max(0, l - 6); else if (r > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = r - tabs.clientWidth + 6; TABX = tabs.scrollLeft; }); } tabs.addEventListener('scroll', () => { TABX = tabs.scrollLeft; }, { passive: true }); } // the tree has its own button at the top and no tab row
+  const tw = h('div', 'qtw'), strip = h('div', 'qstrip'), thumb = h('i'); strip.appendChild(thumb); tw.append(tabs, strip);
+  if (QTAB !== 'ny') questEl.appendChild(tw);
+  if (TABSEEN !== QTAB) QSTRIPT = Date.now(); strip.classList.toggle('idle', Date.now() - QSTRIPT > 3000); clearTimeout(QSTRIPTM); QSTRIPTM = setTimeout(() => { const s2 = document.querySelector('#quest .qstrip'); if (s2 && Date.now() - QSTRIPT >= 2900) s2.classList.add('idle'); }, Math.max(100, 3050 - (Date.now() - QSTRIPT)));
+  const stripUp = () => { const sw = tabs.scrollWidth, cw = tabs.clientWidth; strip.classList.toggle('off', sw <= cw + 1); thumb.style.width = (cw / sw * 100) + '%'; thumb.style.left = (tabs.scrollLeft / sw * 100) + '%'; };
+  { const pb = tabs.querySelector('[aria-pressed="true"]'); if (pb) { tabs.scrollLeft = TABX; if (TABSEEN !== QTAB) { TABSEEN = QTAB; requestAnimationFrame(() => { const l = pb.offsetLeft, r = l + pb.offsetWidth; if (l < tabs.scrollLeft) tabs.scrollLeft = Math.max(0, l - 6); else if (r > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = r - tabs.clientWidth + 6; TABX = tabs.scrollLeft; }); } /* v239: only when the tab was changed; a redraw must not drag the row back */ } tabs.addEventListener('scroll', () => { TABX = tabs.scrollLeft; QSTRIPT = Date.now(); strip.classList.remove('idle'); stripUp(); clearTimeout(QSTRIPTM); QSTRIPTM = setTimeout(() => strip.classList.add('idle'), 3050); }, { passive: true }); tabs.addEventListener('touchstart', () => { QSTRIPT = Date.now(); strip.classList.remove('idle'); clearTimeout(QSTRIPTM); QSTRIPTM = setTimeout(() => strip.classList.add('idle'), 3050); }, { passive: true }); requestAnimationFrame(stripUp); } // the tree has its own button at the top and no tab row
   if (QTAB === 'shop') { renderShop(questEl); questEl.scrollTop = keep; return; }
   if (QTAB === 'shelf') { renderShelf(questEl); questEl.scrollTop = keep; return; }
   if (QTAB === 'top') { renderTop(questEl); questEl.scrollTop = keep; return; }
@@ -10056,8 +10106,10 @@ async function accPush(force) {
         if (pp.pw) Object.assign(ext, { pwk: fvS(pp.pw.wk), qB: fvI(pp.pw.b), qC: fvI(pp.pw.c), qO: fvI(pp.pw.o) });
       }
       let wrote = false;
-      try { await fsPatch('players/' + ACC.uid, ext); wrote = true; }
-      catch (e) { if (!(e && e.http === 403)) throw e; }
+      const lvf = typeof lvCard === 'function' && !ONL.noLv ? lvCard() : null; /* v242: the level (xp + equipped badge) needs the newest rules too; without them it is left out */
+      if (lvf) { try { await fsPatch('players/' + ACC.uid, Object.assign({}, ext, lvf)); wrote = true; } catch (e) { if (!(e && e.http === 403)) throw e; ONL.noLv = true; } }
+      if (!wrote) { try { await fsPatch('players/' + ACC.uid, ext); wrote = true; }
+      catch (e) { if (!(e && e.http === 403)) throw e; } }
       if (!wrote && ext !== full && Object.keys(ext).length > Object.keys(full).length) { // the newest rules are not pasted yet: the card without the finished-period fields
         ONL.noPrev = true;
         try { await fsPatch('players/' + ACC.uid, full); wrote = true; } catch (e) { if (!(e && e.http === 403)) throw e; }
@@ -10206,7 +10258,7 @@ async function topLoad(k0, force) {
   TOPS.loading = true; TOPS.err = ''; renderTopSoon();
   try { const rows = await topFetch(k0, per); TOPS.data[ck] = { t: Date.now(), rows: rows.slice(0, TOPCAP) }; }
   catch (e) { TOPS.err = fbErrText(e); }
-  TOPS.loading = false; renderTopSoon();
+  TOPS.loading = false; renderTopSoon(); if (typeof lvOnline === 'function') lvOnline(false);
 }
 var topRT = 0;
 function renderTopSoon() { clearTimeout(topRT); topRT = setTimeout(() => { if (!questEl.hidden && QTAB === 'top' && CHAT.view !== 'chat') { if (Date.now() - QTOUCH < 1200 && !TOPS.loading) { topRT = setTimeout(renderTopSoon, 300); return; } renderQuest(); } }, 30); }
@@ -10318,6 +10370,7 @@ async function chatLoad() {
     // (v206: the first load brings the rows newest-first, so they are put in time order first: the LAST one is the newest, it used to be the oldest of the hour)
     if (!chatOpen) tickPush(fresh.slice().sort((a, b) => a.ts - b.ts).filter(m => m.uid !== ACC.uid && m.ts > seen && Date.now() - m.ts < 3600e3 && !/^Кто сколько\n/.test(m.text || '')).slice(first ? -1 : -4));
     const top = fresh.reduce((x, m) => Math.max(x, m.ts || 0), seen); if (top > seen) try { localStorage.setItem(tkKey, String(top)); } catch (e) { }
+    if (typeof lvOnline === 'function') lvOnline(false);
     if (CHAT.view === 'chat') { if (add || first) chatDraw(); } else if (add && chatUnread()) renderTopSoon();
   } catch (e) { CHAT.err = (e && /PERMISSION_DENIED|Missing or insufficient/.test(String(e.message))) ? 'Чат ещё не включён: нужно вставить новые правила базы (см. firestore-rules.txt)' : fbErrText(e); if (CHAT.view === 'chat') chatDraw(); }
   CHAT.busy = false;
@@ -10345,6 +10398,9 @@ function chatDayText(dt) { const s = dt.toLocaleDateString('ru-RU', { day: 'nume
 // a message counts as read when it has been on the screen, so the number goes down while scrolling by hand. Long away (everything changed): the very top, number 100.
 var CHAT_BADGE_MAX = 100;
 function chatUnreadN() { let n = 0; CHAT.msgs.forEach(m => { if (m.ts > CHAT.seen && m.uid !== ACC.uid) n++; }); if (!n) CHAT.badgeBase = 0; return Math.min(CHAT_BADGE_MAX, n + (CHAT.badgeBase | 0)); } // (badgeBase: the messages that have already dropped out of the loaded part)
+/* v239: the round arrow fades a few seconds after the last movement in the chat and comes back with the next one */
+var chatIdleT = 0;
+function chatWake() { const b = document.getElementById('chatDown'); if (!b) return; b.classList.remove('idle'); clearTimeout(chatIdleT); chatIdleT = setTimeout(() => { const d = document.getElementById('chatDown'); if (d) d.classList.add('idle'); }, 3000); }
 function chatReadSync() { // the messages that are on the screen now become read; the arrow shows what is left
   const box = document.getElementById('chatList'); if (!box || questEl.hidden || QTAB !== 'top') return;
   const bottom = box.scrollTop + box.clientHeight; let top = 0;
@@ -10352,7 +10408,7 @@ function chatReadSync() { // the messages that are on the screen now become read
   if (top > CHAT.seen) { CHAT.seen = top; try { localStorage.setItem('waxAsmrChatSeen', String(CHAT.seen)); } catch (e) { } }
   const btn = document.getElementById('chatDown'); if (!btn) return;
   const far = box.scrollHeight - box.scrollTop - box.clientHeight > 60, n = chatUnreadN();
-  btn.hidden = !far && n === 0; const bd = btn.querySelector('.bd'); bd.textContent = n ? String(n) : ''; bd.hidden = !n;
+  const wasHid = btn.hidden; btn.hidden = !far && n === 0; if (!btn.hidden && (wasHid || n > (CHAT.lastN | 0))) chatWake(); CHAT.lastN = n; const bd = btn.querySelector('.bd'); bd.textContent = n ? String(n) : ''; bd.hidden = !n;
 }
 function chatDraw() {
   const box = document.getElementById('chatList'); if (!box) return;
@@ -10369,7 +10425,7 @@ function chatDraw() {
     if (!divEl && CHAT.openSeen && m.ts > CHAT.openSeen && m.uid !== ACC.uid && CHAT.msgs[0].ts <= CHAT.openSeen) { divEl = h('div', 'chat-new', 'Новые сообщения'); box.appendChild(divEl); }
     if (m.k === 'e') { const en = chatEvNode(m); en.dataset.ts = m.ts; box.appendChild(en); return; }
     const me = m.uid === ACC.uid, b = h('div', 'chat-m' + (me ? ' me' : '')); b.dataset.ts = m.ts;
-    const hd = h('div', 'chat-h'); { const cn = h('span', 'chat-n', m.nick); const bd = typeof nyBadgeEl === 'function' && nyBadgeEl(m.uid); if (bd) cn.appendChild(bd); hd.appendChild(cn); if (typeof nyGold === 'function' && nyGold(m.uid)) b.classList.add('nygold'); } hd.appendChild(h('span', 'chat-t', new Date(m.ts).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })));
+    const hd = h('div', 'chat-h'); { const cn = h('span', 'chat-n', m.nick); cn.dataset.uid = m.uid; const lb = typeof lvNickBadge === 'function' && lvNickBadge(m.uid); if (lb) cn.appendChild(lb); const bd = typeof nyBadgeEl === 'function' && nyBadgeEl(m.uid); if (bd) cn.appendChild(bd); hd.appendChild(cn); if (typeof nyGold === 'function' && nyGold(m.uid)) b.classList.add('nygold'); } hd.appendChild(h('span', 'chat-t', new Date(m.ts).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })));
     b.appendChild(hd); b.appendChild(h('div', 'chat-x', m.text)); box.appendChild(b);
   });
   if (firstDraw) {
@@ -10408,7 +10464,7 @@ function renderChat(el) {
   const dn = h('button', 'chat-down'); dn.id = 'chatDown'; dn.type = 'button'; dn.hidden = true; dn.setAttribute('aria-label', 'К новым сообщениям'); dn.appendChild(h('span', 'ar', '⌄')); { const bd = h('span', 'bd', ''); bd.hidden = true; dn.appendChild(bd); }
   dn.addEventListener('click', () => { Snd.tick(0); list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' }); });
   wrap.appendChild(dn);
-  { let raf = 0; list.addEventListener('scroll', () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; chatReadSync(); }); }, { passive: true }); }
+  { let raf = 0; list.addEventListener('scroll', () => { chatWake(); if (raf) return; raf = requestAnimationFrame(() => { raf = 0; chatReadSync(); }); }, { passive: true }); list.addEventListener('touchstart', chatWake, { passive: true }); }
   CHAT.placed = false; chatDraw();
   // a textarea, not an input: the phone offers saved logins and passwords for text inputs on a page that has password fields
   const row = h('div', 'chat-in'), inp = h('textarea', 'acc-in'); inp.rows = 1; inp.maxLength = 200; inp.placeholder = 'Сообщение…'; inp.value = CHAT.draft; inp.autocomplete = 'off'; inp.name = 'wax_chat_msg_' + Date.now(); inp.enterKeyHint = 'send'; inp.spellcheck = true;
@@ -10626,6 +10682,7 @@ setTimeout(() => { if (ACC.uid) chatLoad(); }, 4000);
 var LVLV = 'info';
 // v234: the level section is only announced for now (two tabs like in the leaders, both say it is in the making)
 function renderLvl(el) {
+  if (typeof lvRender === 'function') { lvRender(el); return; } /* v244: the real level tab for everybody */
   el.appendChild(h('div', 'sheet-title', 'Уровень'));
   const vs = h('div', 'qtabs sub');
   [['info', '📖 Уровни'], ['top', '🏅 Топ']].forEach(t => { const b = h('button', null, t[1]); b.type = 'button'; b.setAttribute('aria-pressed', LVLV === t[0] ? 'true' : 'false'); b.addEventListener('click', () => { LVLV = t[0]; Snd.tick(0); renderQuest(); questEl.scrollTop = 0; }); vs.appendChild(b); });
@@ -10679,7 +10736,7 @@ function renderTop(el) {
     const draw = (r, i, rank) => {
     const row = h('div', 'top-r' + (ACC.uid && r.uid === ACC.uid ? ' me' : ''));
     row.appendChild(h('span', 'top-n', i < 3 ? ['🥇', '🥈', '🥉'][i] : (rank || String(i + 1))));
-    { const nk = h('span', 'top-nick', r.nick); const bd = typeof nyBadgeEl === 'function' && nyBadgeEl(r.uid); if (bd) nk.appendChild(bd); row.appendChild(nk); if (typeof nyGold === 'function' && nyGold(r.uid)) row.classList.add('nygold'); } row.appendChild(h('span', 'top-v', String(r.v)));
+    { const nk = h('span', 'top-nick', r.nick); const lb = typeof lvNickBadge === 'function' && lvNickBadge(r.uid); if (lb) nk.appendChild(lb); const bd = typeof nyBadgeEl === 'function' && nyBadgeEl(r.uid); if (bd) nk.appendChild(bd); row.appendChild(nk); if (typeof nyGold === 'function' && nyGold(r.uid)) row.classList.add('nygold'); } row.appendChild(h('span', 'top-v', String(r.v)));
     list.appendChild(row);
     };
     const nk0 = TOPS.k + ':' + TOPS.p; if (TOPS.nk !== nk0) { TOPS.nk = nk0; TOPS.n = TOPN; } const NS = Math.min(TOPS.n || TOPN, d.rows.length); // v225: «Показать ещё» adds ten more rows (up to the loaded 60)
@@ -10751,10 +10808,10 @@ function stkGet(key) {
 }
 // once a day the basic supplies are topped up for free, so nobody is ever stuck
 function stkDaily() {
-  const d = dayKey(); if (QS.gift === d) return false; QS.gift = d;
+  const d = dayKey(); if (QS.gift === d) return false;
   let any = false;
   stkKeys().forEach(k => { const i = stkInfo(k); if (i.floor && stkGet(k) < i.floor) { QS.stock[k] = i.floor; any = true; } });
-  if (any) { showInfo('🎁 Подарок дня: базовые расходники пополнены', 3200); stkBadges(); }
+  if (any) { QS.gift = d; showInfo('🎁 Подарок дня: базовые расходники пополнены', 3200); stkBadges(); } // v245: the gift of the day is spent only when something was really topped up (an empty laser / bomb has no gift and used to burn it for the whole day)
   return any;
 }
 function stkTake(key, n) {
@@ -11506,7 +11563,7 @@ function mixoDraw(cv, o, size) {
 function mixoDeliver() {
   const o = mixoCur(); if (!o) return; const sc = mixoScore(o), rw = mixoReward(o, sc.pct);
   addCoins(rw.coins); for (let i = 0; i < rw.cubes; i++) ST.nbin[rewardCube()]++;
-  Q.stat('orders');
+  Q.stat('orders'); if (typeof lvOrder === 'function') lvOrder(o.rt || o.d, false, true);
   ST.parts.length = 0; stEmptyPlate(); ST.V = 0; stSpecReset(); ST.oil = 0; ST.gloss = 0; ST.neon = 0; ST.clear = 0; ST.wisps.length = 0; ST.snap = null;
   Snd.init(); Snd.chime(); setTimeout(() => Snd.chime(), 180);
   mixoNew(); saveNow(); mixoPeekDraw();
@@ -11703,7 +11760,7 @@ async function nyDonate(n) {
   try {
     const cur = await fsGet('ny/' + ACC.uid), base = cur ? fgI(cur.fields, 'c') : 0, nc = base + n;
     await fsPatch('ny/' + ACC.uid, { nick: fvS(ACC.nick), c: fvI(nc), ts: fvI(Date.now()), ld: fvI(n) }); // first it is written, only then the coins leave the pocket
-    QS.coins -= n; saveNow();
+    QS.coins -= n; if (typeof lvXp === 'function') lvXp('e', n / 10); saveNow();
     NY.my = nc; nyS().my = nc; NY.tot += n; if (!NY.t) NY.t = Date.now();
     const r = NY.rows.find(x => x.uid === ACC.uid); if (r) { r.c = nc; r.nick = ACC.nick; r.ts = Date.now(); r.ld = n; } else NY.rows.push({ uid: ACC.uid, nick: ACC.nick, c: nc, ts: Date.now(), ld: n });
     const passed = NY.rows.filter(x => x.uid !== ACC.uid && x.c > base && x.c < nc).map(x => x.nick), maxO = NY.rows.reduce((a, x) => x.uid !== ACC.uid ? Math.max(a, x.c) : a, 0), nowTop = passed.length > 0 && maxO < nc && maxO > base; // who this drop has just passed (from the last known list)
@@ -12369,6 +12426,165 @@ function stMoldDraw() {
   const nt = document.createElement('div'); nt.className = 'mnote'; nt.textContent = 'Форму можно двигать по тарелке: потяни за её рамку. Надеть её можно вместе с любой мешалкой. Пока она стоит, жижа внутри не вытекает и не затекает внутрь. Сними форму, и жижа растечётся.'; row.appendChild(nt);
   mark();
 })();
+/* ---------- v239: levels (60 of them). For now it lives only in the "everything is open" mode (prefs.free) ----------
+   XP comes from play, every source has its own limit per Moscow day. QS.lv = { xp, d: dayKey, c: {today's counters}, b: equipped badge (0 = none) }
+   The top of levels is not online yet: it needs a new field in the Firestore rules. */
+const LV_MAX = 60;
+const LV_NEED = (() => { const a = [0]; for (let n = 1; n <= LV_MAX; n++) a.push(Math.round((90 + 21 * n + 0.18 * n * n) / 5) * 5); return a; })(); // a[n] = XP to go from level n-1 to n
+const LV_CUM = (() => { const a = [0]; for (let n = 1; n <= LV_MAX; n++) a.push(a[n - 1] + LV_NEED[n]); return a; })(); // LV_CUM[n] = XP total at which level n is reached
+const LV_BADGE_BONUS = { 10: 100, 20: 150, 30: 200, 40: 300, 50: 400, 60: 600 };
+const LV_CAP = { o: 600, s: 50, l: 30, m: 20, p: 30, f: 30, e: 30 }; // XP per day by source (orders, shells, dips, melts, pours, finds, tree)
+const LV_NAME = { o: '📋 Заказы', s: '🔨 Оболочки', l: '🕯️ Макание', m: '💧 Расплав', p: '🫗 Заливка', f: '🎁 Находки', e: '🎄 Ёлка' };
+const LV_ORD_FULL = 30, LV_ORD_HALF = 20; // the first 30 orders of the day give full XP, the next 20 half, then nothing
+const LV_ACH = 50, LV_LOGIN = 20, LV_XP_COIN = 30; // after level 60: 30 XP = 1 coin
+function lvOn() { return true; } // v244: for everybody (it was only for the everything-open mode before)
+function lvDev() { return !!(typeof prefs !== 'undefined' && prefs.free); } // the check buttons stay for that mode
+function lvGet() { let L = QS.lv; if (!L || typeof L !== 'object') L = QS.lv = { xp: 0, d: '', c: {}, b: 0, ld: '' }; if (!L.c) L.c = {}; return L; }
+function lvDay() { const L = lvGet(), dk = dayKey(); if (L.d !== dk) { L.d = dk; L.c = {}; } return L.c; }
+function lvLevel(xp) { let n = 0; while (n < LV_MAX && xp >= LV_CUM[n + 1]) n++; return n; }
+function lvCoins(n) { return 10 + 2 * n + (LV_BADGE_BONUS[n] || 0); }
+function lvBadgeFor(n) { return Math.min(60, Math.floor(n / 10) * 10); } // the highest badge a level opens (0 = none yet)
+function lvGain(x) { // puts XP on the account, handles level-ups
+  const L = lvGet(), before = lvLevel(L.xp), old = L.xp; L.xp = Math.max(0, L.xp + x); const after = lvLevel(L.xp);
+  const ex = Math.max(0, L.xp - Math.max(old, LV_CUM[LV_MAX])); /* after the last level the XP turns into coins: LV_XP_COIN XP = 1 coin, the rest waits */
+  if (ex > 0) { L.xr = (L.xr | 0) + ex; const cn = Math.floor(L.xr / LV_XP_COIN); if (cn > 0) { L.xr -= cn * LV_XP_COIN; L.xc = (L.xc | 0) + cn; addCoins(cn); } }
+  if (after > before) {
+    let coins = 0, ms = 0; for (let n = before + 1; n <= after; n++) { coins += lvCoins(n); if (LV_BADGE_BONUS[n]) ms = n; }
+    L.lt = Date.now(); addCoins(coins); if (ms) L.b = ms; // a new badge is put on by itself (it can be changed back in the level tab)
+    Snd.init(); setTimeout(() => Snd.levelUp(), 500); saveNow(); /* after the chimes of whatever gave the XP */
+    showInfo('⭐ Уровень ' + after + '!  +' + coins + ' 🪙' + (ms ? '  ·  новый значок!' : ''), 3600);
+    if (!questEl.hidden && QTAB === 'lvl') renderQuest();
+  }
+}
+function lvXp(src, base) { // one source with its daily limit
+  if (!lvOn()) return; const c = lvDay(), cap = LV_CAP[src]; if (!cap) return;
+  const x = Math.min(Math.round(base), cap - (c[src] | 0)); if (x <= 0) return; c[src] = (c[src] | 0) + x; lvGain(x);
+}
+// an order: first LV_ORD_FULL orders of the day for the full price, then LV_ORD_HALF for half, then nothing
+function lvOrder(d, vip, mix) {
+  if (!lvOn()) return; const c = lvDay(), k = c.n | 0; c.n = k + 1;
+  const base = (mix ? { 1: 20, 2: 25, 3: 30 } : { 1: 10, 2: 15, 3: 20 })[d] || 15, mult = k < LV_ORD_FULL ? 1 : k < LV_ORD_FULL + LV_ORD_HALF ? 0.5 : 0;
+  if (mult > 0) lvXp('o', base * (vip ? 2 : 1) * mult);
+}
+function lvOnStat(k) { if (k === 'layers') lvXp('l', 1); else if (k === 'melted') lvXp('m', 1); else if (k === 'pours') lvXp('p', 5); }
+(function () { const st = Q.stat; Q.stat = function (k, n) { st.call(Q, k, n); try { lvOnStat(k); } catch (e) { } }; })();
+function lvResetIn() { const d = mskD(), ms = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1) - d.getTime(), m = Math.max(1, Math.ceil(ms / 60000)), hh = Math.floor(m / 60), mm = m % 60; return hh ? hh + ' ч. ' + (mm < 10 ? '0' : '') + mm + ' мин.' : mm + ' мин.'; }
+function lvTick() { if (!lvOn()) return; const L = lvGet(), dk = dayKey(); if (L.ld !== dk) { L.ld = dk; lvDay(); lvGain(LV_LOGIN); } }
+function lvAch(stages) { if (lvOn() && stages > 0) lvGain(LV_ACH * stages); }
+
+/* ----- the badges: a different shape for each ten of levels ----- */
+const LV_SHAPES = {
+  10: '<circle cx="20" cy="20" r="16" />',
+  20: '<path d="M20.0 2.5 L27.2 11.1 L37.6 15.3 L31.6 24.8 L30.9 36.0 L20.0 33.2 L9.1 36.0 L8.4 24.8 L2.4 15.3 L12.8 11.1z" />',
+  30: '<path d="M20 3l14 8v18l-14 8-14-8V11z" />',
+  40: '<rect x="5" y="5" width="30" height="30" rx="9" />',
+  50: '<path d="M20 3l14 4v11c0 9-6 15-14 19C12 33 6 27 6 18V7z" />',
+  60: '<path d="M20 2l4 3.5 5.2-1 1.8 5 5 1.8-1 5.2L38 20l-3.5 4 1 5.2-5 1.8-1.8 5-5.2-1L20 38l-4-3.5-5.2 1-1.8-5-5-1.8 1-5.2L2 20l3.5-4-1-5.2 5-1.8 1.8-5 5.2 1z" />'
+};
+function lvBadgeSvg(n, sz, dim) {
+  const sh = LV_SHAPES[n]; if (!sh) return '';
+  const col = dim ? 'rgba(201,179,255,0.35)' : '#c9b3ff';
+  return '<svg class="lvb" width="' + sz + '" height="' + sz + '" viewBox="0 0 40 40" aria-hidden="true"><g fill="#3a2d49" stroke="' + col + '" stroke-width="2.4" stroke-linejoin="round">' + sh + '</g><text x="20" y="25.5" text-anchor="middle" font-size="' + (n === 20 ? 14 : 15) + '" font-weight="800" fill="' + (dim ? 'rgba(255,255,255,0.45)' : '#fff') + '">' + n + '</text></svg>';
+}
+function lvBadgeEl(n, sz, dim) { const s = document.createElement('span'); s.className = 'lvb-w'; s.innerHTML = lvBadgeSvg(n, sz || 24, dim); return s; }
+
+/* ----- the tab ----- */
+function lvRender(el) {
+  const L = lvGet(); lvDay(); const lv = lvLevel(L.xp);
+  el.appendChild(h('div', 'sheet-title', 'Уровень'));
+  const vs = h('div', 'qtabs sub');
+  [['info', '📖 Уровни'], ['top', '🏅 Топ']].forEach(t => { const b = h('button', null, t[1]); b.type = 'button'; b.setAttribute('aria-pressed', LVLV === t[0] ? 'true' : 'false'); b.addEventListener('click', () => { LVLV = t[0]; Snd.tick(0); renderQuest(); questEl.scrollTop = 0; }); vs.appendChild(b); });
+  el.appendChild(vs);
+  if (LVLV === 'top') { lvRenderTop(el); return; }
+  // the card: the badge, the level, the bar
+  const card = h('div', 'lv-card'), top = h('div', 'lv-top');
+  const eq = L.b ? lvBadgeEl(L.b, 54) : h('span', 'lv-nob', '⭐'); top.appendChild(eq);
+  const tx = h('div', 'lv-tx'); tx.appendChild(h('div', 'lv-n', 'Уровень ' + lv)); tx.appendChild(h('div', 'lv-xp', lv >= LV_MAX ? 'Максимум! Дальше XP превращаются в монеты: ' + LV_XP_COIN + ' XP = 1 🪙 (' + (L.xr | 0) + ' / ' + LV_XP_COIN + ', уже получено ' + (L.xc | 0) + ' 🪙)' : (L.xp - LV_CUM[lv]) + ' / ' + LV_NEED[lv + 1] + ' XP до уровня ' + (lv + 1))); top.appendChild(tx);
+  card.appendChild(top);
+  const bar = h('div', 'lv-bar'), fill = h('i'); fill.style.width = (lv >= LV_MAX ? 100 : Math.round((L.xp - LV_CUM[lv]) / LV_NEED[lv + 1] * 100)) + '%'; bar.appendChild(fill); card.appendChild(bar);
+  el.appendChild(card);
+  // the badges to choose from
+  el.appendChild(h('div', 'lv-h', 'Значки'));
+  const row = h('div', 'lv-badges'); const open = lvBadgeFor(lv);
+  [10, 20, 30, 40, 50, 60].forEach(n => {
+    const ok = n <= open, b = h('button', 'lv-bb'); b.type = 'button'; b.setAttribute('aria-pressed', L.b === n ? 'true' : 'false'); b.disabled = !ok;
+    b.appendChild(lvBadgeEl(n, 38, !ok)); b.appendChild(h('span', 'lv-bl', ok ? '+' + (LV_BADGE_BONUS[n]) + ' 🪙' : '🔒'));
+    b.addEventListener('click', () => { L.b = L.b === n ? 0 : n; Snd.tick(0); saveNow(); renderQuest(); });
+    row.appendChild(b);
+  });
+  el.appendChild(row);
+  el.appendChild(h('div', 'lv-note', 'Новый значок надевается сам на каждом десятом уровне. Нажми на значок, чтобы сменить или снять.'));
+  // today
+  const c = lvDay(); { const hd = h('div', 'lv-h lv-hrow'); hd.appendChild(h('span', null, 'Сегодня')); hd.appendChild(h('span', 'lv-reset', 'до сброса: ' + lvResetIn())); el.appendChild(hd); }
+  const tb = h('div', 'lv-day');
+  Object.keys(LV_CAP).forEach(k => {
+    const r = h('div', 'lv-r'), v = c[k] | 0, full = v >= LV_CAP[k]; r.appendChild(h('span', 'lv-rn', LV_NAME[k])); const pb = h('div', 'lv-pb' + (full ? ' full' : '')), pf = h('i'); pf.style.width = Math.min(100, v / LV_CAP[k] * 100) + '%'; pb.appendChild(pf); r.appendChild(pb); r.appendChild(h('span', 'lv-rv', v + ' / ' + LV_CAP[k])); tb.appendChild(r);
+  });
+  el.appendChild(tb);
+  const n = c.n | 0; el.appendChild(h('div', 'lv-note', 'Заказов сегодня: ' + n + '. Первые ' + LV_ORD_FULL + ' дают полный XP, следующие ' + LV_ORD_HALF + ' половину, дальше XP за заказы не даётся. Каждый источник XP имеет дневной лимит (сброс в полночь по Москве).'));
+  // the next levels
+  if (lv < LV_MAX) {
+    el.appendChild(h('div', 'lv-h', 'Дальше'));
+    const nx = h('div', 'lv-next');
+    for (let k = lv + 1; k <= Math.min(LV_MAX, lv + 4); k++) nx.appendChild(h('div', 'lv-nr', 'Уровень ' + k + ' · ' + LV_NEED[k] + ' XP · +' + lvCoins(k) + ' 🪙' + (LV_BADGE_BONUS[k] ? ' · значок ' + k : '')));
+    el.appendChild(nx);
+  }
+  el.appendChild(h('div', 'lv-note', 'XP дают: заказы (10–20, VIP ×2, жижа 20–30), разбитая оболочка 5, макание 1, расплав 1, заливка 5, находка 10, ёлка 1 за каждые 10 🪙, этап этапов 50, первый вход за день 20.'));
+  // for checking
+  if (!lvDev()) return;
+  const tools = h('div', 'lv-test'); tools.appendChild(h('span', null, '🧪 Для проверки: '));
+  [['+500 XP', () => lvGain(500)], ['+5000 XP', () => lvGain(5000)], ['сброс', () => { L.xp = 0; L.xr = 0; L.xc = 0; L.b = 0; L.c = {}; L.d = dayKey(); saveNow(); }]].forEach(t => { const b = h('button', null, t[0]); b.type = 'button'; b.addEventListener('click', () => { t[1](); renderQuest(); }); tools.appendChild(b); });
+  el.appendChild(tools);
+}
+
+/* ----- online (v242): the level goes into the player card (lx = XP, lb = the badge on) and the other players see it by the nick; the top of levels ----- */
+var LVO = { t: 0, busy: false, rows: [], map: {}, err: '' };
+function lvCard() { if (!lvOn()) return null; const L = lvGet(); if (!L.lt && L.xp > 0) L.lt = Date.now(); return { lx: fvI(L.xp | 0), lb: fvI(L.b | 0), lt: fvI(Math.floor(L.lt || 0)) }; } // lt: when the current level was reached (of two people with one level the earlier one is higher)
+async function lvOnline(force) {
+  if (!lvOn() || !ACC.uid || LVO.busy || (!force && Date.now() - LVO.t < 45000)) return;
+  LVO.busy = true; LVO.t = Date.now();
+  try {
+    const tok = await accToken(), hdr = { 'Content-Type': 'application/json' }; if (tok) hdr.Authorization = 'Bearer ' + tok;
+    const j = await fbFetch(FB_DOC + ':runQuery', { method: 'POST', headers: hdr, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'players' }], orderBy: [{ field: { fieldPath: 'lx' }, direction: 'DESCENDING' }], limit: TOPCAP } }) });
+    const rows = (j || []).filter(r => r.document).map(r => { const f = r.document.fields || {}; return { uid: String(r.document.name).split('/').pop(), nick: fgS(f, 'nick') || '???', xp: fgI(f, 'lx'), b: fgI(f, 'lb'), lt: fgI(f, 'lt') || 1e15 }; }).filter(r => r.xp > 0);
+    LVO.rows = rows; LVO.map = {}; rows.forEach(r => { LVO.map[r.uid] = r; }); LVO.err = '';
+  } catch (e) { LVO.err = fbErrText(e); }
+  LVO.busy = false; lvRefreshViews();
+}
+function lvBadgeOf(uid) { if (uid && uid === ACC.uid) { const L = lvGet(); return L.b | 0; } const r = LVO.map[uid]; return r ? r.b | 0 : 0; }
+function lvNickBadge(uid) { if (!lvOn()) return null; const b = lvBadgeOf(uid); return b > 0 && LV_SHAPES[b] ? lvBadgeEl(b, 17) : null; }
+function lvRefreshViews() { // the badges that arrived late are put beside the nicks that are already on the screen
+  document.querySelectorAll('.chat-n[data-uid]').forEach(n => { if (n.querySelector('.lvb-w')) return; const b = lvNickBadge(n.dataset.uid); if (b) { const nb = n.querySelector('.ny-badge'); if (nb) n.insertBefore(b, nb); else n.appendChild(b); } });
+  if (!questEl.hidden && (QTAB === 'top' || QTAB === 'lvl') && Date.now() - QTOUCH > 1200 && !(QTAB === 'top' && CHAT.view === 'chat')) { if (QTAB === 'top') renderTopSoon(); else renderQuest(); }
+}
+function lvRenderTop(el) {
+  if (!ACC.uid) { const w = h('div', 'opt-note'); w.textContent = 'Чтобы попасть в топ уровней, нужен аккаунт (в «Лидерах» вверху).'; el.appendChild(w); return; }
+  lvOnline(false);
+  const rows = LVO.rows.slice(), L = lvGet(), mine = rows.findIndex(r => r.uid === ACC.uid), loaded = mine >= 0;
+  const me = { uid: ACC.uid, nick: ACC.nick, xp: L.xp | 0, b: L.b | 0, lt: L.lt || 1e15 };
+  if (loaded) rows[mine] = Object.assign({}, rows[mine], me); else if (me.xp > 0) rows.push(me);
+  rows.sort((a, b) => (lvLevel(b.xp) - lvLevel(a.xp)) || (a.lt - b.lt) || (b.xp - a.xp)); // the higher level first, with equal levels the one who reached it earlier
+  const list = h('div', 'top-list'), N = Math.min(LVO.n || 10, rows.length), mi = rows.findIndex(r => r.uid === ACC.uid);
+  const draw = (r, i, rank) => {
+    const row = h('div', 'top-r' + (r.uid === ACC.uid ? ' me' : '')); row.appendChild(h('span', 'top-n', i < 3 ? ['🥇', '🥈', '🥉'][i] : (rank || String(i + 1))));
+    const nk = h('span', 'top-nick', r.nick); if (r.b > 0 && LV_SHAPES[r.b]) nk.appendChild(lvBadgeEl(r.b, 17)); const bd = typeof nyBadgeEl === 'function' && nyBadgeEl(r.uid); if (bd) nk.appendChild(bd); row.appendChild(nk);
+    row.appendChild(h('span', 'top-v', 'ур. ' + lvLevel(r.xp))); list.appendChild(row);
+  };
+  if (LVO.err) list.appendChild(h('div', 'opt-note', '⚠️ ' + LVO.err));
+  else if (!rows.length) list.appendChild(h('div', 'opt-note', LVO.busy ? 'Загружаю…' : 'Пока никого нет. Будь первой!'));
+  else {
+    rows.slice(0, N).forEach((r, i) => draw(r, i));
+    if (mi >= N) { // not among the shown: below them the own place with two neighbours on each side
+      const s0 = Math.max(N, mi - 2), e0 = Math.min(rows.length - 1, mi + 2);
+      if (s0 > N) list.appendChild(h('div', 'top-gap', '⋯'));
+      for (let i = s0; i <= e0; i++) draw(rows[i], i, !loaded && i === mi && LVO.rows.length >= TOPCAP ? TOPCAP + '+' : null);
+    }
+  }
+  el.appendChild(list);
+  if (!LVO.err && rows.length > N && N < Math.min(TOPCAP, rows.length)) { const mb = h('button', 'top-ref', '▾ Показать ещё'); mb.type = 'button'; mb.addEventListener('click', () => { Snd.tick(0); LVO.n = (LVO.n || 10) + 10; renderQuest(); }); el.appendChild(mb); }
+  const rf = h('button', 'top-ref', LVO.busy ? '…' : '↻ Обновить'); rf.type = 'button'; rf.addEventListener('click', () => { Snd.tick(0); lvOnline(true); }); el.appendChild(rf);
+  el.appendChild(h('div', 'lv-note', 'Выше тот, у кого уровень больше; при одинаковом уровне выше тот, кто получил его раньше.'));
+}
 /* ---------- Ragdoll ---------- */
 // joint: spring stiffness, damping, how far it may swing outward / inward, and which side it sits on
 const RAG_JOINTS = {
@@ -13191,6 +13407,20 @@ function drawTrophy(SKN) {
   g.fillStyle = 'rgba(255,255,255,0.55)'; g.fillRect(-5, -9, 2, 7);
   g.restore();
 }
+// v239: under the cup: the level and a thin bar to the next one (only in the everything-open mode); a tap there opens the level tab
+function lvMiniPos() { const t = trophyPos(); return { x: t.x, y: t.y + 31 }; }
+function drawLvMini(SKN) {
+  if (typeof lvOn !== 'function' || !lvOn()) return;
+  const p = lvMiniPos(), L = lvGet(), lv = lvLevel(L.xp), fr = lv >= LV_MAX ? 1 : (L.xp - LV_CUM[lv]) / LV_NEED[lv + 1], w = 36, by = p.y + 9;
+  g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 10px Fredoka, system-ui, sans-serif';
+  g.lineWidth = 2.5; g.lineJoin = 'round'; g.strokeStyle = 'rgba(40,25,10,0.38)'; g.strokeText('ур. ' + lv, p.x, p.y); g.fillStyle = SKN ? SKN.txt : '#fff'; g.fillText('ур. ' + lv, p.x, p.y);
+  // the bar looks like the one in the level tab (violet), on a dark rim so that it stays readable on a light or golden bucket
+  g.fillStyle = 'rgba(38,26,56,0.78)'; g.fillRect(p.x - w / 2 - 1.5, by - 1.5, w + 3, 7);
+  g.fillStyle = 'rgba(201,179,255,0.22)'; g.fillRect(p.x - w / 2, by, w, 4);
+  const fw = Math.max(2, w * Math.min(1, fr)), gr = g.createLinearGradient(p.x - w / 2, 0, p.x + w / 2, 0); gr.addColorStop(0, '#8f78d6'); gr.addColorStop(1, '#c9b3ff'); g.fillStyle = gr; g.fillRect(p.x - w / 2, by, fw, 4);
+  g.restore();
+}
+function lvMiniHit(px, py) { if (typeof lvOn !== 'function' || !lvOn()) return false; const p = lvMiniPos(); return Math.abs(px - p.x) < 28 && py > p.y - 9 && py < p.y + 18; }
 function trophyHit(px, py) { const t = trophyPos(); return Math.hypot(px - t.x, py - t.y) < t.r + 10; }
 function drawPotFront() {
   const SKN = skinVis();
@@ -13261,7 +13491,7 @@ function drawPotFront() {
   g.fillStyle = SKN ? SKN.txt : 'rgba(255,255,255,0.92)'; g.font = '600 13px Fredoka, system-ui, sans-serif';
   g.fillText((G.src === 'mix' ? 'Микс ' : 'Воск ') + Math.round(G.level * 100) + '%' + (G.src === 'mix' ? ' ' + trashIco() : potRefillable() ? '  ·  долить' : ''), potCx, rimY + potRy + 27);
   g.fillStyle = SKN ? SKN.txt : 'rgba(255,255,255,0.5)'; g.globalAlpha = SKN ? 0.7 : 1; g.font = '500 11px Fredoka, system-ui, sans-serif';
-  drawTrophy(SKN);
+  drawTrophy(SKN); drawLvMini(SKN);
   g.fillText('сломано: ' + G.broken + (G.foundTotal ? '  ·  находки: ' + G.foundTotal : ''), potCx, bot - 18);
   g.globalAlpha = 1; g.textBaseline = 'alphabetic';
   g.restore();
