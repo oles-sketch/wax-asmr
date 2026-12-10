@@ -787,7 +787,7 @@
       <div class="opt-note" id="saveNote" hidden></div>
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы перенести его на другой телефон или если браузер всё забывает. Если ты вошла в аккаунт, файл хранит и вход: при загрузке ты сразу в аккаунте, поэтому не отправляй его посторонним.</div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v247</div>
+      <div class="ver-tag" id="verTag">v250</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -11398,15 +11398,20 @@ function mixoLab(c) {
 }
 // what lies on the plate now: average colour per cell
 function mixoCells() {
-  const C = 16, B = NG / C, cells = []; let liquid = 0, disc = 0;
+  const C = 16, B = NG / C, cells = [], st = new Uint8Array(C * C); let liquid = 0, disc = 0; /* st: 0 outside the plate, 1 plate without liquid, 2 liquid */
   for (let cj = 0; cj < C; cj++) for (let ci = 0; ci < C; ci++) {
     let a = 0, r = 0, g = 0, b = 0, m = 0;
     for (let j = cj * B; j < (cj + 1) * B; j++) for (let i = ci * B; i < (ci + 1) * B; i++) { const k = j * NG + i; if (!MASK0[k]) continue; m++; a += FA[k]; r += FR[k]; g += FG[k]; b += FB[k]; }
-    if (m < B * B * 0.5) continue; disc++;
-    if (a / m < 0.22) continue; liquid++; // a thin film still counts as liquid (it used to need 0.35, and a stirred-out plate could read as empty)
+    if (m < B * B * 0.5) continue; disc++; st[cj * C + ci] = 1;
+    if (a / m < 0.22) continue; liquid++; st[cj * C + ci] = 2; // a thin film still counts as liquid (it used to need 0.35, and a stirred-out plate could read as empty)
     cells.push({ gi: cj * C + ci, x: (ci + 0.5) / C * 2 - 1, y: (cj + 0.5) / C * 2 - 1, lab: mixoLab(vivid(r / a, g / a, b / a)), w: Math.min(1.5, a / m) });
   }
-  return { cells, cover: liquid / Math.max(1, disc) };
+  /* v248: holes. A bare patch of the plate with liquid all the way round it (a pour with the middle left empty) is not a match: such cells are not compared
+     at all, so a blue ring without the yellow middle used to score 100. Bare cells that cannot reach the outside of the plate through bare cells are holes. */
+  const seen = new Uint8Array(C * C), q = []; for (let k = 0; k < C * C; k++) { const ci = k % C, cj = (k / C) | 0; if (st[k] !== 2 && (st[k] === 0 || ci === 0 || cj === 0 || ci === C - 1 || cj === C - 1)) { seen[k] = 1; q.push(k); } }
+  while (q.length) { const k = q.pop(), ci = k % C, cj = (k / C) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = ci + dx, y = cj + dy; if (x < 0 || y < 0 || x >= C || y >= C) continue; const n = y * C + x; if (!seen[n] && st[n] !== 2) { seen[n] = 1; q.push(n); } } }
+  let holes = 0; for (let k = 0; k < C * C; k++) if (st[k] === 1 && !seen[k]) holes++;
+  return { cells, cover: liquid / Math.max(1, disc), holes: holes / Math.max(1, disc) };
 }
 // how much of every add-in is on the plate: 1 = a full dose; the same measure the bucket gets
 function mixoAmts() {
@@ -11538,6 +11543,7 @@ function mixoScoreCore(o, cc, res) {
     a = Math.max(0, (a0 - credit) / (1 - credit));
   }
   if (o.sh && res.shape) a *= res.shape.f;
+  else if (!o.sh) a *= Math.max(0, 1 - Math.max(0, (cc.holes || 0) - 0.02) / 0.14); /* v248: an empty patch inside the pour takes the match down (2 % of the plate is free) */
   res.pct = Math.max(1, Math.round(100 * a)); return res; // never a bare 0 once there is liquid: it looks like a broken counter
 }
 var MIXO_TL = {};
@@ -12546,12 +12552,15 @@ function lvFixPanel(el) {
     ['broken', 'Сломано', () => G.broken | 0, v => { G.broken = v; }], ['orders', 'Заказов выполнено', () => (QS.stats && QS.stats.orders) | 0, v => { QS.stats.orders = v; }]];
   const inputs = {};
   fields.forEach(f => { const r = document.createElement('label'); r.className = 'lv-fr'; r.appendChild(document.createTextNode(f[1])); const i = document.createElement('input'); i.type = 'number'; i.min = '0'; i.inputMode = 'numeric'; i.value = String(f[2]()); inputs[f[0]] = i; r.appendChild(i); det.appendChild(r); });
+  const recIn = {}; [['b', 'Рекорд дня: сломано'], ['c', 'Рекорд дня: монет'], ['o', 'Рекорд дня: заказов']].forEach(f => { const r = document.createElement('label'); r.className = 'lv-fr'; r.appendChild(document.createTextNode(f[1])); const i = document.createElement('input'); i.type = 'number'; i.min = '0'; i.inputMode = 'numeric'; i.value = String((QS.rec && QS.rec[f[0]]) | 0); recIn[f[0]] = i; r.appendChild(i); det.appendChild(r); });
   const done = msg => { try { saveNow(); } catch (e) { } ONL.sig = ''; try { accPush('user'); } catch (e) { } showInfo(msg, 2600); renderQuest(); };
   const mk = (txt, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.addEventListener('click', () => { Snd.tick(0); fn(); }); return b; };
   const row = document.createElement('div'); row.className = 'lv-test';
   row.appendChild(mk('Применить числа', () => { fields.forEach(f => { f[3](Math.max(0, Math.round(+inputs[f[0]].value) || 0)); }); if ((QS.earned | 0) < (QS.coins | 0)) QS.earned = QS.coins | 0; done('Числа сохранены'); }));
   row.appendChild(mk('Обнулить «сегодня» и «неделю»', () => { const t = perTotals(), p = QS.per || (QS.per = {}); p.d = Object.assign({}, t); p.w = Object.assign({}, t); p.pd = null; p.pw = null; p.dk = dayKey(); p.wk = weekKey(); done('Сегодня и неделя с нуля'); }));
-  row.appendChild(mk('Обнулить рекорды дня', () => { const t = perTotals(), p = QS.per || (QS.per = {}); p.d = Object.assign({}, t); p.dk = dayKey(); p.pd = null; QS.rec = { b: 0, c: 0, o: 0 }; try { localStorage.removeItem('waxAsmrRec_' + ACC.uid); } catch (e) { } done('Рекорды дня обнулены (и «сегодня» тоже, иначе рекорд вернётся)'); }));
+  row.appendChild(mk('Записать рекорды дня', () => { const t = perTotals(), p = QS.per || (QS.per = {}); p.d = Object.assign({}, t); p.dk = dayKey(); p.pd = null; const v = {}; ['b', 'c', 'o'].forEach(k => { v[k] = Math.max(0, Math.round(+recIn[k].value) || 0); }); QS.rec = { b: v.b, c: v.c, o: v.o };
+    try { const key = 'waxAsmrRec_' + ACC.uid; let r = null; try { r = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { } if (!r || typeof r !== 'object') r = { dk: dayKey(), cur: { b: 0, o: 0, c: 0 }, said: {} }; r.best = { b: v.b, o: v.o, c: v.c }; localStorage.setItem(key, JSON.stringify(r)); } catch (e) { }
+    done('Рекорды дня записаны (и «сегодня» обнулено, иначе рекорд сразу пересчитается)'); }));
   det.appendChild(row);
   det.appendChild(h('div', 'lv-note', 'Таблица и облако возьмут новые числа с этого устройства. Что уже написано в чате, этим не стирается (это удаляется в консоли Firebase, в коллекции chat).'));
   el.appendChild(det);
@@ -12915,11 +12924,55 @@ function waxFill() {
   return gr;
 }
 
+/* v249: the sunset and space backgrounds are pictures made by code: drawn once on a small canvas (soft ellipses, no filters, so it works on every phone) and stretched over the screen */
+var BGPIC = { key: '', cv: null };
+function bgPicBuild(kind) {
+  const w = Math.max(90, Math.round(W * 0.5)), h = Math.max(140, Math.round(H * 0.5)), cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d');
+  const blob = (x, y, rx, ry, rot, rgb, al) => { c.save(); c.translate(x * w, y * h); c.rotate(rot); c.scale(1, ry / rx); const gr = c.createRadialGradient(0, 0, 0, 0, 0, rx); gr.addColorStop(0, 'rgba(' + rgb + ',' + al + ')'); gr.addColorStop(0.55, 'rgba(' + rgb + ',' + al * 0.45 + ')'); gr.addColorStop(1, 'rgba(' + rgb + ',0)'); c.fillStyle = gr; c.beginPath(); c.arc(0, 0, rx, 0, 7); c.fill(); c.restore(); };
+  const H1 = (i, k) => hash01(i + 11, k);
+  if (kind === 'sunset') {
+    const v = c.createLinearGradient(0, 0, 0, h); [[0, '#1a1050'], [0.26, '#43206d'], [0.5, '#82367f'], [0.7, '#cc4f78'], [0.85, '#f27f48'], [1, '#ffbf55']].forEach(a => v.addColorStop(a[0], a[1])); c.fillStyle = v; c.fillRect(0, 0, w, h);
+    const CL = ['255,150,200', '210,130,240', '255,120,150', '255,170,110', '255,140,80'];
+    for (let i = 0; i < 90; i++) { // long streaks of cloud, pink and violet high up, orange near the horizon
+      const y = 0.06 + Math.pow(H1(i, 1), 0.85) * 0.8, low = y > 0.62, rgb = low ? CL[3 + (i % 2)] : CL[i % 3];
+      blob(H1(i, 2) * 1.2 - 0.1, y, w * (0.16 + H1(i, 3) * 0.3), h * (0.008 + H1(i, 4) * 0.026), (H1(i, 5) - 0.5) * 0.22, rgb, 0.2 + H1(i, 6) * 0.24);
+    }
+    blob(0.5, 0.97, w * 0.8, h * 0.2, 0, '255,200,90', 0.6); blob(0.5, 0.93, w * 0.35, h * 0.05, 0, '255,235,160', 0.45);
+    blob(0.22, 0.2, w * 0.7, h * 0.12, -0.12, '120,70,200', 0.2);
+    c.fillStyle = 'rgba(16,8,26,0.2)'; c.fillRect(0, 0, w, h); // darker, so the bucket and the plate stay easy to read
+  } else {
+    const v = c.createLinearGradient(0, 0, 0, h); v.addColorStop(0, '#04050d'); v.addColorStop(0.55, '#0a0f2c'); v.addColorStop(1, '#070a1e'); c.fillStyle = v; c.fillRect(0, 0, w, h);
+    blob(0.1, 0.85, w * 0.7, h * 0.2, 0.5, '50,80,190', 0.2); blob(0.95, 0.12, w * 0.6, h * 0.16, -0.4, '80,60,170', 0.18);
+    const CC = ['255,140,70', '235,90,60', '240,120,150', '150,80,190', '255,175,100'];
+    for (let i = 0; i < 110; i++) { // the nebula: a wide glowing band across the screen, orange and red with a purple edge
+      const t = H1(i, 1), sp = (H1(i, 2) - 0.5) * 0.34, bx = 0.1 + 0.8 * t + Math.sin(t * 5 + 1) * 0.04 - sp * 0.5, by = 0.1 + 0.78 * t + Math.sin(t * 7) * 0.05 + sp * 0.55;
+      const core = 1 - Math.abs(sp) * 2.4; blob(bx, by, w * (0.12 + H1(i, 3) * 0.26), h * (0.05 + H1(i, 4) * 0.1), H1(i, 5) * 3.14, CC[Math.abs(sp) > 0.13 ? 3 + (i % 2) * -3 : i % 3], Math.max(0.06, 0.09 + 0.21 * core * H1(i, 6)));
+    }
+    blob(0.5, 0.48, w * 0.3, h * 0.1, 0.9, '255,205,150', 0.38); blob(0.5, 0.48, w * 0.12, h * 0.04, 0.9, '255,240,215', 0.4);
+    for (let i = 0; i < 38; i++) { const t = H1(i + 300, 1), a = H1(i + 300, 2) * 6.28; blob(0.1 + 0.8 * t + Math.cos(a) * 0.1, 0.1 + 0.78 * t + Math.sin(a) * 0.08, w * 0.03, h * 0.012, a, '255,215,170', 0.28); } // small bright knots
+    for (let i = 0; i < 300; i++) { c.fillStyle = 'rgba(' + (i % 9 === 0 ? '170,200,255' : '255,255,255') + ',' + (0.2 + H1(i, 7) * 0.7) + ')'; const r = H1(i, 8) < 0.06 ? 1.4 : 0.8; c.beginPath(); c.arc(H1(i, 9) * w, H1(i, 10) * h, r, 0, 7); c.fill(); }
+    c.fillStyle = 'rgba(2,3,10,0.1)'; c.fillRect(0, 0, w, h);
+  }
+  return cv;
+}
 function drawBackground() {
-  const bg = g.createRadialGradient(W / 2, H * 0.4, 10, W / 2, H * 0.45, Math.max(W, H) * 0.75);
-  const th = BG_THEMES[QS.bg] || BG_THEMES.night;
-  bg.addColorStop(0, th[0]); bg.addColorStop(1, th[1]);
-  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  const kind = QS.bg === 'sunset' || QS.bg === 'space' ? QS.bg : '';
+  if (kind) {
+    const key = kind + ':' + W + 'x' + H; if (BGPIC.key !== key || !BGPIC.cv) { try { BGPIC.cv = bgPicBuild(kind); BGPIC.key = key; } catch (e) { BGPIC.cv = null; BGPIC.key = key; } }
+  }
+  if (kind && BGPIC.cv) {
+    g.drawImage(BGPIC.cv, 0, 0, W, H);
+    if (kind === 'space') { // a few stars flicker, the bright ones have a little cross of light
+      const t = time || 0;
+      for (let i = 0; i < 34; i++) { const x = hash01(i, 21) * W, y = hash01(i, 22) * H, tw = 0.35 + 0.65 * Math.abs(Math.sin(t * (0.6 + hash01(i, 23) * 1.4) + i * 2.1)); g.fillStyle = 'rgba(' + (i % 5 === 0 ? '180,210,255' : '255,250,240') + ',' + (0.25 + 0.6 * tw) + ')'; g.beginPath(); g.arc(x, y, 0.8 + hash01(i, 24) * 0.9, 0, 7); g.fill(); }
+      for (let i = 0; i < 7; i++) { const x = hash01(i, 31) * W, y = hash01(i, 32) * H * 0.9, tw = 0.5 + 0.5 * Math.sin(t * (0.8 + hash01(i, 33)) + i * 3), L = 5 + 7 * tw; g.strokeStyle = 'rgba(210,225,255,' + (0.25 + 0.5 * tw) + ')'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - L, y); g.lineTo(x + L, y); g.moveTo(x, y - L); g.lineTo(x, y + L); g.stroke(); g.fillStyle = 'rgba(255,255,255,0.9)'; g.beginPath(); g.arc(x, y, 1.5, 0, 7); g.fill(); }
+    }
+  } else {
+    const bg = g.createRadialGradient(W / 2, H * 0.4, 10, W / 2, H * 0.45, Math.max(W, H) * 0.75);
+    const th = BG_THEMES[QS.bg] || BG_THEMES.night;
+    bg.addColorStop(0, th[0]); bg.addColorStop(1, th[1]);
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  }
   g.fillStyle = 'rgba(255, 235, 250, 0.1)';
   for (const d of dust) { g.beginPath(); g.arc(d.x * W, d.y * H, d.r, 0, 7); g.fill(); }
   if (QS.bg === 'winter' && typeof nyWinterBg === 'function') nyWinterBg();
