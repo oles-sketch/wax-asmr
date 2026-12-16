@@ -151,6 +151,9 @@
   #sndAdv .vrow .vplay { grid-row: 1 / 3; grid-column: 3; width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.25); background: transparent; color: inherit; font-size: 13px; }
   #sndAdv .vreset { width: 100%; margin-top: 6px; height: 34px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.25); background: transparent; color: inherit; font: inherit; font-size: 13px; }
   .opt-note { font-size: 12px; color: var(--fg-dim); }
+  .lack-tag { display: inline-block; margin-left: 7px; padding: 1px 8px; border-radius: 10px; background: rgba(255,90,80,0.2); border: 1px solid rgba(255,120,110,0.7); color: #ff8f86; font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .lack-tag:active { background: rgba(255,90,80,0.4); }
+  #mixoPeek .lack-tag { font-size: 10.5px; padding: 0 6px; margin-left: 4px; }
   .ver-tag { font-size: 11px; color: var(--fg-dim); opacity: .45; text-align: right; margin-top: 2px; }
   #optFree[hidden], #freeNote[hidden] { display: none !important; }
   /* ---- New Year tree ---- */
@@ -794,6 +797,8 @@
       <div class="vlvl" id="vibeLvl"><button type="button" data-k="1">Слабая</button><button type="button" data-k="2">Средняя</button><button type="button" data-k="4">Сильная</button></div>
       <button type="button" class="opt" id="optAcc" aria-expanded="false"><span>👤 Аккаунт и облако</span><i class="chev">▾</i></button>
       <div id="accAdv" hidden></div>
+      <button type="button" class="opt sub" id="optPush" aria-expanded="false"><span>🔔 Уведомления</span><i class="chev">▾</i></button>
+      <div id="pushAdv" hidden></div>
       <div class="savebtns" style="margin-bottom:6px"><button type="button" id="reloadBtn">🔄 Обновить игру</button></div>
       <div class="opt-note" style="margin-top:-2px;margin-bottom:8px">Если что-то глючит (пропал воск или предмет): сохранит прогресс и перезапустит игру</div>
       <div class="savebtns"><button type="button" id="saveFileBtn">💾 Сохранить в файл</button><button type="button" id="loadFileBtn">📂 Загрузить</button></div>
@@ -802,7 +807,7 @@
       <div class="opt-note" id="saveNote" hidden></div>
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы перенести его на другой телефон или если браузер всё забывает. Если ты вошла в аккаунт, файл хранит и вход: при загрузке ты сразу в аккаунте, поэтому не отправляй его посторонним.</div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v295</div>
+      <div class="ver-tag" id="verTag">v299</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -8063,7 +8068,7 @@ const Q = {
   load(d) {
     if (!d) return;
     Object.assign(QS.stats, d.stats || {}); QS.kinds = d.kinds || []; QS.tools = d.tools || []; QS.effects = d.effects || [];
-    QS.ach = d.ach || {}; QS.order = d.order || null; QS.recent = d.recent || []; QS.coins = d.coins || 0; QS.owned = d.owned || {}; QS.shd = Array.isArray(d.shd) ? d.shd.filter(x => typeof x === 'string') : []; QS.earned = d.earned != null ? d.earned | 0 : earnedGuess(); QS.per = d.per || null; QS.stock = d.stock || null; QS.gift = d.gift || ''; QS.rr = d.rr || null; if (typeof stkBadges === 'function') try { stkBadges(); } catch (e) { } QS.bg = d.bg || 'night'; QS.skin = d.skin || 'plain'; QS.snd = d.snd || 'classic'; QS.bfx = d.bfx || 'none'; QS.plate = d.plate || 'plain'; QS.shelf = d.shelf || []; QS.mixo = d.mixo && d.mixo.id ? { id: d.mixo.id, h: Array.isArray(d.mixo.h) ? d.mixo.h.slice(-4) : [] } : null; QS.mr = d.mr && d.mr.dk ? { dk: String(d.mr.dk) } : null; QS.ny = d.ny && typeof d.ny === 'object' ? d.ny : null; QS.lv = d.lv && typeof d.lv === 'object' ? { xp: d.lv.xp | 0, d: String(d.lv.d || ''), c: d.lv.c && typeof d.lv.c === 'object' ? d.lv.c : {}, b: d.lv.b | 0, ld: String(d.lv.ld || ''), xr: d.lv.xr | 0, xc: d.lv.xc | 0, lt: +d.lv.lt || 0 } : null; QS.rec = d.rec && typeof d.rec === 'object' ? { b: d.rec.b | 0, c: d.rec.c | 0, o: d.rec.o | 0 } : null;
+    QS.ach = d.ach || {}; QS.order = d.order || null; QS.recent = d.recent || []; QS.coins = d.coins || 0; QS.owned = d.owned || {}; QS.shd = Array.isArray(d.shd) ? d.shd.filter(x => typeof x === 'string') : []; QS.earned = d.earned != null ? d.earned | 0 : earnedGuess(); QS.per = d.per || null; QS.stock = d.stock || null; QS.gift = d.gift || ''; QS.rr = d.rr || null; if (typeof stkBadges === 'function') try { stkBadges(); } catch (e) { } QS.bg = d.bg || 'night'; QS.skin = d.skin || 'plain'; QS.snd = d.snd || 'classic'; QS.bfx = d.bfx || 'none'; QS.plate = d.plate || 'plain'; QS.shelf = d.shelf || []; QS.mixo = d.mixo && d.mixo.id ? { id: d.mixo.id, h: Array.isArray(d.mixo.h) ? d.mixo.h.slice(-8) : [] } : null; QS.mr = d.mr && d.mr.dk ? { dk: String(d.mr.dk) } : null; QS.ny = d.ny && typeof d.ny === 'object' ? d.ny : null; QS.lv = d.lv && typeof d.lv === 'object' ? { xp: d.lv.xp | 0, d: String(d.lv.d || ''), c: d.lv.c && typeof d.lv.c === 'object' ? d.lv.c : {}, b: d.lv.b | 0, ld: String(d.lv.ld || ''), xr: d.lv.xr | 0, xc: d.lv.xc | 0, lt: +d.lv.lt || 0 } : null; QS.rec = d.rec && typeof d.rec === 'object' ? { b: d.rec.b | 0, c: d.rec.c | 0, o: d.rec.o | 0 } : null;
   }
 };
 
@@ -8162,6 +8167,7 @@ function ordTailRows(ul, st) {
 }
 function reqRow(ul, r, redraw) {
   const line = h('div', 'ord-r' + (r.ok ? ' ok' : ''), (r.ok ? '✅ ' : '⬜ ') + r.t);
+  if (r.lack && !r.ok) line.appendChild(lackTag(r.lack)); // v297
   if (r.hint) {
     const q = h('button', 'qm' + (HELP_OPEN[r.hint] ? ' on' : ''), '?'); q.type = 'button'; q.setAttribute('aria-label', 'Что считается');
     q.addEventListener('click', () => { HELP_OPEN[r.hint] = !HELP_OPEN[r.hint]; Snd.tick(0); redraw(); });
@@ -8415,21 +8421,26 @@ function reqOpen(r) {
   if (r.obj && !isOpen('obj:' + OID(r.obj))) return false;
   if (r.fxk && FX_GATE[r.fxk] && !FX_GATE[r.fxk]()) return false;
   if (r.bin != null && typeof binLocked === 'function' && binLocked(r.bin)) return false;
-  const src = r.fxk && FX_SRC[r.fxk]; return !src || src.some(t => isOpen('tool:' + t) && stkGet('a:' + t) > 0); // an add-in that has run out does not come up in new orders
+  const src = r.fxk && FX_SRC[r.fxk]; return !src || src.some(t => isOpen('tool:' + t)); // v296: an add-in that has run out DOES come up in new orders now (the card says what is missing, and changing the order is free then)
 }
 function orderDoable(o) { return o.r.every(reqOpen); }
 function orderPick(vip) {
   const done = QS.stats.orders, w = vip ? { 1: 0, 2: 4, 3: 3 } : { 1: 4, 2: done >= 3 ? 4 : 0, 3: done >= 10 ? 3 : 0 };
   const cur = QS.order && QS.order.id;
   const base = ORDERS.filter(o => w[o.d] > 0 && o.id !== cur && orderDoable(o));
-  let pool = base.filter(o => !QS.recent.slice(-10).includes(o.id));
+  // v296: the same object does not come twice in a row (unless nothing else is left)
+  const objOf = (o) => { const r = o.r.find(x => x.obj); return r ? r.obj : ''; }, lastO = (() => { const l = orderById(cur || QS.recent[QS.recent.length - 1]); return l ? objOf(l) : ''; })();
+  const fresh = (o) => !lastO || objOf(o) !== lastO, notRecent = (o) => !QS.recent.slice(-10).includes(o.id);
+  let pool = base.filter(o => notRecent(o) && fresh(o));
+  if (!pool.length) pool = base.filter(fresh);
+  if (!pool.length) pool = base.filter(notRecent);
   if (!pool.length) pool = base; // few doable orders: let them repeat rather than get stuck
   // v208: the weight is the share of a star level split between its orders (there are far more orders now, and the levels must stay in the same proportion)
   const cn = { 1: 0, 2: 0, 3: 0 }; pool.forEach(o => { cn[o.d]++; });
   const wo = (o) => w[o.d] / cn[o.d];
   let tot = pool.reduce((a, o) => a + wo(o), 0), r = Math.random() * tot;
   for (const o of pool) { r -= wo(o); if (r <= 0) return o; }
-  return pool[0] || ORDERS.find(orderDoable) || ORDERS[0];
+  return pool.length ? pool[(Math.random() * pool.length) | 0] : (ORDERS.find(orderDoable) || ORDERS[0]); // v296: a rounding leftover used to give pool[0]
 }
 // VIP orders (the reward of the last orders stage): a harder order with one more wish, three times the reward
 const VIP_EXTRA = [R.fx('eyes', 'Глазки-бегунки'), R.fx('neon', 'Неоновый воск'), R.fx('foam', 'Пенопластовые шарики'), R.fx('pearl', 'Перламутр'), R.fx('glitter', 'Блёстки'), R.fx('sugar', 'Сахарные шарики'), R.fx('glow', 'Светлячок (от 20%)'), R.fx('ice', 'Ледяной цвет (от 20%)'), R.fx('glass', 'Прозрачный воск')];
@@ -8456,7 +8467,7 @@ function orderStatus() {
   let lt = bn ? QS.order.lt : null;
   if (lt && !lt.full && (!info || !G.pieces)) { delete QS.order.lt; lt = null; } // the shell was dipped again / poured away: the latch is gone
   const full = !!(lt && lt.full), bad = !!(lt && lt.bad);
-  const rows = o.r.concat(vx ? [{ t: vx.t, ok: vx.ok }] : []).map((r, i) => ({ t: (vx && i === o.r.length ? '⭐ ' : '') + r.t, ok: !bad && (full || (!!info && r.ok(info))), hint: r.hint }));
+  const rows = o.r.concat(vx ? [{ t: vx.t, ok: vx.ok }] : []).map((r, i) => ({ t: (vx && i === o.r.length ? '⭐ ' : '') + r.t, ok: !bad && (full || (!!info && r.ok(info))), hint: r.hint, lack: r.fxk && FX_SRC[r.fxk] ? addLack(FX_SRC[r.fxk]) : null }));
   const body = rows.every(r => r.ok);
   const solid = !bad && (full || (!!info && info.hard && (info.intact || !!lt)));
   const done = full || (body && !!info && info.hard && info.intact);
@@ -8564,7 +8575,7 @@ function scrollRender() {
 // a tap anywhere closes the scroll (buttons inside still work; a tap on the scroll's own text closes it too)
 document.addEventListener('pointerdown', e => {
   if (!scrollOpen || scrollBtn.contains(e.target)) return;
-  if (scrollEl.contains(e.target)) { if (!e.target.closest('button')) setTimeout(() => scrollSet(false), 0); return; }
+  if (scrollEl.contains(e.target)) { if (!e.target.closest('button, .lack-tag')) setTimeout(() => scrollSet(false), 0); return; } // v298: the red «докупить» tag works inside the scroll too
   scrollSet(false);
 }, true);
 scrollBtn.addEventListener('click', () => { Snd.init(); Snd.tick(0); if (!scrollOpen) { closeSheet(); closeSettings(); if (!questEl.hidden) closeQuest(); } scrollSet(!scrollOpen); });
@@ -8647,7 +8658,7 @@ function renderQuest() {
     give.addEventListener('click', orderHandIn);
     const swap = h('button', null, swapLabel()); swap.type = 'button';
     swap.addEventListener('click', () => { if (!orderSwap()) return; renderQuest(); questTick(); Snd.tick(0); });
-    { const lack = stkMissing(st.o); if (lack.length) card.appendChild(h('div', 'opt-note', '⚠️ Не хватает: ' + lack.join(', ') + '. Докупи в магазине (Расходники) или смени заказ, это бесплатно.')); }
+    { const lack = stkMissing(st.o); if (lack.length) { const d = h('div', 'mx-k bad'); d.innerHTML = '⚠️ <b>Закончилось:</b> ' + lack.join(', ') + '. Поменяй заказ бесплатно или пополни запас в магазине.'; card.appendChild(d); }; }
     row.appendChild(give); row.appendChild(swap); card.appendChild(row);
     questEl.appendChild(card);
   }
@@ -10381,7 +10392,7 @@ async function accChangeNick(oldPass, nick) {
 async function accDelete(oldPass) {
   if (oldPass) await accAuth('in', ACC.login || ACC.nick, oldPass);
   const tok = await accToken(), uid = ACC.uid;
-  for (const p of ['players/', 'saves/']) { try { await fbFetch(FB_DOC + '/' + p + uid, { method: 'DELETE', headers: { Authorization: 'Bearer ' + tok } }); } catch (e) { if (e.http !== 404) throw e; } }
+  for (const p of ['players/', 'saves/', 'push/']) { try { await fbFetch(FB_DOC + '/' + p + uid, { method: 'DELETE', headers: { Authorization: 'Bearer ' + tok } }); } catch (e) { if (e.http !== 404) throw e; } }
   await fbFetch('https://identitytoolkit.googleapis.com/v1/accounts:delete?key=' + FBX.key, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken: tok }) });
   accOut(); TOPS.data = {};
 }
@@ -10750,14 +10761,14 @@ function evRecords(pp) {
 function evOvertake(k0, rows) {
   const me = rows.find(r => r.uid === ACC.uid); if (!me) return [];
   const key = 'waxAsmrRk_' + ACC.uid + '_' + k0; let prev = null; try { prev = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { }
-  const above = rows.filter(r => r.v > me.v).map(r => r.uid), passed = [];
-  if (prev && me.v > prev.v) prev.above.forEach(u => { const r = rows.find(x => x.uid === u); if (r && r.v <= me.v && u !== ACC.uid) passed.push(r.nick); });
+  const above = rows.filter(r => r.v > me.v).map(r => r.uid), passed = []; passed.uids = []; // v299: passed.uids = who they are (for the push)
+  if (prev && me.v > prev.v) prev.above.forEach(u => { const r = rows.find(x => x.uid === u); if (r && r.v <= me.v && u !== ACC.uid) { passed.push(r.nick); passed.uids.push(u); } });
   try { localStorage.setItem(key, JSON.stringify({ v: me.v, above })); } catch (e) { }
   return passed;
 }
-async function chatPostEvent(text, id) {
+async function chatPostEvent(text, id, to) { // v299: `to` = the uids of those who were overtaken (the push goes to them only)
   const tok = await accToken(), ts = Date.now();
-  const j = await fbFetch(FB_DOC + '/chat' + (id ? '?documentId=' + encodeURIComponent(id) : ''), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ fields: { uid: fvS(ACC.uid), nick: fvS(ACC.nick), text: fvS(text.slice(0, 200)), ts: { integerValue: String(ts) }, k: fvS('e') } }) });
+  const j = await fbFetch(FB_DOC + '/chat' + (id ? '?documentId=' + encodeURIComponent(id) : ''), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ fields: { uid: fvS(ACC.uid), nick: fvS(ACC.nick), text: fvS(text.slice(0, 200)), ts: { integerValue: String(ts) }, k: fvS('e'), ...(to ? { to: fvS(to) } : {}) } }) });
   chatMerge([{ id: String(j.name).split('/').pop(), uid: ACC.uid, nick: ACC.nick, text, ts, k: 'e' }]);
   if (CHAT.view === 'chat') chatDraw();
   tickPush([{ k: 'e', text }]); // what she did herself runs along the top line too
@@ -10830,7 +10841,7 @@ async function evRun(force) {
     // the boards are looked at not too often (they cost reads), and at once when there is something to announce
     if (ms.length || force || Date.now() - EV.board > 15 * 60000) {
       EV.board = Date.now();
-      for (const k0 of ['earned', 'broken', 'orders']) { const rows = await topFetch(k0, 'all'); const p = evOvertake(k0, rows); if (p.length) ovt.push({ k0, names: p }); }
+      for (const k0 of ['earned', 'broken', 'orders']) { const rows = await topFetch(k0, 'all'); const p = evOvertake(k0, rows); if (p.length) ovt.push({ k0, names: p, uids: p.uids || [] }); }
     }
     if (!ms.length && !ovt.length) return;
     if (Date.now() - EV.post < 60000) return; // not more than a line a minute
@@ -10840,7 +10851,7 @@ async function evRun(force) {
       const o = ovt[0], names = o.names.slice(0, 2).join(' и '), left = o.names.length > 1 ? 'остаются' : 'остаётся';
       text = text ? text + '  ·  🚀 ' + names + ' ' + left + ' позади' : '🚀 ' + nick + ' вырывается вперёд ' + EV_OVT[o.k0] + ': ' + names + ' ' + left + ' позади';
     }
-    EV.post = Date.now(); await chatPostEvent(text);
+    EV.post = Date.now(); await chatPostEvent(text, null, ovt.length ? ovt[0].uids.slice(0, 4).join(',') : '');
   } catch (e) { /* events are a bonus: a failure is silent */ } finally { EV.busy = false; }
 }
 setInterval(() => { if (ACC.uid && !document.hidden) chatLoad(); }, 25000);
@@ -11004,6 +11015,14 @@ function stkBadges() {
   const bj = document.getElementById('barJar'), bb = document.getElementById('barBrk');
   if (bj && typeof ST !== 'undefined') set(bj, ST.lastJar ? 'a:' + ST.lastJar.id : 'none');
   if (bb && typeof G !== 'undefined') set(bb, 'b:' + G.tool);
+}
+// v297: a short red tag inside an order line: the add-in it needs is at zero; a tap leads to the shop row of that add-in.
+// srcList is the list of tools that can give the effect; when only the shop add-ins can (not a wax type), and every open one is empty, the key of the first one is returned
+function addLack(srcList) { const op = (srcList || []).filter(t => isOpen('tool:' + t)); return op.length && !op.some(t => stkGet('a:' + t) > 0) ? 'a:' + op[0] : null; }
+function lackTag(key) {
+  const b = document.createElement('span'); b.className = 'lack-tag'; b.textContent = '0 · докупить ›'; b.setAttribute('role', 'button');
+  b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); Snd.tick(0); stkGoShop(key); });
+  return b;
 }
 // which add-ins an order needs that have run out
 function stkMissing(o) {
@@ -11601,7 +11620,7 @@ function mixoMissing(o) {
 }
 function mixoDoable(o) {
   if (!o.st.every(i => !binLocked(i) && ST.nbin[i] > 0)) return false;
-  return (o.add || []).every(k => { const src = MIXO_SRC[k]; return !src || src.some(t => isOpen('tool:' + t) && stkGet('a:' + t) > 0); });
+  return (o.add || []).every(k => { const src = MIXO_SRC[k]; return !src || src.some(t => isOpen('tool:' + t)); }); // v296: an add-in at zero does not hide the order any more (the card shows ⚠️ Закончилось)
 }
 function mixoNew() {
   const cur = QS.mixo && QS.mixo.id, hist = (QS.mixo && QS.mixo.h || []).concat(cur ? [cur] : []).slice(-8), w = { 1: 3, 2: 4, 3: 4 };
@@ -11864,7 +11883,10 @@ function mixoPeekLive() {
   const sc = mixoScore(o), rw = mixoReward(o, sc.pct), thin = sc.cover < mixoMinCover(o), low = sc.pct < Math.round(MIXO_MIN * 100), ma = el.querySelector('.ma');
   el.querySelector('.mp').textContent = thin ? 'мало жижи на тарелке' : low ? sc.pct + '% · ещё не то' : sc.pct + '% · +' + rw.coins + ' 🪙';
   ma.style.display = sc.adds.length ? '' : 'none';
-  ma.textContent = sc.adds.map(a => (a.ok ? '✓ ' : '+ ') + a.n + (a.ok ? '' : ' (' + Math.round(a.r * 100) + '%)')).join(', ');
+  { const lk = o.add ? o.add.map(k => addLack(MIXO_SRC[k]) || '') : [], txt = sc.adds.map(a => (a.ok ? '✓ ' : '+ ') + a.n + (a.ok ? '' : ' (' + Math.round(a.r * 100) + '%)')).join(', '), sig = txt + '|' + lk.join(',');
+    if (ma.dataset.sig !== sig) { // v297: the line is rebuilt only when it changed, so a tap on the red tag is not lost
+      ma.dataset.sig = sig; ma.textContent = txt; const lack = lk.filter(Boolean); if (lack.length) ma.appendChild(lackTag(lack[0]));
+    } }
   ma.style.color = sc.addsOk ? '#9fe6b0' : '#ffd479';
   el.querySelector('.mgo').style.opacity = thin || low || !sc.addsOk ? '0.55' : '1';
   el.classList.toggle('open', MIXO_OPEN);
@@ -11898,6 +11920,7 @@ function mixoCard(parent) {
   key('cub', 'Из кубиков:', o.st.map(i => '<span style="color:' + STCOL[i] + '">●●</span>').join(' ') + (o.t === 'solid' && o.st.length > 1 ? ' смешай до одного цвета' : '') + ' <span class="mx-tap">👆 покажу на полке</span>');
   { const kd = card.lastChild; kd.style.cursor = 'pointer'; kd.addEventListener('click', () => mixoShowCubes(o)); }
   if (o.add) key('add', 'Добавка:', o.add.map(k => MIXO_ADD[k].n).join(', ') + '. Насыпь на жижу и дождись, пока осядет. Награда ×' + mixoAddK(o).toFixed(2).replace(/0$/, ''));
+  if (o.add) { const kd = card.lastChild; o.add.forEach(k => { const lk = addLack(MIXO_SRC[k]); if (lk) kd.appendChild(lackTag(lk)); }); } // v297
   key('rew', 'Награда:', 'до ' + rw.coins + ' 🪙 за процент совпадения и ' + rw.cubes + ' кубиков на полку от ' + MIXO_CUBE_PCT + '% · ' + '★'.repeat(o.d));
   if (miss.length) key('bad', '⚠️ Закончилось:', miss.join(', ') + '. Поменяй заказ бесплатно или пополни запас в магазине.');
   card.appendChild(h('div', 'opt-note', 'Намешай в мастерской: рядом с тарелкой висит рамка с образцом и живым процентом, в ней же кнопка «Сдать». Тапни по рамке, чтобы увидеть подробности.'));
@@ -12015,9 +12038,9 @@ async function nyDonate(n) {
     QS.coins -= n; if (typeof lvXp === 'function') lvXp('e', n / 10); saveNow();
     NY.my = nc; nyS().my = nc; NY.tot += n; if (!NY.t) NY.t = Date.now();
     const r = NY.rows.find(x => x.uid === ACC.uid); if (r) { r.c = nc; r.nick = ACC.nick; r.ts = Date.now(); r.ld = n; } else NY.rows.push({ uid: ACC.uid, nick: ACC.nick, c: nc, ts: Date.now(), ld: n });
-    const passed = NY.rows.filter(x => x.uid !== ACC.uid && x.c > base && x.c < nc).map(x => x.nick), maxO = NY.rows.reduce((a, x) => x.uid !== ACC.uid ? Math.max(a, x.c) : a, 0), nowTop = passed.length > 0 && maxO < nc && maxO > base; // who this drop has just passed (from the last known list)
+    const passedRows = NY.rows.filter(x => x.uid !== ACC.uid && x.c > base && x.c < nc), passed = passedRows.map(x => x.nick), maxO = NY.rows.reduce((a, x) => x.uid !== ACC.uid ? Math.max(a, x.c) : a, 0), nowTop = passed.length > 0 && maxO < nc && maxO > base; // who this drop has just passed (from the last known list)
     NY.rows.sort((a, b) => b.c - a.c); if (NY.prev) NY.prev[ACC.uid] = nc;
-    nyPop('Ты', n); NY.coins.push(...nyCoinBurst(n)); Snd.init(); Snd.chime(); nySync(); nyMilestones(); nyChatEv(base, nc, passed, nowTop); if (prefs.nyGold === false || prefs.nyBadge === false) nyFlagSync();
+    nyPop('Ты', n); NY.coins.push(...nyCoinBurst(n)); Snd.init(); Snd.chime(); nySync(); nyMilestones(); passed.uids = passedRows.map(x => x.uid); nyChatEv(base, nc, passed, nowTop); if (prefs.nyGold === false || prefs.nyBadge === false) nyFlagSync();
     setTimeout(nyLoad, 1500);
   } catch (e) {
     NY.err = e && e.http === 403 ? 'rules' : (e && e.net ? 'net' : 'err');
@@ -12033,7 +12056,7 @@ async function nyChatEv(base, nc, passed, nowTop) {
     if (Date.now() - NY_EV.post < 20000) return; NY_EV.post = Date.now();
     const ovt = passed.length ? 'обгоняет в сборе ёлки: ' + passed.slice(0, 2).join(' и ') + (passed.length > 2 ? ' и ещё ' + (passed.length - 2) : '') + (nowTop ? ' · 👑 теперь на первом месте' : '') : '';
     const text = '🎄 ' + ACC.nick + ': ' + [mil ? 'в ёлке уже ' + nyFmt(mil) + ' 🪙 от меня' : '', ovt ? '🚀 ' + ovt : ''].filter(Boolean).join('  ·  ');
-    await chatPostEvent(text);
+    await chatPostEvent(text, null, passed.uids ? passed.uids.slice(0, 4).join(',') : '');
   } catch (e) { /* the chat line is a bonus */ }
 }
 function nyCoinBurst(n) { const m = Math.max(4, Math.min(14, Math.round(Math.sqrt(n) / 3))), out = []; for (let i = 0; i < m; i++) out.push({ x: 60 + Math.random() * 200, y: -10 - Math.random() * 60, v: 90 + Math.random() * 80, tx: 0, ty: 0 }); return out; }
@@ -12983,6 +13006,92 @@ function lvRenderTop(el) {
   const rf = h('button', 'top-ref', LVO.busy ? '…' : '↻ Обновить'); rf.type = 'button'; rf.addEventListener('click', () => { Snd.tick(0); lvOnline(true); }); el.appendChild(rf);
   el.appendChild(h('div', 'lv-note', 'Выше тот, у кого уровень больше; при одинаковом уровне выше тот, кто получил его раньше.'));
 }
+/* ---------- v299: real notifications. The phone gets a push token from Firebase Cloud Messaging and keeps it in the base (push/<uid>);
+a small free Cloudflare worker looks at the chat every minute and sends the pushes. The game itself only asks for the permission and keeps four switches. ---------- */
+const PUSH_CFG = { apiKey: FBX.key, authDomain: 'wax-asmr.firebaseapp.com', projectId: 'wax-asmr', storageBucket: 'wax-asmr.firebasestorage.app', messagingSenderId: '404304678629', appId: '1:404304678629:web:3e2499d7f6e0c8beb18e0c' };
+const PUSH_VAPID = 'BLswFu7tjfetIOBt-8WHr6t1IsFdbjWU6DLiPNPTzF4RDMxxVosV66cY_b66RyUUeMe_WIxiG-CzfYHzmeBo9zc';
+const PUSH_SDK = ['https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js', 'https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js'];
+const PUSH_KEY = 'waxAsmrPush1';
+// c = chat messages, o = being overtaken, e = the tree's milestones, g = the daily reminder
+var PUSH = { on: false, tok: '', c: 1, o: 1, e: 1, g: 1, chk: 0, busy: false, msg: '' };
+try { const r = localStorage.getItem(PUSH_KEY); if (r) Object.assign(PUSH, JSON.parse(r)); } catch (e) { }
+PUSH.busy = false; PUSH.msg = '';
+function pushStore() { try { localStorage.setItem(PUSH_KEY, JSON.stringify({ on: PUSH.on, tok: PUSH.tok, c: PUSH.c, o: PUSH.o, e: PUSH.e, g: PUSH.g, chk: PUSH.chk })); } catch (e) { } }
+function pushSupported() { return typeof Notification !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && /^https?:$/.test(location.protocol); }
+function pushLoadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('sdk')); document.head.appendChild(s); }); }
+async function pushMessaging() {
+  if (!window.firebase || !firebase.messaging) { for (const s of PUSH_SDK) await pushLoadScript(s); }
+  if (!firebase.apps.length) firebase.initializeApp(PUSH_CFG);
+  return firebase.messaging();
+}
+async function pushToken() {
+  const reg = await navigator.serviceWorker.ready, ms = await pushMessaging();
+  return ms.getToken({ vapidKey: PUSH_VAPID, serviceWorkerRegistration: reg });
+}
+// the whole card is written each time (the rules want exactly these fields)
+async function pushSend() {
+  if (!ACC.uid || !PUSH.tok) return;
+  await fsPatch('push/' + ACC.uid, { tok: fvS(PUSH.tok), nick: fvS(ACC.nick || ''), pc: fvI(PUSH.c), po: fvI(PUSH.o), pe: fvI(PUSH.e), pg: fvI(PUSH.g), ts: fvI(Date.now()) });
+}
+async function pushEnable() {
+  if (PUSH.busy) return;
+  if (!ACC.uid) { PUSH.msg = 'Сначала войди в аккаунт (раздел выше): уведомления привязаны к нему.'; pushRender(); return; }
+  PUSH.busy = true; PUSH.msg = 'Секунду…'; pushRender();
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { PUSH.msg = 'Разрешение не дано. Его можно включить в настройках телефона: Приложения, Воск ASMR, Уведомления.'; return; }
+    PUSH.tok = await pushToken();
+    if (!PUSH.tok) { PUSH.msg = 'Не получилось получить адрес для уведомлений. Попробуй ещё раз.'; return; }
+    PUSH.on = true; PUSH.chk = Date.now(); pushStore(); await pushSend(); PUSH.msg = '';
+    showInfo('🔔 Уведомления включены', 2500);
+  } catch (e) {
+    const m = String(e && (e.code || e.message) || e);
+    PUSH.msg = /sdk/.test(m) ? 'Не загрузился модуль уведомлений. Проверь интернет.' : /permission-blocked|denied/.test(m) ? 'Уведомления заблокированы в настройках телефона.' : /403|PERMISSION_DENIED|Missing or insufficient/.test(m) ? 'База ещё без уведомлений: нужно вставить новые правила Firestore.' : 'Не вышло: ' + m.slice(0, 80);
+  } finally { PUSH.busy = false; pushRender(); }
+}
+async function pushDisable() {
+  PUSH.on = false; pushStore(); PUSH.msg = '';
+  try { if (ACC.uid) { const tok = await accToken(); await fbFetch(FB_DOC + '/push/' + ACC.uid, { method: 'DELETE', headers: { Authorization: 'Bearer ' + tok } }).catch(e => { if (e.http !== 404) throw e; }); } } catch (e) { }
+  try { if (window.firebase && firebase.apps.length) await firebase.messaging().deleteToken(); } catch (e) { }
+  PUSH.tok = ''; pushStore(); pushRender();
+}
+// once a day (when the game is opened): the address can change, then the base gets the new one
+async function pushRefresh() {
+  if (!PUSH.on || !ACC.uid || !pushSupported() || Notification.permission !== 'granted') return;
+  if (Date.now() - PUSH.chk < 20 * 3600000) return; PUSH.chk = Date.now();
+  try { const t = await pushToken(); if (t) { const ch = t !== PUSH.tok; PUSH.tok = t; pushStore(); await pushSend(); if (ch) pushRender(); } } catch (e) { }
+}
+setTimeout(pushRefresh, 9000);
+function pushSwitch(key, text) {
+  const b = h('button', 'opt'); b.type = 'button'; b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', PUSH[key] ? 'true' : 'false');
+  b.appendChild(h('span', null, text)); b.appendChild(h('i', 'sw'));
+  b.addEventListener('click', async () => { PUSH[key] = PUSH[key] ? 0 : 1; b.setAttribute('aria-checked', PUSH[key] ? 'true' : 'false'); pushStore(); try { await pushSend(); } catch (e) { } });
+  return b;
+}
+function pushRender() {
+  const box = document.getElementById('pushAdv'); if (!box || box.hidden) return;
+  box.textContent = ''; const card = h('div', 'ord');
+  if (!pushSupported()) {
+    card.appendChild(h('div', 'opt-note', 'Здесь уведомления не работают. Они нужны в установленной игре (открой её с экрана «Домой»), а на айфоне игру сначала нужно добавить на экран «Домой».'));
+  } else if (!PUSH.on || Notification.permission !== 'granted') {
+    card.appendChild(h('div', 'ord-n', '🔔 Настоящие уведомления'));
+    card.appendChild(h('div', 'opt-note', 'Придут, даже когда игра закрыта: сообщения от других игроков, обгон в таблице, отметки ёлки и напоминание про новый день. Что именно, выберешь после включения.'));
+    const row = h('div', 'savebtns'), b = h('button', null, PUSH.busy ? 'Секунду…' : '🔔 Включить уведомления'); b.type = 'button'; b.disabled = PUSH.busy; b.addEventListener('click', pushEnable); row.appendChild(b); card.appendChild(row);
+  } else {
+    card.appendChild(h('div', 'ord-n', '🔔 Уведомления включены'));
+    card.appendChild(pushSwitch('c', '💬 Сообщения от игроков'));
+    card.appendChild(pushSwitch('o', '🚀 Меня обогнали'));
+    card.appendChild(pushSwitch('e', '🎄 Отметки ёлки'));
+    card.appendChild(pushSwitch('g', '🎁 Напоминание про новый день'));
+    const row = h('div', 'savebtns'), b = h('button', null, 'Выключить уведомления'); b.type = 'button'; b.addEventListener('click', pushDisable); row.appendChild(b); card.appendChild(row);
+  }
+  if (PUSH.msg) card.appendChild(h('div', 'opt-note', PUSH.msg));
+  box.appendChild(card);
+}
+(function () {
+  const btn = document.getElementById('optPush'), box = document.getElementById('pushAdv'); if (!btn || !box) return;
+  btn.addEventListener('click', () => { box.hidden = !box.hidden; btn.setAttribute('aria-expanded', box.hidden ? 'false' : 'true'); if (!box.hidden) pushRender(); });
+})();
 /* ---------- Ragdoll ---------- */
 // joint: spring stiffness, damping, how far it may swing outward / inward, and which side it sits on
 const RAG_JOINTS = {
