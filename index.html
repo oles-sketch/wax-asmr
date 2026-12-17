@@ -807,7 +807,7 @@
       <div class="opt-note" id="saveNote" hidden></div>
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы перенести его на другой телефон или если браузер всё забывает. Если ты вошла в аккаунт, файл хранит и вход: при загрузке ты сразу в аккаунте, поэтому не отправляй его посторонним.</div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v301</div>
+      <div class="ver-tag" id="verTag">v302</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -10082,40 +10082,50 @@ function drawDrainMain() {
 
 // Coming back after the phone had the game in the background for a while: instead of patching every glitch a sleeping page can have
 // (shrunk picture, vanished wax, wiped canvases) the page simply reloads itself. Everything that matters is saved first.
-var RELOAD = { away: 0, fn: () => location.reload() };
+var RELOAD = { away: 0, frame: Date.now(), cardOn: false, fn: () => { try { location.reload(); } catch (e) { } setTimeout(() => { try { location.replace(location.href); } catch (e) { } }, 1200); } };
+// v302: the time of the last drawn frame: frames stop while the phone sleeps, so after waking the gap shows how long the page was away even if «hidden» was never reported
+(function fr() { RELOAD.frame = Date.now(); requestAnimationFrame(fr); })();
+// v302: a short note in the log under the version number when the game woke up but did NOT reload (and why)
+function skipLog(r) { try { const K = 'waxAsmrBoots'; let log = JSON.parse(localStorage.getItem(K) || 'null') || []; log.push({ t: Date.now(), r }); localStorage.setItem(K, JSON.stringify(log.slice(-8))); } catch (e) { } }
 // the workshop (or goo still lying on the plate) is not saved: never reload under it, wait until it is free
 function reloadBusy() { try { return !!(ST.on || ST.cubes.length || ST.V > 0.02); } catch (e) { return false; } }
 var reloadWait = 0;
 function reloadFresh(goneSec, late, carded) {
   if (reloadBusy()) { // the workshop is open (or goo lies on the plate): not under her hands. v223: it is remembered and done as soon as the workshop is left and the plate is empty
-    RELOAD.pend = { gone: goneSec | 0 };
+    RELOAD.pend = { gone: goneSec | 0 }; skipLog('вернулась из фона после ' + (goneSec | 0) + ' с: перезагрузка отложена, пока открыта мастерская или жижа на тарелке');
     try { window.dispatchEvent(new Event('resize')); } catch (e) { }
     return;
   }
-  if (REC.on || SAVEUI.wiped) return;
+  if (REC.on || SAVEUI.wiped) { skipLog('вернулась из фона после ' + (goneSec | 0) + ' с: не перезагрузилась (идёт запись или сброс)'); return; }
   if (!carded && !RELOAD.manual) { reloadCard('Игра отдохнула в фоне', () => reloadFresh(goneSec, late, true)); return; } // v225: the soft card for the direct reload as well
-  try { const last = +sessionStorage.getItem('waxAsmrReloaded') || 0; if (Date.now() - last < 15000) return; sessionStorage.setItem('waxAsmrReloaded', String(Date.now())); } catch (e) { }
+  try { const last = +sessionStorage.getItem('waxAsmrReloaded') || 0; if (Date.now() - last < 15000) { skipLog('вернулась из фона после ' + (goneSec | 0) + ' с: не перезагрузилась (только что уже перезагружалась)'); return; } sessionStorage.setItem('waxAsmrReloaded', String(Date.now())); } catch (e) { }
   saveNow(); try { localStorage.setItem('waxAsmrWhy', JSON.stringify({ t: Date.now(), gone: goneSec | 0, late: !!late, st: ST.on ? 'в мастерской' : 'на главном' })); } catch (e) { } RELOAD.fn();
 }
 // v225: a soft card tells what is going on and then the page restarts (so it never looks like the game restarted for no reason)
 function reloadCard(text, then) {
+  if (RELOAD.cardOn) return; RELOAD.cardOn = true;
   const ov = document.createElement('div');
   ov.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(29,22,39,.86);opacity:0;transition:opacity .35s;font:600 15px/1.4 system-ui,sans-serif;color:#f0e6ff;text-align:center;padding:24px';
   ov.innerHTML = '<div>✨ ' + text + '<br><span style="font-weight:400;opacity:.75;font-size:13px">обновляю, чтобы ничего не пропало</span></div>';
   document.body.appendChild(ov); requestAnimationFrame(() => { ov.style.opacity = '1'; });
-  setTimeout(() => { then(); setTimeout(() => { try { ov.remove(); } catch (e) { } }, 1500); }, 900); // (if the page is still here, the reload did not happen: the card goes away)
+  setTimeout(() => { then(); setTimeout(() => { try { ov.remove(); } catch (e) { } RELOAD.cardOn = false; }, 1500); }, 900); // (if the page is still here, the reload did not happen: the card goes away)
 }
 // the postponed reload (the workshop was open)
 setInterval(() => {
-  if (!RELOAD.pend || document.hidden || reloadBusy() || RELOAD.pend.shown) return;
+  if (!RELOAD.pend || document.hidden || reloadBusy() || RELOAD.pend.shown || RELOAD.cardOn) return;
   const p = RELOAD.pend; p.shown = true;
   reloadCard('Игра отдохнула в фоне', () => { RELOAD.pend = null; reloadFresh(p.gone, true, true); });
 }, 500);
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { RELOAD.away = Date.now(); return; }
-  const gone = RELOAD.away ? Date.now() - RELOAD.away : 0; RELOAD.away = 0;
-  if (gone > 6000) reloadFresh(Math.round(gone / 1000)); // v225: from 6 seconds (it was 20): a short trip to another app could also leave a wiped picture
-});
+// v302: the check does not rely on «hidden» alone (a phone that froze the page can skip that event): the gap since the last drawn frame counts too, and pageshow / focus / resume / a 1-second watch all ask the same question
+function wakeCheck() {
+  if (document.hidden) return;
+  const now = Date.now(); let gone = RELOAD.away ? now - RELOAD.away : 0; RELOAD.away = 0;
+  const gap = now - RELOAD.frame; if (gap > gone) gone = gap;
+  if (gone > 6000) { RELOAD.frame = now; reloadFresh(Math.round(gone / 1000)); } // v225: from 6 seconds (it was 20): a short trip to another app could also leave a wiped picture
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) { RELOAD.away = Date.now(); return; } wakeCheck(); });
+window.addEventListener('pageshow', wakeCheck); window.addEventListener('focus', wakeCheck); document.addEventListener('resume', wakeCheck);
+setInterval(() => { if (!document.hidden && Date.now() - RELOAD.frame > 8000) wakeCheck(); }, 1000);
 
 /* ----- the installed app: the height is the real height of the window, measured again a few times after the page starts or the app comes back.
    (100lvh alone is taken once; if it is read while the phone is still waking up, the bottom of the game ends up under the system buttons) ----- */
