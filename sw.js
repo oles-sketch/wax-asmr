@@ -13,7 +13,7 @@ self.addEventListener('push', e => {
   const d = p.data || p.notification || p || {};
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
     if (cs.some(c => c.visibilityState === 'visible')) return;
-    return self.registration.showNotification(d.title || 'Воск ASMR', { body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: d.tag || undefined, renotify: !!d.tag });
+    return self.registration.showNotification(d.title || 'Воск ASMR', { body: d.body || '', icon: 'icon-192.png', badge: 'badge-96.png', tag: d.tag || undefined, renotify: !!d.tag });
   }));
 });
 self.addEventListener('notificationclick', e => {
