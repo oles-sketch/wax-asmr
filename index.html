@@ -395,7 +395,7 @@
   .recbtn[aria-pressed="true"] .recdot { border-radius: 3px; width: 11px; height: 11px; animation: recpulse 1s infinite; }
   @keyframes recpulse { 50% { opacity: 0.35; } }
   .toast {
-    position: fixed; left: 50%; transform: translateX(-50%); bottom: 90px; z-index: 9; box-sizing: border-box; max-width: calc(100vw - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); /* v306: the frame and the padding are inside the width (before they stuck out of the screen) */
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: 90px; z-index: 9; box-sizing: border-box; max-width: calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); /* v306: the frame and the padding are inside the width (before they stuck out of the screen) */
     display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 18px;
     background: var(--panel); border: 1px solid var(--accent); box-shadow: 0 10px 40px rgba(10, 5, 20, 0.6); font-family: var(--font-display); font-size: 14px;
   }
@@ -818,7 +818,7 @@
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы перенести его на другой телефон или если браузер всё забывает. Если ты вошла в аккаунт, файл хранит и вход: при загрузке ты сразу в аккаунте, поэтому не отправляй его посторонним.</div>
       </div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v306</div>
+      <div class="ver-tag" id="verTag">v307</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -10848,7 +10848,7 @@ async function sumPost(per, key, keyEnd, pl) {
   const texts = sumTexts(sumRows(pl, per, key), per, key, keyEnd); if (!texts) return;
   for (let i = 0; i < texts.length; i++) {
     try { await chatPostEvent(texts[i], 'sum_' + per + '_' + key + (i ? '_' + i : '')); }
-    catch (e) { if (e && (e.http === 409 || e.http === 403)) return; throw e; } // somebody has already written it (a second line only follows when the first one was ours)
+    catch (e) { if (e && (e.http === 409 || e.http === 403)) continue; throw e; } // v307: this line already exists: go on to the next one (before, the whole thing stopped here, and when the page was closed or the network failed between the two lines, the «Кто сколько» line was never written)
   }
 }
 async function sumRun() {
@@ -10856,6 +10856,7 @@ async function sumRun() {
   try {
     const today = dayKey(), wkNow = weekKey(), M = sumMark();
     if (!M) { sumSetMark({ d: today, w: wkNow }); return; } // the first look only remembers where we are
+    try { if (!localStorage.getItem('waxAsmrSumFix307')) { localStorage.setItem('waxAsmrSumFix307', '1'); M.d = ''; } } catch (e) { } // v307: once: look at the finished day again, so the missing «Кто сколько» line of 17.12 is added
     const needD = M.d !== today, needW = M.w !== wkNow; if (!needD && !needW) return;
     const K = sumKeys(), pl = await sumPlayers();
     if (needD) await sumPost('d', K.d, K.d, pl);
