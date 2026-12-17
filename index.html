@@ -138,6 +138,8 @@
   .opt[aria-checked="true"] .sw { background: #7b4a68; border-color: var(--accent); }
   .opt[aria-checked="true"] .sw::after { transform: translateX(18px); background: var(--accent); }
   .opt.sub { padding-left: 26px; font-size: 13px; }
+  .opt[hidden], .vlvl[hidden] { display: none; }
+  .opt:not(.sub) { min-height: 38px; } /* v304: every main row is as tall as the ones with a switch */
   .opt .chev { transition: transform .2s; opacity: .7; }
   .opt[aria-expanded="true"] .chev { transform: rotate(180deg); }
   #sndAdv, #fxAdv { margin: 2px 0 8px; padding: 6px 4px 4px 12px; border-left: 2px solid rgba(255,255,255,0.14); }
@@ -260,6 +262,9 @@
   .slot-b button:last-child { flex: 0 0 34px; }
   .qtabs button { flex: 1; font: inherit; font-size: 12px; padding: 7px 4px; border-radius: 10px; border: 1px solid var(--panel-line); background: #3a2d49; color: var(--fg); cursor: pointer; }
   .qtabs button[aria-pressed="true"] { border-color: var(--accent); background: #4a3a5c; }
+  .qtabs button.gift { border-color: #f0c850; box-shadow: 0 0 8px rgba(240,200,80,0.55); animation: giftGlow 2.2s ease-in-out infinite; } /* v305: the gift of the day is not taken */
+  @keyframes giftGlow { 0%, 100% { box-shadow: 0 0 5px rgba(240,200,80,0.35); } 50% { box-shadow: 0 0 12px 2px rgba(240,200,80,0.75); } }
+  #ordBtn .dot.gift { background: #f0c850; }
   .shop-r { display: flex; align-items: center; gap: 8px; background: #3a2d49; border: 1px solid var(--panel-line); border-radius: 12px; padding: 6px 8px; margin-bottom: 6px; }
   .shop-r.own { opacity: .8; }
   .shop-ico { width: 34px; height: 34px; flex: 0 0 34px; display: flex; align-items: center; justify-content: center; font-size: 24px; }
@@ -390,7 +395,7 @@
   .recbtn[aria-pressed="true"] .recdot { border-radius: 3px; width: 11px; height: 11px; animation: recpulse 1s infinite; }
   @keyframes recpulse { 50% { opacity: 0.35; } }
   .toast {
-    position: fixed; left: 50%; transform: translateX(-50%); bottom: 90px; z-index: 9; max-width: calc(100vw - 24px);
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: 90px; z-index: 9; box-sizing: border-box; max-width: calc(100vw - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); /* v306: the frame and the padding are inside the width (before they stuck out of the screen) */
     display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 18px;
     background: var(--panel); border: 1px solid var(--accent); box-shadow: 0 10px 40px rgba(10, 5, 20, 0.6); font-family: var(--font-display); font-size: 14px;
   }
@@ -399,6 +404,8 @@
   .toast button { font-family: var(--font-display); font-size: 13px; padding: 6px 12px; border-radius: 999px; background: #4a3a5c; border: 1px solid var(--accent); color: var(--fg); }
   .toast.go #infoMsg { cursor: pointer; }
   .info-go { color: #ffd45e; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+  .toast button.danger, #wipeBtn { border-color: #e0607e; color: #ffb3c4; } /* v306: a dangerous action has a red frame */
+  .toast button.danger { background: #4a2a3a; }
   .toast .x { background: transparent; border-color: var(--panel-line); color: var(--fg-dim); padding: 6px 9px; }
   .hint {
     position: absolute;
@@ -787,6 +794,7 @@
       <button type="button" class="opt sub" id="optSndMore" aria-expanded="false"><span>🎚️ Громкость каждого звука (все)</span><i class="chev">▾</i></button>
       <div id="sndAdv" hidden></div>
       <button type="button" class="opt" id="optVibe" role="switch" aria-checked="true"><span>📳 Вибрация</span><i class="sw"></i></button>
+      <div class="vlvl" id="vibeLvl"><button type="button" data-k="1">Слабая</button><button type="button" data-k="2">Средняя</button><button type="button" data-k="4">Сильная</button></div>
       <button type="button" class="opt" id="optFx" role="switch" aria-checked="true"><span>🏆 Эффекты наград (все сразу)</span><i class="sw"></i></button>
       <button type="button" class="opt sub" id="optFxMore" aria-expanded="false"><span>🎛️ Эффекты наград по отдельности</span><i class="chev">▾</i></button>
       <div id="fxAdv" hidden></div>
@@ -794,20 +802,23 @@
       <button type="button" class="opt" id="optFree" role="switch" aria-checked="true"><span>🔓 Всё открыто (без магазина)</span><i class="sw"></i></button>
       <div class="opt-note" id="freeNote">Выключи, чтобы предметы, добавки и цвета открывались за монеты</div>
       <div class="secret" id="secretRow" hidden><input type="password" id="secretIn" placeholder="пароль" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40"><button type="button" id="secretOk">OK</button></div>
-      <div class="vlvl" id="vibeLvl"><button type="button" data-k="1">Слабая</button><button type="button" data-k="2">Средняя</button><button type="button" data-k="4">Сильная</button></div>
       <button type="button" class="opt" id="optAcc" aria-expanded="false"><span>👤 Аккаунт и облако</span><i class="chev">▾</i></button>
       <div id="accAdv" hidden></div>
       <button type="button" class="opt" id="optPush" aria-expanded="false"><span>🔔 Уведомления</span><i class="chev">▾</i></button>
       <div id="pushAdv" hidden></div>
-      <div class="savebtns" style="margin-bottom:6px"><button type="button" id="reloadBtn">🔄 Обновить игру</button></div>
-      <div class="opt-note" style="margin-top:-2px;margin-bottom:8px">Если что-то глючит (пропал воск или предмет): сохранит прогресс и перезапустит игру</div>
+      <button type="button" class="opt" id="optData" aria-expanded="false"><span>🗂️ Данные и сохранение</span><i class="chev">▾</i></button>
+      <div class="opt-note" id="dataHint">Прогресс сохраняется сам. Файл нужен, чтобы перенести его на другой телефон.</div>
+      <div id="dataAdv" hidden>
       <div class="savebtns"><button type="button" id="saveFileBtn">💾 Сохранить в файл</button><button type="button" id="loadFileBtn">📂 Загрузить</button></div>
+      <div class="savebtns" style="margin-top:6px;margin-bottom:0"><button type="button" id="reloadBtn">🔄 Обновить игру</button></div>
+      <div class="opt-note" style="margin-top:-2px;margin-bottom:8px">Если что-то глючит (пропал воск или предмет): сохранит прогресс и перезапустит игру</div>
       <div class="savebtns" style="margin-top:6px"><button type="button" id="wipeBtn">🗑 Стереть прогресс на этом устройстве</button></div>
       <input type="file" id="loadFile" accept=".json,application/json" hidden>
       <div class="opt-note" id="saveNote" hidden></div>
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы перенести его на другой телефон или если браузер всё забывает. Если ты вошла в аккаунт, файл хранит и вход: при загрузке ты сразу в аккаунте, поэтому не отправляй его посторонним.</div>
+      </div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v302</div>
+      <div class="ver-tag" id="verTag">v306</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -5579,6 +5590,10 @@ function applyPrefs() {
   DARKT = prefs.dark ? 1 : 0;
   const ofx = document.getElementById('optFx'); if (ofx) ofx.setAttribute('aria-checked', prefs.fx !== false ? 'true' : 'false');
   if (typeof syncFxRows === 'function') syncFxRows();
+  // v304: the extra rows belong to their switch: they are shown only while it is on (and fold up when it goes off)
+  { const sm = document.getElementById('optSndMore'), sa = document.getElementById('sndAdv'); if (sm) { sm.hidden = !prefs.sound; if (!prefs.sound) { sm.setAttribute('aria-expanded', 'false'); if (sa) sa.hidden = true; } } }
+  { const fm = document.getElementById('optFxMore'), fa = document.getElementById('fxAdv'), on = prefs.fx !== false; if (fm) { fm.hidden = !on; if (!on) { fm.setAttribute('aria-expanded', 'false'); if (fa) fa.hidden = true; } } }
+  { const vl = document.getElementById('vibeLvl'); if (vl) vl.hidden = !(prefs.vibe && navigator.vibrate); }
   const of = document.getElementById('optFree'); if (of) of.setAttribute('aria-checked', prefs.free ? 'true' : 'false');
   { const fn = document.getElementById('freeNote'); if (of) of.hidden = !prefs.free; if (fn) fn.hidden = !prefs.free; }
   if (typeof NYS !== 'undefined') nySync(); // the tree button follows the "all open" switch
@@ -5587,7 +5602,7 @@ function applyPrefs() {
 if (!navigator.vibrate) { optVibe.disabled = true; optVibe.style.opacity = 0.5; document.getElementById('vibeNote').hidden = false; }
 applyPrefs();
 DARKK = DARKT;
-function closeSettings() { { const sr = document.getElementById('secretRow'); if (sr) sr.hidden = true; } settingsEl.hidden = true; setBtn.setAttribute('aria-expanded', 'false'); if (sheetEl.hidden) backdropEl.hidden = true; }
+function closeSettings() { { const sr = document.getElementById('secretRow'); if (sr) sr.hidden = true; } if (typeof dataCollapse === 'function') dataCollapse(); settingsEl.hidden = true; setBtn.setAttribute('aria-expanded', 'false'); if (sheetEl.hidden) backdropEl.hidden = true; }
 setBtn.addEventListener('click', () => {
   Snd.init(); Snd.tick(0);
   if (!settingsEl.hidden) { closeSettings(); return; }
@@ -8064,11 +8079,11 @@ const Q = {
     const L = G.layers[G.layers.length - 1]; if (!L) return;
     for (const f of layerFx(L)) if (!QS.effects.includes(f)) QS.effects.push(f);
   },
-  save() { perSync(); return { earned: QS.earned, per: QS.per, stock: QS.stock, gift: QS.gift, rr: QS.rr, stats: QS.stats, kinds: QS.kinds, tools: QS.tools, effects: QS.effects, ach: QS.ach, order: QS.order, recent: QS.recent, coins: QS.coins, owned: QS.owned, shd: QS.shd, bg: QS.bg, skin: QS.skin, snd: QS.snd, bfx: QS.bfx, plate: QS.plate, shelf: QS.shelf, rec: QS.rec, mixo: QS.mixo, mr: QS.mr, ny: QS.ny, lv: QS.lv }; },
+  save() { perSync(); return { earned: QS.earned, per: QS.per, stock: QS.stock, gift: QS.gift, gw: QS.gw, rr: QS.rr, stats: QS.stats, kinds: QS.kinds, tools: QS.tools, effects: QS.effects, ach: QS.ach, order: QS.order, recent: QS.recent, coins: QS.coins, owned: QS.owned, shd: QS.shd, bg: QS.bg, skin: QS.skin, snd: QS.snd, bfx: QS.bfx, plate: QS.plate, shelf: QS.shelf, rec: QS.rec, mixo: QS.mixo, mr: QS.mr, ny: QS.ny, lv: QS.lv }; },
   load(d) {
     if (!d) return;
     Object.assign(QS.stats, d.stats || {}); QS.kinds = d.kinds || []; QS.tools = d.tools || []; QS.effects = d.effects || [];
-    QS.ach = d.ach || {}; QS.order = d.order || null; QS.recent = d.recent || []; QS.coins = d.coins || 0; QS.owned = d.owned || {}; QS.shd = Array.isArray(d.shd) ? d.shd.filter(x => typeof x === 'string') : []; QS.earned = d.earned != null ? d.earned | 0 : earnedGuess(); QS.per = d.per || null; QS.stock = d.stock || null; QS.gift = d.gift || ''; QS.rr = d.rr || null; if (typeof stkBadges === 'function') try { stkBadges(); } catch (e) { } QS.bg = d.bg || 'night'; QS.skin = d.skin || 'plain'; QS.snd = d.snd || 'classic'; QS.bfx = d.bfx || 'none'; QS.plate = d.plate || 'plain'; QS.shelf = d.shelf || []; QS.mixo = d.mixo && d.mixo.id ? { id: d.mixo.id, h: Array.isArray(d.mixo.h) ? d.mixo.h.slice(-8) : [] } : null; QS.mr = d.mr && d.mr.dk ? { dk: String(d.mr.dk) } : null; QS.ny = d.ny && typeof d.ny === 'object' ? d.ny : null; QS.lv = d.lv && typeof d.lv === 'object' ? { xp: d.lv.xp | 0, d: String(d.lv.d || ''), c: d.lv.c && typeof d.lv.c === 'object' ? d.lv.c : {}, b: d.lv.b | 0, ld: String(d.lv.ld || ''), xr: d.lv.xr | 0, xc: d.lv.xc | 0, lt: +d.lv.lt || 0 } : null; QS.rec = d.rec && typeof d.rec === 'object' ? { b: d.rec.b | 0, c: d.rec.c | 0, o: d.rec.o | 0 } : null;
+    QS.ach = d.ach || {}; QS.order = d.order || null; QS.recent = d.recent || []; QS.coins = d.coins || 0; QS.owned = d.owned || {}; QS.shd = Array.isArray(d.shd) ? d.shd.filter(x => typeof x === 'string') : []; QS.earned = d.earned != null ? d.earned | 0 : earnedGuess(); QS.per = d.per || null; QS.stock = d.stock || null; QS.gift = d.gift || ''; QS.gw = d.gw || ''; QS.rr = d.rr || null; if (typeof stkBadges === 'function') try { stkBadges(); } catch (e) { } QS.bg = d.bg || 'night'; QS.skin = d.skin || 'plain'; QS.snd = d.snd || 'classic'; QS.bfx = d.bfx || 'none'; QS.plate = d.plate || 'plain'; QS.shelf = d.shelf || []; QS.mixo = d.mixo && d.mixo.id ? { id: d.mixo.id, h: Array.isArray(d.mixo.h) ? d.mixo.h.slice(-8) : [] } : null; QS.mr = d.mr && d.mr.dk ? { dk: String(d.mr.dk) } : null; QS.ny = d.ny && typeof d.ny === 'object' ? d.ny : null; QS.lv = d.lv && typeof d.lv === 'object' ? { xp: d.lv.xp | 0, d: String(d.lv.d || ''), c: d.lv.c && typeof d.lv.c === 'object' ? d.lv.c : {}, b: d.lv.b | 0, ld: String(d.lv.ld || ''), xr: d.lv.xr | 0, xc: d.lv.xc | 0, lt: +d.lv.lt || 0 } : null; QS.rec = d.rec && typeof d.rec === 'object' ? { b: d.rec.b | 0, c: d.rec.c | 0, o: d.rec.o | 0 } : null;
   }
 };
 
@@ -8518,7 +8533,7 @@ function questTick() {
   // order ready?
   const st = orderStatus(), dot = document.getElementById('ordDot');
   const ready = !!(st && st.done);
-  dot.hidden = !ready; if (typeof scrollDot !== 'undefined') { scrollDot.hidden = !ready; scrollBtn.classList.toggle('gold', fxOn('orders')); }
+  { const gf = typeof giftFree === 'function' && giftFree(); dot.hidden = !(ready || gf); dot.classList.toggle('gift', !ready && gf); } if (typeof scrollDot !== 'undefined') { scrollDot.hidden = !ready; scrollBtn.classList.toggle('gold', fxOn('orders')); }
   if (ready && !QS.ready) { QS.ready = true; orderToastEl.hidden = !questEl.hidden; document.getElementById('orderMsg').textContent = 'Заказ «' + st.o.n + '» готов!'; Snd.chime && Snd.chime(); }
   if (!ready) { QS.ready = false; orderToastEl.hidden = true; }
   if (!questEl.hidden) orderToastEl.hidden = true;
@@ -8597,8 +8612,8 @@ var QTOUCH = 0, QDREW = 0; /* v237: time of the last touch / scroll on the panel
 var TABSEEN = '', TABX = 0, QSTRIPT = 0, QSTRIPTM = 0; // sideways scroll of the tab row (kept between redraws)
 var QVIA = false; /* v240: the panel was opened from the bucket (cup / level): then it is not tied to the top button, which stays dark and opens its own tab */
 var QTAB = 'shop', QBTN = 'shop'; // the one button at the top opens the tab used last (the shop at the very first start); the trophy on the bucket opens the leaders without changing that
-try { const t = localStorage.getItem('waxAsmrTab'); if (['orders', 'ach', 'shop', 'shelf', 'top', 'lvl'].includes(t)) QTAB = QBTN = t; } catch (e) { }
-const QICO = { orders: '📋', ach: '🏆', shop: '🛒', shelf: '🗄️', top: '🥇', lvl: '⭐', ny: '🎄' }, QNAME = { orders: 'Заказ', ach: 'Этапы', shop: 'Магазин', shelf: 'Полка', top: 'Лидеры', lvl: 'Уровень', ny: 'Ёлка' };
+try { const t = localStorage.getItem('waxAsmrTab'); if (['orders', 'ach', 'shop', 'gift', 'shelf', 'top', 'lvl'].includes(t)) QTAB = QBTN = t; } catch (e) { }
+const QICO = { orders: '📋', ach: '🏆', shop: '🛒', gift: '🎁', shelf: '🗄️', top: '🥇', lvl: '⭐', ny: '🎄' }, QNAME = { orders: 'Заказ', ach: 'Этапы', shop: 'Магазин', gift: 'Подарок', shelf: 'Полка', top: 'Лидеры', lvl: 'Уровень', ny: 'Ёлка' };
 syncQuestBtns();
 // a tap that opens the panel (for example on an empty cube bin) must not also "click" the button that now sits under the finger
 var QOPEN_T = 0;
@@ -8621,9 +8636,10 @@ function renderQuest() {
   QDREW = Date.now(); const keep = questEl.scrollTop; questEl.textContent = ''; questEl.classList.remove('chat-mode');
   if (QTAB === 'ny' && !(typeof nyVisible === 'function' && nyVisible())) QTAB = QBTN = 'shop';
   const tabs = h('div', 'qtabs');
-  const tabList = [['orders', '📋 Заказ'], ['ach', '🏆 Этапы'], ['shop', '🛒 Магазин'], ['shelf', '🗄️ Полка'], ['top', '🥇 Лидеры'], ['lvl', '⭐ Уровень']]; // v234: six tabs, the row scrolls sideways
+  const tabList = [['orders', '📋 Заказ'], ['ach', '🏆 Этапы'], ['shop', '🛒 Магазин'], ['gift', '🎁 Подарок'], ['shelf', '🗄️ Полка'], ['top', '🥇 Лидеры'], ['lvl', '⭐ Уровень']]; // v234: six tabs, the row scrolls sideways
   tabList.forEach(t => {
     const b = h('button', null, t[1]); b.type = 'button'; b.setAttribute('aria-pressed', QTAB === t[0] ? 'true' : 'false');
+    if (t[0] === 'gift' && typeof giftFree === 'function' && giftFree()) b.classList.add('gift'); // v305: the gift of the day is not taken yet: the tab glows
     b.addEventListener('click', () => { QTAB = QBTN = t[0]; QVIA = false; syncQuestBtns(); Snd.tick(0); renderQuest(); questEl.scrollTop = 0; });
     tabs.appendChild(b);
   });
@@ -8634,6 +8650,7 @@ function renderQuest() {
   const stripUp = () => { const sw = tabs.scrollWidth, cw = tabs.clientWidth; strip.classList.toggle('off', sw <= cw + 1); thumb.style.width = (cw / sw * 100) + '%'; thumb.style.left = (tabs.scrollLeft / sw * 100) + '%'; };
   { const pb = tabs.querySelector('[aria-pressed="true"]'); if (pb) { tabs.scrollLeft = TABX; if (TABSEEN !== QTAB) { TABSEEN = QTAB; requestAnimationFrame(() => { const l = pb.offsetLeft, r = l + pb.offsetWidth; if (l < tabs.scrollLeft) tabs.scrollLeft = Math.max(0, l - 6); else if (r > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = r - tabs.clientWidth + 6; TABX = tabs.scrollLeft; }); } /* v239: only when the tab was changed; a redraw must not drag the row back */ } tabs.addEventListener('scroll', () => { TABX = tabs.scrollLeft; QSTRIPT = Date.now(); strip.classList.remove('idle'); stripUp(); clearTimeout(QSTRIPTM); QSTRIPTM = setTimeout(() => strip.classList.add('idle'), 3050); }, { passive: true }); tabs.addEventListener('touchstart', () => { QSTRIPT = Date.now(); strip.classList.remove('idle'); clearTimeout(QSTRIPTM); QSTRIPTM = setTimeout(() => strip.classList.add('idle'), 3050); }, { passive: true }); requestAnimationFrame(stripUp); } // the tree has its own button at the top and no tab row
   if (QTAB === 'shop') { renderShop(questEl); questEl.scrollTop = keep; return; }
+  if (QTAB === 'gift') { renderGift(questEl); questEl.scrollTop = keep; return; }
   if (QTAB === 'shelf') { renderShelf(questEl); questEl.scrollTop = keep; return; }
   if (QTAB === 'top') { renderTop(questEl); questEl.scrollTop = keep; return; }
   if (QTAB === 'lvl') { renderLvl(questEl); questEl.scrollTop = keep; return; }
@@ -9993,10 +10010,13 @@ async function saveFileOut(blob, name) {
 }
 const saveNote = document.getElementById('saveNote');
 function saySave(t) { saveNote.textContent = t; saveNote.hidden = false; }
+// v303: «Данные и сохранение» is one folded block (file, load, update, wipe); the hint under its title is shown while it is closed
+function dataCollapse() { const b = document.getElementById('optData'), box = document.getElementById('dataAdv'), hint = document.getElementById('dataHint'); if (!b || !box) return; box.hidden = true; b.setAttribute('aria-expanded', 'false'); if (hint) hint.hidden = false; }
+(function () { const b = document.getElementById('optData'), box = document.getElementById('dataAdv'), hint = document.getElementById('dataHint'); if (!b || !box) return; b.addEventListener('click', () => { box.hidden = !box.hidden; b.setAttribute('aria-expanded', box.hidden ? 'false' : 'true'); if (hint) hint.hidden = !box.hidden; if (!box.hidden) setTimeout(() => { try { b.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { } }, 60); }); })();
 document.getElementById('saveFileBtn').addEventListener('click', () => {
   const d = new Date(), pad = (n) => String(n).padStart(2, '0');
   saveFileOut(new Blob([JSON.stringify(Object.assign(saveSnapshot(), typeof accForFile === 'function' ? accForFile() : {}))], { type: 'application/json' }), 'wax-asmr-save-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '.json');
-  saySave('Файл сохранения готов');
+  saySave('Файл сохранения готов.' + ((typeof ACC !== 'undefined' && ACC.uid) ? ' В нём и вход в аккаунт: не отправляй его посторонним.' : ''));
 });
 const loadInput = document.getElementById('loadFile');
 document.getElementById('loadFileBtn').addEventListener('click', () => loadInput.click());
@@ -10017,8 +10037,8 @@ const DRAIN = { on: false, src: 'pot', st: false };
 const askToast = document.getElementById('askToast'), askMsg = document.getElementById('askMsg');
 let askYes = null, askNoFn = null;
 // labels = [yes button, no button]; every caller names its own so the question and the buttons fit together
-function askConfirm(text, yes, no, labels) { askMsg.textContent = text; askYes = yes; askNoFn = no || null; const l = labels || ['Да', 'Нет']; document.getElementById('askYes').textContent = l[0]; document.getElementById('askNo').textContent = l[1]; askToast.hidden = false; }
-function askClose() { askToast.hidden = true; askYes = null; askNoFn = null; }
+function askConfirm(text, yes, no, labels, danger) { document.getElementById('askYes').classList.toggle('danger', !!danger); askMsg.textContent = text; askYes = yes; askNoFn = no || null; const l = labels || ['Да', 'Нет']; document.getElementById('askYes').textContent = l[0]; document.getElementById('askNo').textContent = l[1]; askToast.hidden = false; }
+function askClose() { document.getElementById('askYes').classList.remove('danger'); askToast.hidden = true; askYes = null; askNoFn = null; }
 document.getElementById('askYes').addEventListener('click', () => { const f = askYes; askClose(); if (f) f(); });
 document.getElementById('askNo').addEventListener('click', () => { const f = askNoFn; askClose(); if (f) f(); });
 function askDrain(src, fromStudio) {
@@ -10503,7 +10523,7 @@ function accCard(card) {
       b2.appendChild(pwField('новый пароль (6–40 символов)', 'npass', 'new-password', 40));
       b2.appendChild(btn('Сменить пароль', () => { if ((TOPF.npass || '').length < 6) { TOPF.pmsg = 'Новый пароль от 6 символов'; accRender(); return; } run(async () => { await accChangePass(TOPF.opass || '', TOPF.npass); TOPF.opass = TOPF.npass = ''; TOPF.pw = false; showInfo('Пароль сменён', 2400); }, 'Пароль сменён. Старые файлы сохранения больше не входят сами, сохрани новый файл'); }));
       const b3 = box('⚠️ Удаление', 'Аккаунт и всё из облака пропадёт. Прогресс на этом устройстве останется.', 'danger');
-      b3.appendChild(btn('🗑 Удалить аккаунт', () => { askConfirm('Удалить аккаунт ' + ACC.nick + ' и всё из облака (прогресс, место в таблице)? Прогресс на этом устройстве останется. Это не отменить.', () => { run(async () => { await accDelete(TOPF.opass || ''); TOPF.opass = ''; TOPF.pw = false; }, 'Аккаунт удалён. Можно создать новый'); }, null, ['Удалить', 'Не надо']); }, 'top-ref danger'));
+      b3.appendChild(btn('🗑 Удалить аккаунт', () => { askConfirm('Удалить аккаунт ' + ACC.nick + ' и всё из облака (прогресс, место в таблице)? Прогресс на этом устройстве останется. Это не отменить.', () => { run(async () => { await accDelete(TOPF.opass || ''); TOPF.opass = ''; TOPF.pw = false; }, 'Аккаунт удалён. Можно создать новый'); }, null, ['Удалить', 'Не надо'], true); }, 'top-ref danger'));
     }
     if (TOPF.pmsg) card.appendChild(h('div', 'opt-note', TOPF.pmsg));
     card.appendChild(h('div', 'opt-note', '💾 Файл сохранения из настроек теперь хранит и вход в аккаунт: открой его на другом телефоне и ты сразу в аккаунте. Не отправляй этот файл посторонним.'));
@@ -10954,7 +10974,7 @@ document.getElementById('wipeBtn').addEventListener('click', () => {
     applyCloudSnapshot(JSON.parse(JSON.stringify(SAVEUI.fresh)));
     showInfo('Прогресс на этом устройстве стёрт', 2400);
     if (ACC.uid) setTimeout(accCheckNewer, 600);
-  }, null, ['Стереть', 'Не надо']);
+  }, null, ['Стереть', 'Не надо'], true); // v306: the red button for a dangerous question
 });
 
 /* ----- at start: offer an account (stops asking after three "later") ----- */
@@ -11000,8 +11020,35 @@ function stkDaily(key) {
   let any = false;
   // v260: the gift of the day is ONE thing only: the one that has just run out (not all the basic supplies at once)
   const i = key && stkInfo(key); if (i && i.floor && stkGet(key) < i.floor) { QS.stock[key] = i.floor; any = true; }
-  if (any) { QS.gift = d; showInfo('🎁 Подарок дня: ' + i.n + ' пополнено', 3200); stkBadges(); } // v245: the gift of the day is spent only when something was really topped up (an empty laser / bomb has no gift and used to burn it for the whole day)
+  if (any) { QS.gift = d; QS.gw = key; showInfo('🎁 Подарок дня: ' + i.n + ' пополнено', 3200); stkBadges(); } // v245: the gift of the day is spent only when something was really topped up (an empty laser / bomb has no gift and used to burn it for the whole day)
   return any;
+}
+// v305: the gift of the day as a tab «🎁 Подарок»: she picks ONE of the free supplies herself. It tops the item up to its limit, and when the stock is already above the limit it adds a fixed amount.
+// Without a pick the old rule stays (the gift tops up the item that has just run out).
+var STK_GIFT_ADD = { 'b:freeze': 1, 'b:heat': 3, 'a:glitter0': 5, 'a:glitter1': 5 }, STK_GIFT_E = { 'a:glitter0': '🟡', 'a:glitter1': '🔵' };
+function giftKeys() { return Object.keys(STK_GIFT_ADD).filter(k => stkInfo(k)); }
+function giftFree() { return QS.gift !== dayKey(); }
+function giftAmount(key) { const i = stkInfo(key); return i ? Math.max(i.floor - stkGet(key), STK_GIFT_ADD[key] || 0) : 0; }
+function giftTake(key) {
+  if (!giftFree() || !STK_GIFT_ADD[key] || !stkInfo(key)) return 0;
+  const add = giftAmount(key); QS.stock[key] += add; QS.gift = dayKey(); QS.gw = key; stkBadges(); try { saveNow(); } catch (e) { } return add;
+}
+function renderGift(root) {
+  root.appendChild(h('div', 'sheet-title', 'Подарок дня'));
+  const free = giftFree(), got = QS.gw && stkInfo(QS.gw);
+  root.appendChild(h('div', 'opt-note', free
+    ? 'Выбери, что пополнить сегодня: можно одно. Пополняет до лимита, а если запас уже выше, добавляет сверху. Если не выберешь, подарок сработает сам, когда что-то закончится.'
+    : '🎁 Подарок на сегодня уже забран' + (got ? ': ' + got.n : '') + '. Завтра будет новый.'));
+  giftKeys().forEach(key => {
+    const i = stkInfo(key), v = stkGet(key), add = giftAmount(key), card = h('div', 'ach'), top = h('div', 'ach-top');
+    top.appendChild(h('span', 'ach-n', (STK_BRK[key.slice(2)] ? STK_BRK[key.slice(2)].e : (STK_GIFT_E[key] || '✨')) + ' ' + i.n));
+    top.appendChild(h('span', 'opt-note', 'сейчас: ' + v));
+    card.appendChild(top);
+    card.appendChild(h('div', 'opt-note', 'Лимит ' + i.floor + (v < i.floor ? ' · станет ' + (v + add) + ' (+' + add + ')' : ' · запас выше лимита, добавится +' + add)));
+    const row = h('div', 'savebtns'), b = h('button', null, free ? 'Забрать +' + add : 'Забрано на сегодня'); b.type = 'button'; b.disabled = !free;
+    b.addEventListener('click', () => { const n = giftTake(key); if (!n) return; Snd.init(); Snd.chime && Snd.chime(); showInfo('🎁 Подарок дня: ' + i.n + ' +' + n, 3200); renderQuest(); if (typeof questTick === 'function') questTick(); });
+    row.appendChild(b); card.appendChild(row); root.appendChild(card);
+  });
 }
 function stkTake(key, n) {
   n = n || 1; const i = stkInfo(key); if (!i) return true;
@@ -11308,7 +11355,7 @@ function renderCases(root) {
 const MIXO_SRC = Object.assign({ glitter: GLIT.map(j => j.id) }, FX_SRC);
 const MIXO_ADD = { glitter: { n: 'Блёстки' }, pearl: { n: 'Перламутр' }, sugar: { n: 'Сахарные шарики' }, confetti: { n: 'Конфетти' }, foil: { n: 'Фольга' }, flake: { n: 'Хлопья воска' }, foam: { n: 'Пенопласт' }, eyes: { n: 'Глазки' }, shroom: { n: 'Грибы' }, neon: { n: 'Неон' }, gloss: { n: 'Глянец' }, clear: { n: 'Прозрачность' }, scent: { n: 'Аромат' }, snowf: { n: 'Снежинки' } };
 MIXO_SRC.snowf = ['ch_snowf']; // the prize add-in of the New Year tree: such orders come only to those who have it
-const MIXO_NEED = 0.3;      // how much of an add-in counts as "there is some" (a share of a full dose)
+const MIXO_NEED = 0.5; // v303: was 0.3      // how much of an add-in counts as "there is some" (a share of a full dose)
 const MIXO_CUBE_PCT = 50;  // from this match the cubes come back too
 const MIXO_MIN = 0.3;       // below this match the order is not accepted
 const MIXO_COVER = 0.4;     // how much of the plate must be covered with liquid
