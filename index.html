@@ -146,6 +146,8 @@
   #fxAdv { display: flex; flex-direction: column; align-items: stretch; }
   #fxAdv[hidden] { display: none; }
   #fxAdv .opt { padding-left: 4px; text-align: left; width: 100%; }
+  #pushAdv .opt { padding-left: 4px; text-align: left; width: 100%; } /* v308: the long line of the gift switch wrapped and shifted */
+  #pushAdv .opt span { flex: 1; text-align: left; }
   #fxAdv .opt span { flex: 1; text-align: left; }
   #sndAdv .vrow { display: grid; grid-template-columns: 1fr auto 34px; align-items: center; column-gap: 8px; padding: 5px 0; font-size: 13px; }
   #sndAdv .vrow input[type=range] { grid-column: 1 / 3; width: 100%; accent-color: #f4a6c0; margin: 0; height: 22px; }
@@ -818,7 +820,7 @@
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы перенести его на другой телефон или если браузер всё забывает. Если ты вошла в аккаунт, файл хранит и вход: при загрузке ты сразу в аккаунте, поэтому не отправляй его посторонним.</div>
       </div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v307</div>
+      <div class="ver-tag" id="verTag">v309</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -10326,10 +10328,18 @@ async function accPush(force) {
     } else await fsPatch('players/' + ACC.uid, card);
     await fsPatch('saves/' + ACC.uid, { ts: fvI(ts), enc: fvS(pk.enc), z: fvS(pk.z) });
     ACC.lastTs = ts; ACC.pushed = ts; ONL.sig = sig; ACC.sig = sig; ONL.err = ''; accStore(); ONL.last = ts;
-    setTimeout(() => { evRun(false); sumRun(); }, 300); // milestones and overtaking become a line in the chat; at a turn of the day / week the results
+    setTimeout(() => { evRun(false); sumRun(); giftPush(); }, 300); // milestones and overtaking become a line in the chat; at a turn of the day / week the results
     return true;
   } catch (e) { ONL.err = fbErrText(e); return false; } finally { ONL.busy = false; }
 }
+// v309: the day of the last taken gift goes into the card (players.gd): the reminder at 10:00 is sent only to those who have not taken today's gift yet. The summary table: equal points, then more coins first, then by name.
+var GD = { sent: '', busy: false, off: false };
+async function giftPush() {
+  if (!ACC.uid || ONL.hold || GD.busy || GD.off) return; const v = (QS.gift || ''), key = ACC.uid + '|' + v; if (GD.sent === key) return;
+  GD.busy = true;
+  try { await fsPatch('players/' + ACC.uid, { gd: fvS(v) }); GD.sent = key; } catch (e) { if (e && e.http === 403) GD.off = true; /* the newest rules are not pasted yet: it will work after they are */ } finally { GD.busy = false; }
+}
+setInterval(() => { if (!document.hidden) giftPush(); }, 60000); setTimeout(giftPush, 9000);
 async function accCloudInfo() {
   const d = await fsGet('saves/' + ACC.uid); if (!d) return null;
   const f = d.fields || {}; return { ts: fgI(f, 'ts'), enc: fgS(f, 'enc'), z: fgS(f, 'z') };
@@ -10839,7 +10849,7 @@ function sumTexts(rows, per, key, keyEnd) {
   const out = [L.join('\n').slice(0, 200)];
   if (rows.length > 1) { // everybody in one more message: "<name> — 💥<n> 📋<n> 🪙<n>" per line, the screen draws a table
     let all = 'Кто сколько', n = 0;
-    rows.slice().sort((x, y) => (y.b + y.o * 3) - (x.b + x.o * 3)).forEach(r => { const t = '\n' + nk(r.nick) + ' — 💥' + num(r.b) + ' 📋' + num(r.o) + ' 🪙' + num(r.c); if (all.length + t.length <= 200) { all += t; n++; } });
+    rows.slice().sort((x, y) => (y.b + y.o * 3) - (x.b + x.o * 3) || y.c - x.c || String(x.nick).localeCompare(String(y.nick))).forEach(r => { const t = '\n' + nk(r.nick) + ' — 💥' + num(r.b) + ' 📋' + num(r.o) + ' 🪙' + num(r.c); if (all.length + t.length <= 200) { all += t; n++; } });
     if (n) out.push(all);
   }
   return out;
@@ -11021,7 +11031,7 @@ function stkDaily(key) {
   let any = false;
   // v260: the gift of the day is ONE thing only: the one that has just run out (not all the basic supplies at once)
   const i = key && stkInfo(key); if (i && i.floor && stkGet(key) < i.floor) { QS.stock[key] = i.floor; any = true; }
-  if (any) { QS.gift = d; QS.gw = key; showInfo('🎁 Подарок дня: ' + i.n + ' пополнено', 3200); stkBadges(); } // v245: the gift of the day is spent only when something was really topped up (an empty laser / bomb has no gift and used to burn it for the whole day)
+  if (any) { QS.gift = d; QS.gw = key; try { giftPush(); } catch (e) { } showInfo('🎁 Подарок дня: ' + i.n + ' пополнено', 3200); stkBadges(); } // v245: the gift of the day is spent only when something was really topped up (an empty laser / bomb has no gift and used to burn it for the whole day)
   return any;
 }
 // v305: the gift of the day as a tab «🎁 Подарок»: she picks ONE of the free supplies herself. It tops the item up to its limit, and when the stock is already above the limit it adds a fixed amount.
@@ -11032,7 +11042,7 @@ function giftFree() { return QS.gift !== dayKey(); }
 function giftAmount(key) { const i = stkInfo(key); return i ? Math.max(i.floor - stkGet(key), STK_GIFT_ADD[key] || 0) : 0; }
 function giftTake(key) {
   if (!giftFree() || !STK_GIFT_ADD[key] || !stkInfo(key)) return 0;
-  const add = giftAmount(key); QS.stock[key] += add; QS.gift = dayKey(); QS.gw = key; stkBadges(); try { saveNow(); } catch (e) { } return add;
+  const add = giftAmount(key); QS.stock[key] += add; QS.gift = dayKey(); QS.gw = key; stkBadges(); try { saveNow(); } catch (e) { } try { giftPush(); } catch (e) { } return add;
 }
 function renderGift(root) {
   root.appendChild(h('div', 'sheet-title', 'Подарок дня'));
@@ -13140,7 +13150,7 @@ function pushRender() {
     card.appendChild(pushSwitch('c', '💬 Сообщения от игроков'));
     card.appendChild(pushSwitch('o', '🚀 Меня обогнали'));
     card.appendChild(pushSwitch('e', '🎄 Отметки ёлки'));
-    card.appendChild(pushSwitch('g', '🎁 Напоминание про новый день'));
+    card.appendChild(pushSwitch('g', '🎁 Напоминание о подарке'));
     const row = h('div', 'savebtns'), b = h('button', null, 'Выключить уведомления'); b.type = 'button'; b.addEventListener('click', pushDisable); row.appendChild(b); card.appendChild(row);
   }
   if (PUSH.msg) card.appendChild(h('div', 'opt-note', PUSH.msg));
