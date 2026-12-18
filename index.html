@@ -820,7 +820,7 @@
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы перенести его на другой телефон или если браузер всё забывает. Если ты вошла в аккаунт, файл хранит и вход: при загрузке ты сразу в аккаунте, поэтому не отправляй его посторонним.</div>
       </div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v309</div>
+      <div class="ver-tag" id="verTag">v311</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -6461,6 +6461,7 @@ function vivid(r, g, b) {
   const k = 1 + (SAT_BOOST - 1 + 1.5 * grey * light) * clamp(lum / 70, 0, 1);
   return [clamp(lum + (r - lum) * k, 0, 255), clamp(lum + (g - lum) * k, 0, 255), clamp(lum + (b - lum) * k, 0, 255)];
 }
+const ADDIN_REST = 0.9;        // v311: an add-in left alone at the plate rim slides back to this radius (was 0.86, she wanted them a little closer to the edge); the wall itself is at 0.95
 const KD = 13;                 // how much liquid one cube makes
 const CUBE_S = 0.17;           // half-size of a cube in plate units (the plate radius is 1)
 const BIN_START = 4;
@@ -7040,7 +7041,7 @@ function stUpdate(dt) {
     if (ST.mold && p.ox != null && !MASK[stCell(p.x, p.y)]) { p.x = p.ox; p.y = p.oy; p.vx = p.vy = 0; } // a mould wall stops add-ins too (v207)
     p.ox = p.x; p.oy = p.y;
     if (p.x * p.x + p.y * p.y > 0.9) { const d = Math.hypot(p.x, p.y); p.x *= 0.95 / d; p.y *= 0.95 / d; }
-    if (!ST.mold && !p.vx && !p.vy) { const rr = Math.hypot(p.x, p.y); if (rr > 0.88) { const sl = Math.min(0.3 * dt, rr - 0.86) / rr; p.x -= p.x * sl; p.y -= p.y * sl; } } // v275: an add-in at the rim slides back toward the middle (0.3/s, so only a real stronger push outward keeps it at the wall; before v276 some were stuck for good)
+    if (!ST.mold && !p.vx && !p.vy) { const rr = Math.hypot(p.x, p.y); if (rr > ADDIN_REST + 0.02) { const sl = Math.min(0.3 * dt, rr - ADDIN_REST) / rr; p.x -= p.x * sl; p.y -= p.y * sl; } } // v275: an add-in at the rim slides back toward the middle (0.3/s, so only a real stronger push outward keeps it at the wall; before v276 some were stuck for good)
     if (p.ex === 'eyes') {
       // the pupil rolls: it lags behind when the eye is pushed and settles toward the bottom
       const vx = p.lx == null ? 0 : (p.x - p.lx) / Math.max(dt, 0.001), vy = p.lx == null ? 0 : (p.y - p.ly) / Math.max(dt, 0.001);
@@ -8118,9 +8119,11 @@ function perSync() {
 }
 
 /* ----- what is the object on the string like right now ----- */
+// v310: the black cube (#2f2d38) gets a bluish push from vivid() on the plate and came out at lightness 0.214, i.e. "purple"; a very dark, nearly grey colour is black
+function isBlackish(l, d) { return l < 0.2 || (l < 0.27 && d < 0.14); }
 function hueFam(hex) {
   const [r, g, b] = hexRgb(hex).map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
-  if (l < 0.2) return 'black';
+  if (isBlackish(l, d)) return 'black';
   if (d < 0.08 || l > 0.93) return 'white';
   let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360;
   if (h < 18 || h >= 350) return 'red'; if (h < 70) return 'yellow'; if (h < 185) return 'green'; if (h < 250) return 'blue'; if (h < 318) return 'purple'; return 'pink';
@@ -8130,7 +8133,7 @@ function hueFam(hex) {
 var HUE_EDGES = [[18, 'red', 'yellow'], [70, 'yellow', 'green'], [185, 'green', 'blue'], [250, 'blue', 'purple'], [318, 'purple', 'pink'], [350, 'pink', 'red']];
 function hueAlt(hex) {
   const [r, g, b] = hexRgb(hex).map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
-  if (l < 0.2 || d < 0.08 || l > 0.93) return null;
+  if (isBlackish(l, d) || d < 0.08 || l > 0.93) return null;
   let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360;
   for (const [e, a, c] of HUE_EDGES) { const dd = Math.min(Math.abs(h - e), 360 - Math.abs(h - e)); if (dd <= 10) return h >= e || (e === 350 && h < 18) ? a : c; }
   return null;
