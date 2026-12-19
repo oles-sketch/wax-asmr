@@ -820,7 +820,7 @@
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы перенести его на другой телефон или если браузер всё забывает. Если ты вошла в аккаунт, файл хранит и вход: при загрузке ты сразу в аккаунте, поэтому не отправляй его посторонним.</div>
       </div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v311</div>
+      <div class="ver-tag" id="verTag">v310</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -10876,33 +10876,25 @@ async function sumRun() {
     sumSetMark({ d: today, w: wkNow });
   } catch (e) { SUM.next = Date.now() + 10 * 60000; /* the results are a bonus: next time */ } finally { SUM.busy = false; }
 }
-const EV_OVT = { broken: 'по сломанным предметам', earned: 'по заработанным монетам', orders: 'по выполненным заказам' };
+const EV_OVT = { broken: 'по сломанным за всё время', earned: 'по заработанным монетам за всё время', orders: 'по заказам за всё время' };
 async function evRun(force) {
   if (!ACC.uid || EV.busy) return; EV.busy = true;
   try {
     const ms = evMilestones(); let ovt = [];
-    // The boards are checked together; every overtaking category becomes its own chat event.
+    // the boards are looked at not too often (they cost reads), and at once when there is something to announce
     if (ms.length || force || Date.now() - EV.board > 15 * 60000) {
       EV.board = Date.now();
-      for (const k0 of ['earned', 'broken', 'orders']) {
-        const rows = await topFetch(k0, 'all'), p = evOvertake(k0, rows);
-        if (p.length) ovt.push({ k0, names: p, uids: p.uids || [] });
-      }
+      for (const k0 of ['earned', 'broken', 'orders']) { const rows = await topFetch(k0, 'all'); const p = evOvertake(k0, rows); if (p.length) ovt.push({ k0, names: p, uids: p.uids || [] }); }
     }
     if (!ms.length && !ovt.length) return;
-    const nick = ACC.nick;
-    // Keep milestones separate from overtaking messages, so neither kind hides the other.
-    if (ms.length) {
-      const text = nick + ': ' + ms.slice(0, 2).map(evMsText).join('  ·  ');
-      await chatPostEvent(text, null, '');
+    if (Date.now() - EV.post < 60000) return; // not more than a line a minute
+    const nick = ACC.nick; let text = '';
+    if (ms.length) text = nick + ': ' + ms.slice(0, 2).map(evMsText).join('  ·  ');
+    if (ovt.length) {
+      const o = ovt[0], names = o.names.slice(0, 2).join(' и '), left = o.names.length > 1 ? 'остаются' : 'остаётся';
+      text = text ? text + '  ·  🚀 ' + names + ' ' + left + ' позади' : '🚀 ' + nick + ' вырывается вперёд ' + EV_OVT[o.k0] + ': ' + names + ' ' + left + ' позади';
     }
-    for (const o of ovt) {
-      const names = o.names.slice(0, 2).join(' и ');
-      const left = o.names.length > 1 ? 'остаются' : 'остаётся';
-      const text = '🚀 ' + nick + ' вырывается вперёд ' + EV_OVT[o.k0] + ': ' + names + ' ' + left + ' позади';
-      await chatPostEvent(text, null, o.uids.slice(0, 4).join(','));
-    }
-    EV.post = Date.now();
+    EV.post = Date.now(); await chatPostEvent(text, null, ovt.length ? ovt[0].uids.slice(0, 4).join(',') : '');
   } catch (e) { /* events are a bonus: a failure is silent */ } finally { EV.busy = false; }
 }
 setInterval(() => { if (ACC.uid && !document.hidden) chatLoad(); }, 25000);
