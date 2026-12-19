@@ -10887,7 +10887,6 @@ async function evRun(force) {
       for (const k0 of ['earned', 'broken', 'orders']) { const rows = await topFetch(k0, 'all'); const p = evOvertake(k0, rows); if (p.length) ovt.push({ k0, names: p, uids: p.uids || [] }); }
     }
     if (!ms.length && !ovt.length) return;
-    if (Date.now() - EV.post < 60000) return; // not more than a line a minute
     const nick = ACC.nick; let text = '';
     if (ms.length) text = nick + ': ' + ms.slice(0, 2).map(evMsText).join('  ·  ');
     if (ovt.length) {
