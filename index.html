@@ -402,7 +402,7 @@
     background: var(--panel); border: 1px solid var(--accent); box-shadow: 0 10px 40px rgba(10, 5, 20, 0.6); font-family: var(--font-display); font-size: 14px;
   }
   .toast { width: max-content; }
-  #orderMsg .bonus-hint { font-size: 11px; white-space: nowrap; }
+  #orderMsg .bonus-hint { display: block; font-size: 11px; white-space: normal; }
   .toast[hidden] { display: none; }
   .toast button { font-family: var(--font-display); font-size: 13px; padding: 6px 12px; border-radius: 999px; background: #4a3a5c; border: 1px solid var(--accent); color: var(--fg); }
   .toast.go #infoMsg { cursor: pointer; }
@@ -821,7 +821,7 @@
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы перенести его на другой телефон или если браузер всё забывает. Если ты вошла в аккаунт, файл хранит и вход: при загрузке ты сразу в аккаунте, поэтому не отправляй его посторонним.</div>
       </div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v313</div>
+      <div class="ver-tag" id="verTag">v314</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
