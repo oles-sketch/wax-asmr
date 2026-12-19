@@ -821,7 +821,7 @@
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы перенести его на другой телефон или если браузер всё забывает. Если ты вошла в аккаунт, файл хранит и вход: при загрузке ты сразу в аккаунте, поэтому не отправляй его посторонним.</div>
       </div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v314</div>
+      <div class="ver-tag" id="verTag">v315</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -10824,12 +10824,19 @@ function evRecords(pp) {
 }
 // who it has just overtaken on a board of all time (the board is a list of {uid,nick,v}, best first)
 function evOvertake(k0, rows) {
-  const me = rows.find(r => r.uid === ACC.uid); if (!me) return [];
+  const me = rows.find(r => r.uid === ACC.uid); if (!me) return null;
   const key = 'waxAsmrRk_' + ACC.uid + '_' + k0; let prev = null; try { prev = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { }
-  const above = rows.filter(r => r.v > me.v).map(r => r.uid), passed = []; passed.uids = []; // v299: passed.uids = who they are (for the push)
-  if (prev && me.v > prev.v) prev.above.forEach(u => { const r = rows.find(x => x.uid === u); if (r && r.v <= me.v && u !== ACC.uid) { passed.push(r.nick); passed.uids.push(u); } });
-  try { localStorage.setItem(key, JSON.stringify({ v: me.v, above })); } catch (e) { }
-  return passed;
+  const snapshot = { v: me.v, above: rows.filter(r => r.v > me.v).map(r => r.uid) };
+  const names = [], uids = [];
+  if (prev && me.v > prev.v && Array.isArray(prev.above)) prev.above.forEach(u => { const r = rows.find(x => x.uid === u); if (r && r.v <= me.v && u !== ACC.uid && !uids.includes(u)) { names.push(r.nick); uids.push(u); } });
+  // Do not advance the saved snapshot here: the event must first be safely written to chat.
+  return { k0, key, snapshot, names, uids };
+}
+function evOvertakeSave(items) { items.forEach(o => { try { localStorage.setItem(o.key, JSON.stringify(o.snapshot)); } catch (e) { } }); }
+function evEventId(items) {
+  const raw = items.map(o => o.k0 + ':' + o.snapshot.v + ':' + o.uids.slice().sort().join(',')).join('|');
+  let h = 2166136261; for (let i = 0; i < raw.length; i++) { h ^= raw.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return 'ovt_' + String(ACC.uid).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) + '_' + (h >>> 0).toString(36);
 }
 async function chatPostEvent(text, id, to) { // v299: `to` = the uids of those who were overtaken (the push goes to them only)
   const tok = await accToken(), ts = Date.now();
@@ -10903,21 +10910,40 @@ const EV_OVT = { broken: 'по сломанным за всё время', earne
 async function evRun(force) {
   if (!ACC.uid || EV.busy) return; EV.busy = true;
   try {
-    const ms = evMilestones(); let ovt = [];
-    // the boards are looked at not too often (they cost reads), and at once when there is something to announce
+    const ms = evMilestones(); let ovt = [], boardUpdates = [];
+    // The boards are looked at not too often (they cost reads), and at once when there is something to announce.
     if (ms.length || force || Date.now() - EV.board > 15 * 60000) {
+      for (const k0 of ['earned', 'broken', 'orders']) {
+        const rows = await topFetch(k0, 'all'), o = evOvertake(k0, rows);
+        if (o) { boardUpdates.push(o); if (o.uids.length) ovt.push(o); }
+      }
       EV.board = Date.now();
-      for (const k0 of ['earned', 'broken', 'orders']) { const rows = await topFetch(k0, 'all'); const p = evOvertake(k0, rows); if (p.length) ovt.push({ k0, names: p, uids: p.uids || [] }); }
     }
-    if (!ms.length && !ovt.length) return;
+    if (!ms.length && !ovt.length) { evOvertakeSave(boardUpdates); return; }
     const nick = ACC.nick; let text = '';
     if (ms.length) text = nick + ': ' + ms.slice(0, 2).map(evMsText).join('  ·  ');
+    const recipients = [...new Set(ovt.flatMap(o => o.uids))].slice(0, 4);
     if (ovt.length) {
-      const o = ovt[0], names = o.names.slice(0, 2).join(' и '), left = o.names.length > 1 ? 'остаются' : 'остаётся';
-      text = text ? text + '  ·  🚀 ' + names + ' ' + left + ' позади' : '🚀 ' + nick + ' вырывается вперёд ' + EV_OVT[o.k0] + ': ' + names + ' ' + left + ' позади';
+      const parts = ovt.map(o => {
+        const names = o.names.slice(0, 2).join(' и '), left = o.names.length > 1 ? 'остаются' : 'остаётся';
+        return EV_OVT[o.k0] + ': ' + names + ' ' + left + ' позади';
+      });
+      const line = '🚀 ' + nick + ' вырывается вперёд — ' + parts.join('; ');
+      text = text ? text + '  ·  ' + line : line;
     }
-    EV.post = Date.now(); await chatPostEvent(text, null, ovt.length ? ovt[0].uids.slice(0, 4).join(',') : '');
-  } catch (e) { /* events are a bonus: a failure is silent */ } finally { EV.busy = false; }
+    if (ovt.length) {
+      // A stable Firestore document ID makes a retry safe even if the first POST reached Firebase
+      // but its response was lost. HTTP 409 means that exact event already exists.
+      const id = evEventId(ovt);
+      try { await chatPostEvent(text, id, recipients.join(',')); }
+      catch (e) { if (!e || e.http !== 409) throw e; }
+      evOvertakeSave(boardUpdates);
+    } else {
+      await chatPostEvent(text, null, '');
+      evOvertakeSave(boardUpdates);
+    }
+    EV.post = Date.now();
+  } catch (e) { /* keep overtaking snapshots unchanged so a later check can retry */ } finally { EV.busy = false; }
 }
 setInterval(() => { if (ACC.uid && !document.hidden) chatLoad(); }, 25000);
 setTimeout(() => { if (ACC.uid) chatLoad(); }, 4000);
