@@ -6461,7 +6461,6 @@ function vivid(r, g, b) {
   const k = 1 + (SAT_BOOST - 1 + 1.5 * grey * light) * clamp(lum / 70, 0, 1);
   return [clamp(lum + (r - lum) * k, 0, 255), clamp(lum + (g - lum) * k, 0, 255), clamp(lum + (b - lum) * k, 0, 255)];
 }
-const ADDIN_REST = 0.88; // compromise between the original 0.86 and v311 0.90
 const KD = 13;                 // how much liquid one cube makes
 const CUBE_S = 0.17;           // half-size of a cube in plate units (the plate radius is 1)
 const BIN_START = 4;
@@ -7041,7 +7040,7 @@ function stUpdate(dt) {
     if (ST.mold && p.ox != null && !MASK[stCell(p.x, p.y)]) { p.x = p.ox; p.y = p.oy; p.vx = p.vy = 0; } // a mould wall stops add-ins too (v207)
     p.ox = p.x; p.oy = p.y;
     if (p.x * p.x + p.y * p.y > 0.9) { const d = Math.hypot(p.x, p.y); p.x *= 0.95 / d; p.y *= 0.95 / d; }
-    if (!ST.mold && !p.vx && !p.vy) { const rr = Math.hypot(p.x, p.y); if (rr > ADDIN_REST + 0.02) { const sl = Math.min(0.3 * dt, rr - ADDIN_REST) / rr; p.x -= p.x * sl; p.y -= p.y * sl; } } // add-in at the rim gently slides back toward the middle
+    if (!ST.mold && !p.vx && !p.vy) { const rr = Math.hypot(p.x, p.y); if (rr > 0.88) { const sl = Math.min(0.3 * dt, rr - 0.86) / rr; p.x -= p.x * sl; p.y -= p.y * sl; } } // v275: an add-in at the rim slides back toward the middle (0.3/s, so only a real stronger push outward keeps it at the wall; before v276 some were stuck for good)
     if (p.ex === 'eyes') {
       // the pupil rolls: it lags behind when the eye is pushed and settles toward the bottom
       const vx = p.lx == null ? 0 : (p.x - p.lx) / Math.max(dt, 0.001), vy = p.lx == null ? 0 : (p.y - p.ly) / Math.max(dt, 0.001);
@@ -8539,25 +8538,7 @@ function questTick() {
   const st = orderStatus(), dot = document.getElementById('ordDot');
   const ready = !!(st && st.done);
   { const gf = typeof giftFree === 'function' && giftFree(); dot.hidden = !(ready || gf); dot.classList.toggle('gift', !ready && gf); } if (typeof scrollDot !== 'undefined') { scrollDot.hidden = !ready; scrollBtn.classList.toggle('gold', fxOn('orders')); }
-  if (ready && !QS.ready) {
-    QS.ready = true; orderToastEl.hidden = !questEl.hidden;
-    const msg = document.getElementById('orderMsg');
-    msg.textContent = 'Заказ «' + st.o.n + '» готов!';
-    if (st.bonus && !st.bonusOk) {
-      const hints = {
-        free: ['руками', '#e8dff5'], freeze: ['морозом', '#83d9ff'],
-        heat: ['феном', '#ffc15c'], laser: ['лазером', '#c4a0ff'],
-        bomb: ['бомбой', '#ff8585']
-      };
-      const hint = hints[st.bonus.k] || ['инструментом', '#e8dff5'];
-      msg.appendChild(document.createTextNode(' Бонус за ломание '));
-      const method = document.createElement('span');
-      method.textContent = hint[0]; method.style.color = hint[1]; method.style.fontWeight = '700';
-      msg.appendChild(method);
-      msg.appendChild(document.createTextNode(' (+' + st.bonus.c + ' 🪙).'));
-    }
-    Snd.chime && Snd.chime();
-  }
+  if (ready && !QS.ready) { QS.ready = true; orderToastEl.hidden = !questEl.hidden; document.getElementById('orderMsg').textContent = 'Заказ «' + st.o.n + '» готов!'; Snd.chime && Snd.chime(); }
   if (!ready) { QS.ready = false; orderToastEl.hidden = true; }
   if (!questEl.hidden) orderToastEl.hidden = true;
   // achievements
@@ -10906,6 +10887,7 @@ async function evRun(force) {
       for (const k0 of ['earned', 'broken', 'orders']) { const rows = await topFetch(k0, 'all'); const p = evOvertake(k0, rows); if (p.length) ovt.push({ k0, names: p, uids: p.uids || [] }); }
     }
     if (!ms.length && !ovt.length) return;
+    if (Date.now() - EV.post < 60000) return; // not more than a line a minute
     const nick = ACC.nick; let text = '';
     if (ms.length) text = nick + ': ' + ms.slice(0, 2).map(evMsText).join('  ·  ');
     if (ovt.length) {
