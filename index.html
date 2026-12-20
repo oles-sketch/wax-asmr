@@ -821,7 +821,7 @@
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы перенести его на другой телефон или если браузер всё забывает. Если ты вошла в аккаунт, файл хранит и вход: при загрузке ты сразу в аккаунте, поэтому не отправляй его посторонним.</div>
       </div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v316</div>
+      <div class="ver-tag" id="verTag">v317</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -10777,7 +10777,7 @@ const EV_DAY = { b: [10, 25, 50, 100, 150, 250, 400], o: [5, 10, 20, 35, 50, 75,
 const EV_ALL = { b: [100, 250, 500, 1000], o: [10, 25, 50, 100, 150, 200, 300, 500, 750, 1000], c: [500, 1000, 2500, 5000, 10000] };
 const EV_TXT = { b: ['сломано', 'предмет', 'предмета', 'предметов'], o: ['выполнено', 'заказ', 'заказа', 'заказов'], c: ['заработано', 'монета', 'монеты', 'монет'] };
 function ruPl(n, f) { const a = n % 100, b = n % 10; return a >= 11 && a <= 14 ? f[2] : b === 1 ? f[0] : b >= 2 && b <= 4 ? f[1] : f[2]; }
-var EV = { t: 0, post: 0, busy: false };
+var EV = { t: 0, post: 0, busy: false, again: false, againForce: false };
 function evLoad() { try { return JSON.parse(localStorage.getItem('waxAsmrEv_' + ACC.uid) || 'null'); } catch (e) { return null; } }
 function evSave(r) { try { localStorage.setItem('waxAsmrEv_' + ACC.uid, JSON.stringify(r)); } catch (e) { } }
 const EV_STEP = { b: 200, o: 200, c: 5000 }; // all-time: after the last number the announcements go on in equal steps
@@ -10916,7 +10916,9 @@ async function sumRun() {
 }
 const EV_OVT = { broken: 'по сломанным за всё время', earned: 'по заработанным монетам за всё время', orders: 'по заказам за всё время' };
 async function evRun(force) {
-  if (!ACC.uid || EV.busy) return; EV.busy = true;
+  if (!ACC.uid) return;
+  if (EV.busy) { EV.again = true; EV.againForce = EV.againForce || !!force; return; }
+  EV.busy = true;
   try {
     const ms = evMilestones(); let ovt = [], boardUpdates = [];
     // A score change is the precise trigger: check that board right after the cloud save, not only on chat milestones or every 15 minutes.
@@ -10932,7 +10934,8 @@ async function evRun(force) {
     const recipients = [...new Set(ovt.flatMap(o => o.uids))].slice(0, 4);
     if (ovt.length) {
       const parts = ovt.map(o => {
-        const names = o.names.slice(0, 2).join(' и '), left = o.names.length > 1 ? 'остаются' : 'остаётся';
+        const names = o.names.slice(0, 2).join(' и ') + (o.names.length > 2 ? ' и ещё ' + (o.names.length - 2) : '');
+        const left = o.names.length > 1 ? 'остаются' : 'остаётся';
         return EV_OVT[o.k0] + ': ' + names + ' ' + left + ' позади';
       });
       const line = '🚀 ' + nick + ' вырывается вперёд — ' + parts.join('; ');
@@ -10950,7 +10953,14 @@ async function evRun(force) {
       evOvertakeSave(boardUpdates);
     }
     EV.post = Date.now();
-  } catch (e) { /* keep overtaking snapshots unchanged so a later check can retry */ } finally { EV.busy = false; }
+  } catch (e) { /* keep overtaking snapshots unchanged so a later check can retry */ }
+  finally {
+    EV.busy = false;
+    if (EV.again) {
+      const f = EV.againForce; EV.again = false; EV.againForce = false;
+      setTimeout(() => evRun(f), 0); // v317: do not lose a score update that arrived during an in-flight board check
+    }
+  }
 }
 setInterval(() => { if (ACC.uid && !document.hidden) chatLoad(); }, 25000);
 setTimeout(() => { if (ACC.uid) chatLoad(); }, 4000);
