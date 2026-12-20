@@ -10837,8 +10837,11 @@ function evOvertake(k0, rows, reconcile) {
   }
   const names = [], uids = [];
   rows.forEach(r => { if (passed.has(r.uid) && !uids.includes(r.uid)) { names.push(r.nick); uids.push(r.uid); } });
+  // Include the previous ranking snapshot in the event fingerprint, so a later genuine pass
+  // of the same player/category is distinguishable from a retry of this exact event.
+  const before = prev ? String(prev.v) + ':' + (Array.isArray(prev.above) ? prev.above.slice().sort().join(',') : '') : 'first';
   // Do not advance the saved snapshot here: the event must first be safely written to chat.
-  return { k0, key, snapshot, names, uids };
+  return { k0, key, snapshot, names, uids, before };
 }
 function evOvertakeSave(items) { items.forEach(o => { try { localStorage.setItem(o.key, JSON.stringify(o.snapshot)); } catch (e) { } }); }
 // Only fetch a board when this player's all-time score for it has changed since its last successful check.
@@ -10854,14 +10857,24 @@ function evOvertakeEventId(items) {
   let h = 2166136261; for (let i = 0; i < raw.length; i++) { h ^= raw.charCodeAt(i); h = Math.imul(h, 16777619); }
   return 'ovt_' + String(ACC.uid).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) + '_' + (h >>> 0).toString(36);
 }
+function evMilestoneKey(m) {
+  return 'ms:' + ((m.per === 'day' || m.per === 'rec') ? dayKey() : 'all') + ':' + m.per + ':' + m.k + ':' + m.n;
+}
+function evOvertakeKey(o) {
+  return 'ovt:' + o.k0 + ':' + (o.before || '') + ':' + o.snapshot.v + ':' + o.uids.slice().sort().join(',');
+}
+function evKeyHash(raw) {
+  let h = 2166136261; for (let i = 0; i < raw.length; i++) { h ^= raw.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(36);
+}
 function evEventId(ms, items) {
-  // Keep the established overtake ID unchanged when an event contains no milestones.
-  if (!ms.length) return evOvertakeEventId(items);
-  const parts = ms.map(m => 'ms:' + ((m.per === 'day' || m.per === 'rec') ? dayKey() : 'all') + ':' + m.per + ':' + m.k + ':' + m.n);
-  items.forEach(o => parts.push('ovt:' + o.k0 + ':' + o.snapshot.v + ':' + o.uids.slice().sort().join(',')));
-  const raw = parts.sort().join('|'); let h = 2166136261;
-  for (let i = 0; i < raw.length; i++) { h ^= raw.charCodeAt(i); h = Math.imul(h, 16777619); }
-  return 'evt_' + String(ACC.uid).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) + '_' + (h >>> 0).toString(36);
+  const keys = ms.map(evMilestoneKey).concat(items.map(evOvertakeKey));
+  const uid = String(ACC.uid).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+  return 'evt_' + uid + '_' + keys.map(evKeyHash).sort().join('_');
+}
+function evRecentHasKey(recent, key) {
+  const uid = String(ACC.uid).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40), prefix = 'evt_' + uid + '_', hash = evKeyHash(key);
+  return recent.some(r => r.id.startsWith(prefix) && r.id.slice(prefix.length).split('_').includes(hash));
 }
 async function evRecentOwn() {
   const tok = await accToken();
@@ -10967,12 +10980,19 @@ async function evRun(force) {
     // before composing the line, so already-announced parts are omitted but new ones still go out.
     const recent = await evRecentOwn(), today = dayKey();
     const freshMs = ms.filter(m => {
+      if (evRecentHasKey(recent, evMilestoneKey(m))) return false;
+      // Older releases did not store event fingerprints; retain a text fallback for their rows.
       const needle = evMsText(m), periodMatch = m.per !== 'day' && m.per !== 'rec';
       return !recent.some(r => (periodMatch || dayKey(r.ts) === today) && r.text.includes(needle));
     });
+    const legacyGroupId = ovt.length ? evOvertakeEventId(ovt) : '';
     const freshOvt = ovt.filter(o => {
-      const needle = evOvertakeText(o);
-      return !recent.some(r => r.text.includes(needle));
+      if (evRecentHasKey(recent, evOvertakeKey(o))) return false;
+      const singleLegacyId = evOvertakeEventId([o]);
+      // Match exact IDs from v319. A short text fallback handles older multi-board batches,
+      // but expires so a later genuine pass of the same player is not suppressed forever.
+      return !recent.some(r => r.id === singleLegacyId || (ovt.length > 1 && r.id === legacyGroupId) ||
+        (r.id.startsWith('ovt_') && Date.now() - r.ts < 2 * 3600e3 && r.text.includes(evOvertakeText(o))));
     });
     if (!freshMs.length && !freshOvt.length) { evSave(batch.snapshot); evOvertakeSave(boardUpdates); return; }
 
