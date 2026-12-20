@@ -13207,11 +13207,11 @@ function lvRenderTop(el) {
   el.appendChild(list);
   if (!LVO.err && rows.length > N && N < Math.min(TOPCAP, rows.length)) { const mb = h('button', 'top-ref', '▾ Показать ещё'); mb.type = 'button'; mb.addEventListener('click', () => { Snd.tick(0); LVO.n = (LVO.n || 10) + 10; renderQuest(); }); el.appendChild(mb); }
   const rf = h('button', 'top-ref', LVO.busy ? '…' : '↻ Обновить'); rf.type = 'button'; rf.disabled = LVO.busy; if (LVO.busy) rf.setAttribute('aria-busy', 'true');
-  rf.addEventListener('click', async () => {
+  rf.addEventListener('click', () => {
     if (LVO.busy) return;
     Snd.tick(0); rf.disabled = true; rf.textContent = '…'; rf.setAttribute('aria-busy', 'true');
-    await lvOnline(true);
-    if (rf.isConnected) { rf.disabled = LVO.busy; rf.textContent = LVO.busy ? '…' : '↻ Обновить'; if (!LVO.busy) rf.removeAttribute('aria-busy'); }
+    // Keep the loading state until lvRenderSoon's interaction-safe redraw, like renderTopSoon does for the other rankings.
+    lvOnline(true);
   }); el.appendChild(rf);
   el.appendChild(h('div', 'lv-note', 'Выше тот, у кого уровень больше; при одинаковом уровне выше тот, кто получил его раньше.'));
 }
