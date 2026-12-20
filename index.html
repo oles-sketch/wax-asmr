@@ -821,7 +821,7 @@
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы перенести его на другой телефон или если браузер всё забывает. Если ты вошла в аккаунт, файл хранит и вход: при загрузке ты сразу в аккаунте, поэтому не отправляй его посторонним.</div>
       </div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v320</div>
+      <div class="ver-tag" id="verTag">v321</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -11173,7 +11173,7 @@ function renderGift(root) {
   root.appendChild(h('div', 'sheet-title', 'Подарок дня'));
   const free = giftFree(), got = QS.gw && stkInfo(QS.gw);
   root.appendChild(h('div', 'opt-note', free
-    ? 'Выбери, что пополнить сегодня: можно одно. Пополняет до лимита, а если запас уже выше, добавляет сверху. Если не выберешь, подарок сработает сам, когда что-то закончится.'
+    ? 'Выбери, что пополнить сегодня: можно одно. Подарок даёт фиксированное число или доводит до лимита — что больше. Если не выберешь, сработает сам, когда что-то закончится.'
     : '🎁 Подарок на сегодня уже забран' + (got ? ': ' + got.n : '') + '. Завтра будет новый.'));
   giftKeys().forEach(key => {
     const i = stkInfo(key), v = stkGet(key), add = giftAmount(key), card = h('div', 'ach'), top = h('div', 'ach-top');
@@ -13152,7 +13152,7 @@ function lvFixPanel(el) {
 }
 
 /* ----- online (v242): the level goes into the player card (lx = XP, lb = the badge on) and the other players see it by the nick; the top of levels ----- */
-var LVO = { t: 0, busy: false, rows: [], map: {}, err: '' };
+var LVO = { t: 0, busy: false, rows: [], map: {}, err: '', rt: 0 };
 function lvCard() { if (!lvOn()) return null; const L = lvGet(); if (!L.lt && L.xp > 0) L.lt = Date.now(); return { lx: fvI(L.xp | 0), lb: fvI(L.b | 0), lt: fvI(Math.floor(L.lt || 0)) }; } // lt: when the current level was reached (of two people with one level the earlier one is higher)
 async function lvOnline(force) {
   if (!lvOn() || !ACC.uid || LVO.busy || (!force && Date.now() - LVO.t < 45000)) return;
@@ -13167,9 +13167,19 @@ async function lvOnline(force) {
 }
 function lvBadgeOf(uid) { if (uid && uid === ACC.uid) { const L = lvGet(); return L.b | 0; } const r = LVO.map[uid]; return r ? r.b | 0 : 0; }
 function lvNickBadge(uid) { if (!lvOn()) return null; const b = lvBadgeOf(uid); return b > 0 && LV_SHAPES[b] ? lvBadgeEl(b, 17) : null; }
+function lvRenderSoon() {
+  clearTimeout(LVO.rt);
+  const draw = () => {
+    if (questEl.hidden || QTAB !== 'lvl') return;
+    const wait = 1200 - (Date.now() - QTOUCH);
+    if (wait > 0) { LVO.rt = setTimeout(draw, Math.min(300, wait + 20)); return; }
+    renderQuest();
+  };
+  LVO.rt = setTimeout(draw, 30);
+}
 function lvRefreshViews() { // the badges that arrived late are put beside the nicks that are already on the screen
   document.querySelectorAll('.chat-n[data-uid]').forEach(n => { if (n.querySelector('.lvb-w')) return; const b = lvNickBadge(n.dataset.uid); if (b) { const nb = n.querySelector('.ny-badge'); if (nb) n.insertBefore(b, nb); else n.appendChild(b); } });
-  if (!questEl.hidden && (QTAB === 'top' || QTAB === 'lvl') && Date.now() - QTOUCH > 1200 && !(QTAB === 'top' && CHAT.view === 'chat')) { if (QTAB === 'top') renderTopSoon(); else renderQuest(); }
+  if (!questEl.hidden && (QTAB === 'top' || QTAB === 'lvl') && !(QTAB === 'top' && CHAT.view === 'chat')) { if (QTAB === 'top') renderTopSoon(); else lvRenderSoon(); }
 }
 function lvRenderTop(el) {
   if (!ACC.uid) { const w = h('div', 'opt-note'); w.textContent = 'Чтобы попасть в топ уровней, нужен аккаунт (в «Лидерах» вверху).'; el.appendChild(w); return; }
@@ -13196,7 +13206,13 @@ function lvRenderTop(el) {
   }
   el.appendChild(list);
   if (!LVO.err && rows.length > N && N < Math.min(TOPCAP, rows.length)) { const mb = h('button', 'top-ref', '▾ Показать ещё'); mb.type = 'button'; mb.addEventListener('click', () => { Snd.tick(0); LVO.n = (LVO.n || 10) + 10; renderQuest(); }); el.appendChild(mb); }
-  const rf = h('button', 'top-ref', LVO.busy ? '…' : '↻ Обновить'); rf.type = 'button'; rf.addEventListener('click', () => { Snd.tick(0); lvOnline(true); }); el.appendChild(rf);
+  const rf = h('button', 'top-ref', LVO.busy ? '…' : '↻ Обновить'); rf.type = 'button'; rf.disabled = LVO.busy; if (LVO.busy) rf.setAttribute('aria-busy', 'true');
+  rf.addEventListener('click', async () => {
+    if (LVO.busy) return;
+    Snd.tick(0); rf.disabled = true; rf.textContent = '…'; rf.setAttribute('aria-busy', 'true');
+    await lvOnline(true);
+    if (rf.isConnected) { rf.disabled = LVO.busy; rf.textContent = LVO.busy ? '…' : '↻ Обновить'; if (!LVO.busy) rf.removeAttribute('aria-busy'); }
+  }); el.appendChild(rf);
   el.appendChild(h('div', 'lv-note', 'Выше тот, у кого уровень больше; при одинаковом уровне выше тот, кто получил его раньше.'));
 }
 /* ---------- v299: real notifications. The phone gets a push token from Firebase Cloud Messaging and keeps it in the base (push/<uid>);
