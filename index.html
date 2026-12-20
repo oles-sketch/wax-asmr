@@ -821,7 +821,7 @@
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы перенести его на другой телефон или если браузер всё забывает. Если ты вошла в аккаунт, файл хранит и вход: при загрузке ты сразу в аккаунте, поэтому не отправляй его посторонним.</div>
       </div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v319</div>
+      <div class="ver-tag" id="verTag">v320</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -10795,7 +10795,7 @@ function evMilestones() {
       if (cur.a[k] > old.a[k]) out.push({ k, per: 'all', n: evThr(EV_ALL[k], cur.a[k], EV_STEP[k]) });
     }
   }
-  evSave(cur); return out.concat(evRecords(pp));
+  return { items: out.concat(evRecords(pp)), snapshot: cur };
 }
 function evMsText(m) { const w = EV_TXT[m.k]; if (m.per === 'rec') return '🏅 личный рекорд дня: ' + w[0] + ' ' + evFmt(m.n) + ' ' + ruPl(m.n, w.slice(1)); return (m.k === 'c' ? '🪙 ' : m.k === 'b' ? '💥 ' : '📋 ') + (m.per === 'day' ? 'за сегодня ' : 'всего ') + w[0] + ' ' + evFmt(m.n) + ' ' + ruPl(m.n, w.slice(1)); }
 // a personal record of the day: today beats the best day so far (said once a day per kind, and only when the old record was worth something)
@@ -10849,10 +10849,32 @@ function evNeedsBoard(k0, force) {
   let prev = null; try { prev = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { }
   return force || !prev || !Number.isFinite(+prev.v) || evScore(k0) !== (+prev.v);
 }
-function evEventId(items) {
+function evOvertakeEventId(items) {
   const raw = items.map(o => o.k0 + ':' + o.snapshot.v + ':' + o.uids.slice().sort().join(',')).join('|');
   let h = 2166136261; for (let i = 0; i < raw.length; i++) { h ^= raw.charCodeAt(i); h = Math.imul(h, 16777619); }
   return 'ovt_' + String(ACC.uid).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) + '_' + (h >>> 0).toString(36);
+}
+function evEventId(ms, items) {
+  // Keep the established overtake ID unchanged when an event contains no milestones.
+  if (!ms.length) return evOvertakeEventId(items);
+  const parts = ms.map(m => 'ms:' + ((m.per === 'day' || m.per === 'rec') ? dayKey() : 'all') + ':' + m.per + ':' + m.k + ':' + m.n);
+  items.forEach(o => parts.push('ovt:' + o.k0 + ':' + o.snapshot.v + ':' + o.uids.slice().sort().join(',')));
+  const raw = parts.sort().join('|'); let h = 2166136261;
+  for (let i = 0; i < raw.length; i++) { h ^= raw.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return 'evt_' + String(ACC.uid).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) + '_' + (h >>> 0).toString(36);
+}
+async function evRecentOwn() {
+  const tok = await accToken();
+  const j = await fbFetch(FB_DOC + ':runQuery', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'chat' }], orderBy: [{ field: { fieldPath: 'ts' }, direction: 'DESCENDING' }], limit: 300 } }) });
+  return (j || []).filter(r => r.document).map(r => {
+    const f = r.document.fields || {};
+    return { id: r.document.name.split('/').pop(), uid: fgS(f, 'uid'), text: fgS(f, 'text'), ts: fgI(f, 'ts'), k: fgS(f, 'k') };
+  }).filter(r => r.uid === ACC.uid && r.k === 'e');
+}
+function evOvertakeText(o) {
+  const names = o.names.slice(0, 2).join(' и ') + (o.names.length > 2 ? ' и ещё ' + (o.names.length - 2) : '');
+  const left = o.names.length > 1 ? 'остаются' : 'остаётся';
+  return EV_OVT[o.k0] + ': ' + names + ' ' + left + ' позади';
 }
 async function chatPostEvent(text, id, to) { // v299: `to` = the uids of those who were overtaken (the push goes to them only)
   const tok = await accToken(), ts = Date.now();
@@ -10928,7 +10950,7 @@ async function evRun(force) {
   if (EV.busy) { EV.again = true; EV.againForce = EV.againForce || !!force; return; }
   EV.busy = true;
   try {
-    const ms = evMilestones(); let ovt = [], boardUpdates = [];
+    const batch = evMilestones(), ms = batch.items; let ovt = [], boardUpdates = [];
     const forMetric = { c: 'earned', b: 'broken', o: 'orders' };
     const milestoneBoards = new Set(ms.map(m => forMetric[m.k]).filter(Boolean));
     // Check a changed score immediately; also reconcile its board on a matching chat milestone.
@@ -10939,32 +10961,37 @@ async function evRun(force) {
       const rows = await topFetch(k0, 'all'), o = evOvertake(k0, rows, reconcile);
       if (o) { boardUpdates.push(o); if (o.uids.length) ovt.push(o); }
     }
-    if (!ms.length && !ovt.length) { evOvertakeSave(boardUpdates); return; }
+    if (!ms.length && !ovt.length) { evSave(batch.snapshot); evOvertakeSave(boardUpdates); return; }
+
+    // A second installation can have an older local milestone snapshot. Check recent server chat
+    // before composing the line, so already-announced parts are omitted but new ones still go out.
+    const recent = await evRecentOwn(), today = dayKey();
+    const freshMs = ms.filter(m => {
+      const needle = evMsText(m), periodMatch = m.per !== 'day' && m.per !== 'rec';
+      return !recent.some(r => (periodMatch || dayKey(r.ts) === today) && r.text.includes(needle));
+    });
+    const freshOvt = ovt.filter(o => {
+      const needle = evOvertakeText(o);
+      return !recent.some(r => r.text.includes(needle));
+    });
+    if (!freshMs.length && !freshOvt.length) { evSave(batch.snapshot); evOvertakeSave(boardUpdates); return; }
+
     const nick = ACC.nick; let text = '';
-    if (ms.length) text = nick + ': ' + ms.slice(0, 2).map(evMsText).join('  ·  ');
-    const recipients = [...new Set(ovt.flatMap(o => o.uids))].slice(0, 4);
-    if (ovt.length) {
-      const parts = ovt.map(o => {
-        const names = o.names.slice(0, 2).join(' и ') + (o.names.length > 2 ? ' и ещё ' + (o.names.length - 2) : '');
-        const left = o.names.length > 1 ? 'остаются' : 'остаётся';
-        return EV_OVT[o.k0] + ': ' + names + ' ' + left + ' позади';
-      });
-      const line = '🚀 ' + nick + ' вырывается вперёд — ' + parts.join('; ');
+    if (freshMs.length) text = nick + ': ' + freshMs.slice(0, 2).map(evMsText).join('  ·  ');
+    const recipients = [...new Set(freshOvt.flatMap(o => o.uids))].slice(0, 4);
+    if (freshOvt.length) {
+      const line = '🚀 ' + nick + ' вырывается вперёд — ' + freshOvt.map(evOvertakeText).join('; ');
       text = text ? text + '  ·  ' + line : line;
     }
-    if (ovt.length) {
-      // A stable Firestore document ID makes a retry safe even if the first POST reached Firebase
-      // but its response was lost. HTTP 409 means that exact event already exists.
-      const id = evEventId(ovt);
-      try { await chatPostEvent(text, id, recipients.join(',')); }
-      catch (e) { if (!e || e.http !== 409) throw e; }
-      evOvertakeSave(boardUpdates);
-    } else {
-      await chatPostEvent(text, null, '');
-      evOvertakeSave(boardUpdates);
-    }
+    // One combined line keeps milestones and overtaking together whenever they are detected in the same run.
+    // Stable IDs make a retry safe; the chat lookup above also filters overlapping events from another device.
+    const id = evEventId(freshMs, freshOvt);
+    try { await chatPostEvent(text, id, recipients.join(',')); }
+    catch (e) { if (!e || e.http !== 409) throw e; }
+    evSave(batch.snapshot);
+    evOvertakeSave(boardUpdates);
     EV.post = Date.now();
-  } catch (e) { /* keep overtaking snapshots unchanged so a later check can retry */ }
+  } catch (e) { /* keep event snapshots unchanged so a later check can retry */ }
   finally {
     EV.busy = false;
     if (EV.again) {
