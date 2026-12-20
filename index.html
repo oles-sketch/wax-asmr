@@ -821,7 +821,7 @@
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы перенести его на другой телефон или если браузер всё забывает. Если ты вошла в аккаунт, файл хранит и вход: при загрузке ты сразу в аккаунте, поэтому не отправляй его посторонним.</div>
       </div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v317</div>
+      <div class="ver-tag" id="verTag">v318</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -10823,12 +10823,12 @@ function evRecords(pp) {
   return out;
 }
 // who it has just overtaken on a board of all time (the board is a list of {uid,nick,v}, best first)
-function evOvertake(k0, rows) {
+function evOvertake(k0, rows, reconcile) {
   const me = rows.find(r => r.uid === ACC.uid); if (!me) return null;
   const key = 'waxAsmrRk_' + ACC.uid + '_' + k0; let prev = null; try { prev = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { }
   const snapshot = { v: me.v, above: rows.filter(r => r.v > me.v).map(r => r.uid) };
   const names = [], uids = [];
-  if (prev && me.v > prev.v && Array.isArray(prev.above)) prev.above.forEach(u => { const r = rows.find(x => x.uid === u); if (r && r.v <= me.v && u !== ACC.uid && !uids.includes(u)) { names.push(r.nick); uids.push(u); } });
+  if (prev && (me.v > prev.v || reconcile) && Array.isArray(prev.above)) prev.above.forEach(u => { const r = rows.find(x => x.uid === u); if (r && r.v <= me.v && u !== ACC.uid && !uids.includes(u)) { names.push(r.nick); uids.push(u); } });
   // Do not advance the saved snapshot here: the event must first be safely written to chat.
   return { k0, key, snapshot, names, uids };
 }
@@ -10921,11 +10921,14 @@ async function evRun(force) {
   EV.busy = true;
   try {
     const ms = evMilestones(); let ovt = [], boardUpdates = [];
-    // A score change is the precise trigger: check that board right after the cloud save, not only on chat milestones or every 15 minutes.
-    // This catches quick passes/re-passes without querying unrelated boards on every save.
+    const forMetric = { c: 'earned', b: 'broken', o: 'orders' };
+    const milestoneBoards = new Set(ms.map(m => forMetric[m.k]).filter(Boolean));
+    // Check a changed score immediately; also reconcile its board on a matching chat milestone.
+    // The milestone retry catches a peer's cloud update that arrived after the previous ranking read.
     for (const k0 of ['earned', 'broken', 'orders']) {
-      if (!evNeedsBoard(k0, force)) continue;
-      const rows = await topFetch(k0, 'all'), o = evOvertake(k0, rows);
+      const reconcile = !!force || milestoneBoards.has(k0);
+      if (!evNeedsBoard(k0, reconcile)) continue;
+      const rows = await topFetch(k0, 'all'), o = evOvertake(k0, rows, reconcile);
       if (o) { boardUpdates.push(o); if (o.uids.length) ovt.push(o); }
     }
     if (!ms.length && !ovt.length) { evOvertakeSave(boardUpdates); return; }
