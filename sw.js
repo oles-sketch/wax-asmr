@@ -21,8 +21,8 @@ self.addEventListener('push', e => {
       const prev = (old[0] && old[0].data) || {}, lines = (prev.lines || []).slice();
       lines.push({ n: String(d.title || '').replace(/^💬\s*/, ''), t: d.body || '' }); while (lines.length > 3) lines.shift();
       const cnt = (prev.cnt || 0) + 1, same = lines.every(l => l.n === lines[0].n);
-      // Android can flatten newlines in the collapsed view; mark each following sender in a mixed chat.
-      opt.body = lines.map((l, i) => (i && !same ? '· ' : '') + (same ? l.t : l.n + ': ' + l.t)).join('\n'); opt.data = { lines, cnt };
+      // Android can flatten newlines in the collapsed view; prefix every sender in a mixed chat.
+      opt.body = lines.map(l => same ? l.t : '· ' + l.n + ': ' + l.t).join('\n'); opt.data = { lines, cnt };
       return self.registration.showNotification('💬 ' + (same ? lines[0].n : 'Чат') + (cnt > 1 ? ' (' + cnt + ')' : ''), opt);
     });
   });
