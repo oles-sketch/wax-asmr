@@ -8144,7 +8144,7 @@ function layerFx(L) {
   const f = [];
   if (L.sp > 0.15) f.push('glitter');
   if (L.ex) { if (L.ex.foil > 0.1) f.push('foil'); if (L.ex.sugar > 0.1) f.push('sugar'); if (L.ex.confetti > 0.1) f.push('confetti'); if (L.ex.flake > 0.1) f.push('flake'); if (L.ex.foam > 0.1) f.push('foam'); if (L.ex.eyes > 0.1) f.push('eyes'); if (L.ex.shroom > 0.1) f.push('shroom'); }
-  if (L.pearl > 0.1) f.push('pearl'); if (L.gloss > 0.1) f.push('gloss'); if (L.neon > 0.1) f.push('neon'); if (L.clear >= 0.15 && L.type !== 'glass') { f.push('clear'); f.push('glass'); } if (L.pr) SPEC.forEach(sp => { if (layerPr(L, sp.id) >= SPEC_TAG) f.push(sp.id); }); if (L.oil > 0.2) f.push('scent'); if (L.charm) f.push('charm');
+  if (L.pearl > 0.1) f.push('pearl'); if (L.gloss > 0.1) f.push('gloss'); if (L.neon > 0.1) f.push('neon'); if (L.clear > 0.3 && L.type !== 'glass') { f.push('clear'); f.push('glass'); } if (L.pr) SPEC.forEach(sp => { if (layerPr(L, sp.id) >= SPEC_TAG) f.push(sp.id); }); if (L.oil > 0.2) f.push('scent'); if (L.charm) f.push('charm');
   if (L.type === 'glass') f.push('glass'); if (L.type === 'grad') f.push('grad'); if (L.type === 'rainbow') f.push('rainbow'); if (L.type === 'cosmos') f.push('cosmos'); if (L.type === 'gold') f.push('gold');
   return f;
 }
