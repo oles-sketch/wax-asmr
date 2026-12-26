@@ -1,0 +1,13 @@
+// Воск ASMR: настройки для автодеплоя воркера wax-push из GitHub (Cloudflare → Workers & Pages → wax-push → Settings → Builds).
+// Имя должно совпадать с именем воркера в Cloudflare, иначе создастся второй воркер.
+{
+  "name": "wax-push",
+  "main": "worker.js",
+  "compatibility_date": "2025-09-01",
+  // расписания те же, что стояли в панели: раз в минуту — чат, в 07:00 UTC (10:00 по Москве) — напоминание о подарке
+  "triggers": { "crons": ["* * * * *", "0 7 * * *"] },
+  // переменные, заведённые в панели, не стирать; секрет SA_JSON деплой и так не трогает
+  "keep_vars": true,
+  // логи (Observability) остаются включёнными
+  "observability": { "enabled": true }
+}
