@@ -7421,10 +7421,12 @@ function stRoundRect(x, y, w, h, r) {
 }
 // v329: an empty slot of the shelf still shows which colour lives there: a see-through cube, a dashed frame in that colour and «×0» (a tap on the slot opens the shop on that colour)
 function stEmptyBin(b, i, hw) {
-  const col = STCOL[i], rgb = hexRgb(col), lite = mixRgb(rgb, WHITE, 0.35).map(Math.round), cx = b.x + b.w / 2, cy = b.y + b.h * 0.42;
-  sg.setLineDash([3, 3]); sg.lineWidth = 1; sg.strokeStyle = 'rgba(' + lite.join(',') + ',0.6)'; stRoundRect(b.x + 3, b.y + 3, b.w - 6, b.h - 6, 7); sg.stroke(); sg.setLineDash([]);
-  stCube(cx, cy, hw, col, 0, 0, 0.45);
-  if (0.3 * rgb[0] + 0.59 * rgb[1] + 0.11 * rgb[2] < 70) { const hh = hw * 0.62; sg.strokeStyle = 'rgba(' + lite.join(',') + ',0.45)'; sg.lineWidth = 1; stRoundRect(cx - hw, cy - hh, hw * 2, hh * 2 + hw * 0.6, hw * 0.14); sg.stroke(); } // a very dark colour (black) would melt into the background
+  // the frame stops above the «×0» line, so the label sits under it at the same height as the «×n» of the other slots (it used to run right along the dashed line)
+  // a cube drawn at py spans from py - 0.62·hw (top face) to py + 1.42·hw (bottom of the side), so its visual middle is 0.4·hw below py
+  const col = STCOL[i], rgb = hexRgb(col), lite = mixRgb(rgb, WHITE, 0.35).map(Math.round), cx = b.x + b.w / 2, fh = b.h - 6 - 14, cy = b.y + 3 + fh / 2 - hw * 0.4;
+  sg.setLineDash([3, 3]); sg.lineWidth = 1; sg.strokeStyle = 'rgba(' + lite.join(',') + ',0.6)'; stRoundRect(b.x + 3, b.y + 3, b.w - 6, fh, 7); sg.stroke(); sg.setLineDash([]);
+  const dark = 0.3 * rgb[0] + 0.59 * rgb[1] + 0.11 * rgb[2] < 70; // a very dark colour (black) at 45% would melt into the background, so it is less see-through
+  stCube(cx, cy, hw, col, 0, 0, dark ? 0.8 : 0.45);
   sg.fillStyle = 'rgba(244,236,247,0.45)'; sg.font = '600 11px Fredoka, system-ui, sans-serif'; sg.textAlign = 'center'; sg.fillText('×0', cx, b.y + b.h - 4);
 }
 function stCube(px, py, hw, color, soft, hits, alpha) {
