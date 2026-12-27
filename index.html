@@ -823,7 +823,7 @@
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы продолжить на другом телефоне или если браузер всё забывает. Если ты в аккаунте, в файле только вход: открой его, и прогресс придёт из облака. Не отправляй такой файл посторонним. Без аккаунта в файле весь прогресс.</div>
       </div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v328</div>
+      <div class="ver-tag" id="verTag">v329</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -7419,6 +7419,14 @@ function stRoundRect(x, y, w, h, r) {
   sg.beginPath(); sg.moveTo(x + rr, y); sg.arcTo(x + w, y, x + w, y + h, rr); sg.arcTo(x + w, y + h, x, y + h, rr);
   sg.arcTo(x, y + h, x, y, rr); sg.arcTo(x, y, x + w, y, rr); sg.closePath();
 }
+// v329: an empty slot of the shelf still shows which colour lives there: a see-through cube, a dashed frame in that colour and «×0» (a tap on the slot opens the shop on that colour)
+function stEmptyBin(b, i, hw) {
+  const col = STCOL[i], rgb = hexRgb(col), lite = mixRgb(rgb, WHITE, 0.35).map(Math.round), cx = b.x + b.w / 2, cy = b.y + b.h * 0.42;
+  sg.setLineDash([3, 3]); sg.lineWidth = 1; sg.strokeStyle = 'rgba(' + lite.join(',') + ',0.6)'; stRoundRect(b.x + 3, b.y + 3, b.w - 6, b.h - 6, 7); sg.stroke(); sg.setLineDash([]);
+  stCube(cx, cy, hw, col, 0, 0, 0.45);
+  if (0.3 * rgb[0] + 0.59 * rgb[1] + 0.11 * rgb[2] < 70) { const hh = hw * 0.62; sg.strokeStyle = 'rgba(' + lite.join(',') + ',0.45)'; sg.lineWidth = 1; stRoundRect(cx - hw, cy - hh, hw * 2, hh * 2 + hw * 0.6, hw * 0.14); sg.stroke(); } // a very dark colour (black) would melt into the background
+  sg.fillStyle = 'rgba(244,236,247,0.45)'; sg.font = '600 11px Fredoka, system-ui, sans-serif'; sg.textAlign = 'center'; sg.fillText('×0', cx, b.y + b.h - 4);
+}
 function stCube(px, py, hw, color, soft, hits, alpha) {
   const base = hexRgb(color), hh = hw * 0.62, side = hw * 0.8 * (1 - soft * 0.55);
   sg.save(); sg.globalAlpha = alpha == null ? 1 : alpha;
@@ -7587,15 +7595,16 @@ function stDraw() {
   ST.bins.forEach((b, i) => {
     if (((i / SHELF_PAGE) | 0) !== ST.page) return;
     sg.fillStyle = 'rgba(255,255,255,0.05)'; stRoundRect(b.x, b.y, b.w, b.h, 8); sg.fill();
-    const n = ST.nbin[i];
-    if (!n) { sg.setLineDash([3, 3]); sg.strokeStyle = 'rgba(255,255,255,0.18)'; stRoundRect(b.x + 3, b.y + 3, b.w - 6, b.h - 6, 7); sg.stroke(); sg.setLineDash([]); return; }
-    const hw = Math.min(10, b.w * 0.2);
-    for (let q = 0; q < Math.min(n, 4); q++) {
-      const col = q % 2, row = (q / 2) | 0;
-      stCube(b.x + b.w / 2 + (col ? hw * 1.15 : -hw * 1.15), b.y + b.h * 0.34 + row * hw * 1.7, hw, STCOL[i], 0, 0);
+    const n = ST.nbin[i], hw = Math.min(10, b.w * 0.2);
+    if (!n) stEmptyBin(b, i, hw); // v329: the slot shows its colour even when empty (and a locked empty slot keeps its lock below)
+    else {
+      for (let q = 0; q < Math.min(n, 4); q++) {
+        const col = q % 2, row = (q / 2) | 0;
+        stCube(b.x + b.w / 2 + (col ? hw * 1.15 : -hw * 1.15), b.y + b.h * 0.34 + row * hw * 1.7, hw, STCOL[i], 0, 0);
+      }
+      sg.fillStyle = 'rgba(244,236,247,0.75)'; sg.font = '600 11px Fredoka, system-ui, sans-serif'; sg.textAlign = 'center';
+      sg.fillText('×' + n, b.x + b.w / 2, b.y + b.h - 4);
     }
-    sg.fillStyle = 'rgba(244,236,247,0.75)'; sg.font = '600 11px Fredoka, system-ui, sans-serif'; sg.textAlign = 'center';
-    sg.fillText('×' + n, b.x + b.w / 2, b.y + b.h - 4);
     { const spc = STSPEC[STCOL[i]]; if (spc) { sg.font = '12px system-ui'; sg.textAlign = 'right'; sg.fillText(spc.e, b.x + b.w - 2, b.y + 13); sg.textAlign = 'center'; } }
     if (binLocked(i)) { sg.fillStyle = 'rgba(32,22,44,0.62)'; stRoundRect(b.x, b.y, b.w, b.h, 8); sg.fill(); sg.font = '16px system-ui'; sg.fillStyle = '#fff'; sg.fillText('🔒', b.x + b.w / 2, b.y + b.h * 0.58); }
   });
@@ -8710,24 +8719,35 @@ function orderStatus() {
   const bonus = bn ? { k: QS.order.bonus, t: bn.t, c: bn.c * (QS.order.vip ? VIP_K : 1), ok: full, prog: !!(lt && !lt.bad && !full && lt.used.length) } : null;
   return { o, rows, info, body, done, solid, bonus, bonusOk: full };
 }
-// a cube for the shelf as a reward: mostly a random one, but now and then one of the colours that are scarce (the fewest in the bin, or none at all). Nothing about this is announced
+// a cube for the shelf as a reward: mostly a random one (any colour, locked packs included — a little teaser to buy them), but now and then one of the open colours that are scarce
+// (the fewest in the bin, or none at all). Nothing about this is announced.
+// v329: a colour that already has CUBE_CAP cubes gets no more from orders — the cube goes to another colour; purchases and cases are not capped. -1 = every colour is full
+var CUBE_CAP = 25, CUBE_FULL_COIN = 3;
 function rewardCube() {
-  if (Math.random() < 0.3) {
-    const open = []; for (let i = 0; i < ST.nbin.length; i++) if (!binLocked(i)) open.push(i);
-    if (open.length > 4) { open.sort((a, b) => ST.nbin[a] - ST.nbin[b] || Math.random() - 0.5); return open[(Math.random() * 4) | 0]; }
-  }
-  return (Math.random() * ST.nbin.length) | 0;
+  const room = [], open = [];
+  for (let i = 0; i < ST.nbin.length; i++) if (ST.nbin[i] < CUBE_CAP) { room.push(i); if (!binLocked(i)) open.push(i); }
+  if (!room.length) return -1;
+  if (Math.random() < 0.3 && open.length > 4) { open.sort((a, b) => ST.nbin[a] - ST.nbin[b] || Math.random() - 0.5); return open[(Math.random() * 4) | 0]; }
+  return room[(Math.random() * room.length) | 0];
+}
+// v329: n reward cubes for the shelf; the ones that found no room (every colour at CUBE_CAP) turn into coins. Returns the words for the toast
+function giveCubes(n) {
+  let got = 0, extra = 0;
+  for (let i = 0; i < n; i++) { const b = rewardCube(); if (b < 0) extra++; else { ST.nbin[b]++; got++; } }
+  if (extra) addCoins(extra * CUBE_FULL_COIN);
+  const w = (k) => k + ' ' + (k % 10 === 1 && k % 100 !== 11 ? 'кубик' : k % 10 >= 2 && k % 10 <= 4 && (k % 100 < 10 || k % 100 >= 20) ? 'кубика' : 'кубиков');
+  return { got, extra, coins: extra * CUBE_FULL_COIN, txt: got ? '+' + w(got) + ' на полку' : '', full: extra ? 'полка полна: ещё +' + (extra * CUBE_FULL_COIN) + ' 🪙 вместо ' + extra + (extra % 10 === 1 && extra % 100 !== 11 ? ' кубика' : ' кубиков') : '' };
 }
 function orderHandIn() {
   const st = orderStatus(); if (!st || !st.done) return;
   const vipK = QS.order && QS.order.vip ? VIP_K : 1, n = ORD_REWARD[st.o.d] * vipK, bc = st.bonusOk ? st.bonus.c : 0;
-  for (let i = 0; i < n; i++) ST.nbin[rewardCube()]++;
+  const gc = giveCubes(n);
   addCoins(ORD_COIN[st.o.d] * vipK + bc); Q.stat('orders'); if (typeof lvOrder === 'function') lvOrder(st.o.d, vipK > 1, false);
   G.twist = 0; G.freezeP = 0; G.twistBusy = false;
   G.layers = []; G.pieces = null; G.justCleared = true; G.cool = 1; G.committed = false; if (typeof sqRestore === 'function') sqRestore(); rebuildShell(); G.air = [];
   Snd.init(); Snd.chime(); setTimeout(() => Snd.chime(), 180);
   orderNew(); saveNow();
-  showInfo((vipK > 1 ? '⭐ VIP-заказ сдан! ' : 'Заказ сдан! ') + '+' + n + ' ' + (n < 5 ? 'кубика' : 'кубиков') + ' на полку, +' + (ORD_COIN[st.o.d] * vipK + bc) + ' 🪙' + (bc ? ' (бонус +' + bc + ')' : ''), 3400);
+  showInfo((vipK > 1 ? '⭐ VIP-заказ сдан! ' : 'Заказ сдан! ') + (gc.txt ? gc.txt + ', ' : '') + '+' + (ORD_COIN[st.o.d] * vipK + bc) + ' 🪙' + (bc ? ' (бонус +' + bc + ')' : '') + (gc.full ? ', ' + gc.full : ''), gc.full ? 4600 : 3400);
   renderQuest(); questTick();
 }
 
@@ -12293,12 +12313,12 @@ function mixoDraw(cv, o, size) {
 }
 function mixoDeliver() {
   const o = mixoCur(); if (!o) return; const sc = mixoScore(o), rw = mixoReward(o, sc.pct);
-  addCoins(rw.coins); for (let i = 0; i < rw.cubes; i++) ST.nbin[rewardCube()]++;
+  addCoins(rw.coins); const gc = giveCubes(rw.cubes);
   Q.stat('orders'); if (typeof lvOrder === 'function') lvOrder(o.rt || o.d, false, true);
   ST.parts.length = 0; stEmptyPlate(); ST.V = 0; stSpecReset(); ST.oil = 0; ST.gloss = 0; ST.neon = 0; ST.clear = 0; ST.wisps.length = 0; ST.snap = null;
   Snd.init(); Snd.chime(); setTimeout(() => Snd.chime(), 180);
   mixoNew(); saveNow(); mixoPeekDraw();
-  showInfo('Жижа сдана: совпадение ' + sc.pct + '%! +' + rw.coins + ' 🪙' + (rw.cubes ? ', +' + rw.cubes + ' ' + (rw.cubes < 5 ? 'кубика' : 'кубиков') + ' на полку' : ''), 4200);
+  showInfo('Жижа сдана: совпадение ' + sc.pct + '%! +' + rw.coins + ' 🪙' + (gc.txt ? ', ' + gc.txt : '') + (gc.full ? ', ' + gc.full : ''), gc.full ? 5200 : 4200);
 }
 function mixoHandIn() {
   const o = mixoEnsure(); Snd.init(); if (ST.pouring) return;
