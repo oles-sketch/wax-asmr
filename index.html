@@ -157,6 +157,8 @@
   .opt-note { font-size: 12px; color: var(--fg-dim); }
   .lack-tag { display: inline-block; margin-left: 7px; padding: 1px 8px; border-radius: 10px; background: rgba(255,90,80,0.2); border: 1px solid rgba(255,120,110,0.7); color: #ff8f86; font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .lack-tag:active { background: rgba(255,90,80,0.4); }
+  .lack-tag.alt { background: rgba(255,212,121,0.14); border-color: rgba(255,212,121,0.6); color: #ffd479; } /* v328: a hint, not a shortage */
+  .lack-tag.alt:active { background: rgba(255,212,121,0.35); }
   #mixoPeek .lack-tag { font-size: 10.5px; padding: 0 6px; margin-left: 4px; }
   .ver-tag { font-size: 11px; color: var(--fg-dim); opacity: .45; text-align: right; margin-top: 2px; }
   #optFree[hidden], #freeNote[hidden] { display: none !important; }
@@ -821,7 +823,7 @@
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы продолжить на другом телефоне или если браузер всё забывает. Если ты в аккаунте, в файле только вход: открой его, и прогресс придёт из облака. Не отправляй такой файл посторонним. Без аккаунта в файле весь прогресс.</div>
       </div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v327</div>
+      <div class="ver-tag" id="verTag">v328</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -8382,9 +8384,21 @@ function ordTailRows(ul, st) {
     ul.appendChild(r);
   }
 }
+// v328: a yellow hint in a glitter row when every glitter jar is empty: the free wax type «Блёстки» does the same; a tap picks that type and closes the panel
+function altTag(typeId) {
+  const t = WAX_TYPES.find(x => x.id === typeId), b = document.createElement('span'); b.className = 'lack-tag alt'; b.textContent = 'или воск «' + (t ? t.n : typeId) + '» ›'; b.setAttribute('role', 'button');
+  b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); pickWaxType(typeId); });
+  return b;
+}
+function pickWaxType(typeId) {
+  const i = WAX_TYPES.findIndex(x => x.id === typeId), chip = i >= 0 ? typeRow.querySelectorAll('.tchip')[i] : null; if (!chip) return;
+  chip.click(); try { closeQuest(); } catch (e) { }
+  showInfo('Выбран воск «' + WAX_TYPES[i].n + '»: макни предмет в ведро — блёстки будут прямо в воске, баночка не нужна', 3800);
+}
 function reqRow(ul, r, redraw) {
   const line = h('div', 'ord-r' + (r.ok ? ' ok' : ''), (r.ok ? '✅ ' : '⬜ ') + r.t);
   if (r.lack && !r.ok) line.appendChild(lackTag(r.lack)); // v297
+  if (r.alt && !r.ok) line.appendChild(altTag(r.alt)); // v328
   if (r.hint) {
     const q = h('button', 'qm' + (HELP_OPEN[r.hint] ? ' on' : ''), '?'); q.type = 'button'; q.setAttribute('aria-label', 'Что считается');
     q.addEventListener('click', () => { HELP_OPEN[r.hint] = !HELP_OPEN[r.hint]; Snd.tick(0); redraw(); });
@@ -8631,7 +8645,7 @@ function ordFinish() {
 }
 function orderById(id) { return ORDERS.find(o => o.id === id); }
 // in the shop mode an order must be doable with what is already open (objects and add-ins)
-const FX_SRC = { foil: ['foil'], sugar: ['sugar'], confetti: ['confetti'], flake: ['flake'], foam: ['foam'], eyes: ['eyes'], shroom: ['shroom'], pearl: ['pearl_blue', 'pearl_white'], gloss: ['gloss'], neon: ['neon'], clear: ['clear'], scent: ['oil'], charm: ['ch_coin', 'ch_star', 'ch_heart', 'ch_pearl', 'ch_gem', 'ch_snowf'] };
+const FX_SRC = { foil: ['foil'], /* glitter is NOT here on purpose: the free wax type «Блёстки» gives it without any jar (v328: when the jars are empty the row shows a yellow hint that leads to that wax type, see altTag) */ sugar: ['sugar'], confetti: ['confetti'], flake: ['flake'], foam: ['foam'], eyes: ['eyes'], shroom: ['shroom'], pearl: ['pearl_blue', 'pearl_white'], gloss: ['gloss'], neon: ['neon'], clear: ['clear'], scent: ['oil'], charm: ['ch_coin', 'ch_star', 'ch_heart', 'ch_pearl', 'ch_gem', 'ch_snowf'] };
 // special colours come from the third shelf page (shop pack), the three fancy wax types are achievement rewards
 const FX_GATE = { ice: () => isOpen('cols:4'), lava: () => isOpen('cols:4'), soft: () => isOpen('cols:4'), glow: () => isOpen('cols:4'), rainbow: () => rewardOn('pours'), cosmos: () => rewardOn('effects'), gold: () => rewardOn('kinds') };
 function reqOpen(r) {
@@ -8641,6 +8655,8 @@ function reqOpen(r) {
   const src = r.fxk && FX_SRC[r.fxk]; return !src || src.some(t => isOpen('tool:' + t)); // v296: an add-in that has run out DOES come up in new orders now (the card says what is missing, and changing the order is free then)
 }
 function orderDoable(o) { return o.r.every(reqOpen); }
+// v328: the checklist of an order as it stands now: the template rows plus the VIP wish when this is the current order (stkMissing checks all of them)
+function ordReqs(o) { const vx = QS.order && QS.order.id === o.id && QS.order.vip ? VIP_EXTRA[QS.order.x | 0] : null; return vx ? o.r.concat([vx]) : o.r; }
 function orderPick(vip) {
   const done = QS.stats.orders, w = vip ? { 1: 0, 2: 4, 3: 3 } : { 1: 4, 2: done >= 3 ? 4 : 0, 3: done >= 10 ? 3 : 0 };
   const cur = QS.order && QS.order.id;
@@ -8652,6 +8668,8 @@ function orderPick(vip) {
   if (!pool.length) pool = base.filter(fresh);
   if (!pool.length) pool = base.filter(notRecent);
   if (!pool.length) pool = base; // few doable orders: let them repeat rather than get stuck
+  // v328: with (almost) no coins an order that needs something that has run out (an add-in, black or a special cube) is skipped while there is anything else to offer; with coins such orders still come (the card says what to buy, the swap is free)
+  if (QS.coins < BROKE_COINS && !prefs.free && typeof stkMissing === 'function') { const can = pool.filter(o => !stkMissing(o).length); if (can.length) pool = can; }
   // v208: the weight is the share of a star level split between its orders (there are far more orders now, and the levels must stay in the same proportion)
   const cn = { 1: 0, 2: 0, 3: 0 }; pool.forEach(o => { cn[o.d]++; });
   const wo = (o) => w[o.d] / cn[o.d];
@@ -8665,10 +8683,11 @@ function orderNew() {
   const vip = fxOn('orders') && Math.random() < VIP_CHANCE;
   const o = orderPick(vip); QS.order = { id: o.id };
   if (Math.random() < ORD_BONUS_CHANCE) { const bk = bonusPick(); if (bk) QS.order.bonus = bk; }
-  if (vip) { const opts = VIP_EXTRA.map((e, i) => i).filter(i => !o.r.some(r => r.t === VIP_EXTRA[i].t) && reqOpen(VIP_EXTRA[i])); if (!opts.length) opts.push(VIP_EXTRA.findIndex(reqOpen) < 0 ? 4 : VIP_EXTRA.findIndex(reqOpen)); QS.order.vip = true; QS.order.x = opts[(Math.random() * opts.length) | 0]; } QS.recent.push(o.id); if (QS.recent.length > 12) QS.recent.shift(); QS.ready = false;
+  if (vip) { let opts = VIP_EXTRA.map((e, i) => i).filter(i => !o.r.some(r => r.t === VIP_EXTRA[i].t) && reqOpen(VIP_EXTRA[i])); if (QS.coins < BROKE_COINS && !prefs.free && typeof reqLack === 'function') { const can = opts.filter(i => !reqLack(VIP_EXTRA[i])); if (can.length) opts = can; } /* v328 */ if (!opts.length) opts.push(VIP_EXTRA.findIndex(reqOpen) < 0 ? 4 : VIP_EXTRA.findIndex(reqOpen)); QS.order.vip = true; QS.order.x = opts[(Math.random() * opts.length) | 0]; } QS.recent.push(o.id); if (QS.recent.length > 12) QS.recent.shift(); QS.ready = false;
 }
 // changing the order: free once a day (and always free when the order cannot be done because something ran out), then it costs a little
 const SWAP_COST = 15;
+var BROKE_COINS = 20; // v328: below this the game stops offering orders that need a refill (the cheapest add-in pack is 15–30, a special cube is 10)
 function swapFree() { const o = QS.order && orderById(QS.order.id); return !!prefs.free || !QS.rr || QS.rr.dk !== dayKey() || !!(o && stkMissing(o).length); }
 function swapLabel() { return 'Другой заказ (' + (swapFree() ? 'бесплатно' : SWAP_COST + ' 🪙') + ')'; }
 function orderSwap() {
@@ -8684,7 +8703,7 @@ function orderStatus() {
   let lt = bn ? QS.order.lt : null;
   if (lt && !lt.full && (!info || !G.pieces)) { delete QS.order.lt; lt = null; } // the shell was dipped again / poured away: the latch is gone
   const full = !!(lt && lt.full), bad = !!(lt && lt.bad);
-  const rows = o.r.concat(vx ? [{ t: vx.t, ok: vx.ok }] : []).map((r, i) => ({ t: (vx && i === o.r.length ? '⭐ ' : '') + r.t, ok: !bad && (full || (!!info && r.ok(info))), hint: r.hint, lack: r.fxk && FX_SRC[r.fxk] ? addLack(FX_SRC[r.fxk]) : null }));
+  const rows = o.r.concat(vx ? [vx] : [] /* v328: the whole wish, so its tag works too */).map((r, i) => ({ t: (vx && i === o.r.length ? '⭐ ' : '') + r.t, ok: !bad && (full || (!!info && r.ok(info))), hint: r.hint, lack: typeof reqLack === 'function' ? reqLack(r) : null /* v328: was add-ins only */, alt: r.fxk === 'glitter' && typeof addLack === 'function' && addLack(GLIT.map(j => j.id)) ? 'sparkle' : null /* v328: every glitter jar is empty, but the wax type does it */ }));
   const body = rows.every(r => r.ok);
   const solid = !bad && (full || (!!info && info.hard && (info.intact || !!lt)));
   const done = full || (body && !!info && info.hard && info.intact);
@@ -11446,7 +11465,17 @@ function stkBadges() {
 }
 // v297: a short red tag inside an order line: the add-in it needs is at zero; a tap leads to the shop row of that add-in.
 // srcList is the list of tools that can give the effect; when only the shop add-ins can (not a wax type), and every open one is empty, the key of the first one is returned
-function addLack(srcList) { const op = (srcList || []).filter(t => isOpen('tool:' + t)); return op.length && !op.some(t => stkGet('a:' + t) > 0) ? 'a:' + op[0] : null; }
+function addLack(srcList) { const op = (srcList || []).filter(t => isOpen('tool:' + t)); return op.length && !op.some(t => stkAvail('a:' + t)) ? 'a:' + op[0] : null; }
+// v328: an add-in counts as available when there is some left, or when the gift of the day is still free and would top this basic item up the moment it is used (stkTake does that)
+function stkAvail(key) { const i = stkInfo(key); return !i || stkGet(key) > 0 || (i.floor > 0 && giftFree()); }
+// v328: requirements that need a cube of one colour on the shelf: black (r.bin = 14) and the special colours of the third page; gold / cosmos / rainbow come from the wax types, so they are not here
+var SPEC_BIN = { ice: STCOL.indexOf('#bdefff'), lava: STCOL.indexOf('#ff5a1f'), soft: STCOL.indexOf('#f6d9ff'), glow: STCOL.indexOf('#d9ff7a') };
+function binHave(i) { let n = ST.nbin[i] | 0; (ST.cubes || []).forEach(c => { if (c.bin === i) n++; }); if (!n && mixHas(i)) n = 1; return n; } // on the shelf, already lying on the plate, or already melted into the mix bucket
+// v328: the mix bucket already holds enough of that colour's property (a special colour counts for an order from SPEC_TAG), or it is black: the order can be done from the bucket without a cube
+function mixHas(i) { try { if (lvl('mix') < 0.05) return false; const sp = STSPEC[STCOL[i]]; if (sp) return !!(MIX.pr && MIX.pr[sp.id] >= SPEC_TAG); if (i !== 14) return false; mixAvg(); /* the stored average can lag behind the picture; the dip itself recounts it the same way */ return hueFam(rgbHex(MIX.avg)) === 'black'; } catch (e) { return false; } }
+function reqBin(r) { if (r.bin != null) return r.bin; const b = r.fxk != null ? SPEC_BIN[r.fxk] : undefined; return b == null || b < 0 ? null : b; }
+function binLack(i) { return i == null || binLocked(i) || binHave(i) > 0 ? null : 'c:' + i; } // the key sends the tag to the cube row of that colour in the shop
+function reqLack(r) { const src = r.fxk && FX_SRC[r.fxk]; if (src) return addLack(src); return binLack(reqBin(r)); }
 function lackTag(key) {
   const b = document.createElement('span'); b.className = 'lack-tag'; b.textContent = '0 · докупить ›'; b.setAttribute('role', 'button');
   b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); Snd.tick(0); stkGoShop(key); });
@@ -11455,7 +11484,7 @@ function lackTag(key) {
 // which add-ins an order needs that have run out
 function stkMissing(o) {
   const out = [];
-  for (const r of o.r) { const src = r.fxk && FX_SRC[r.fxk]; if (src && src.some(t => isOpen('tool:' + t)) && !src.some(t => isOpen('tool:' + t) && stkGet('a:' + t) > 0)) out.push(r.t); }
+  for (const r of (typeof ordReqs === 'function' ? ordReqs(o) : o.r)) { if (reqLack(r)) out.push(r.t); } // v328: add-ins (incl. glitter), black and special cubes, and the VIP wish
   return out;
 }
 
@@ -12046,14 +12075,17 @@ function mixoMissing(o) {
   if (o.st.some(i => !binLocked(i) && !(ST.nbin[i] > 0))) out.push('кубики нужного цвета');
   return out;
 }
+// v328: everything the order needs is at least unlocked (colours of open shelf pages, add-ins that are bought); whether there is stock is a separate question
+function mixoOpenAll(o) { return o.st.every(i => !binLocked(i)) && (o.add || []).every(k => { const src = MIXO_SRC[k]; return !src || src.some(t => isOpen('tool:' + t)); }); }
 function mixoDoable(o) {
-  if (!o.st.every(i => !binLocked(i) && ST.nbin[i] > 0)) return false;
-  return (o.add || []).every(k => { const src = MIXO_SRC[k]; return !src || src.some(t => isOpen('tool:' + t)); }); // v296: an add-in at zero does not hide the order any more (the card shows ⚠️ Закончилось)
+  if (!o.st.every(i => ST.nbin[i] > 0)) return false;
+  return mixoOpenAll(o); // v296: an add-in at zero does not hide the order any more (the card shows ⚠️ Закончилось)
 }
 function mixoNew() {
   const cur = QS.mixo && QS.mixo.id, hist = (QS.mixo && QS.mixo.h || []).concat(cur ? [cur] : []).slice(-8), w = { 1: 3, 2: 4, 3: 4 };
   let base = MIXO.filter(o => o.id !== cur && mixoDoable(o)), pool = base.filter(o => !hist.includes(o.id));
-  if (!pool.length) pool = base; if (!pool.length) pool = MIXO.filter(o => o.id !== cur);
+  if (!pool.length) pool = base; if (!pool.length) pool = MIXO.filter(o => o.id !== cur && mixoOpenAll(o)); /* v328: no cubes at all: an order of OPEN colours and add-ins, so the card says «Закончилось» and the swap is free (a locked colour cannot be bought as a cube) */ if (!pool.length) pool = MIXO.filter(o => o.id !== cur);
+  if (QS.coins < BROKE_COINS && !prefs.free) { const can = pool.filter(o => !mixoMissing(o).length); if (can.length) pool = can; } // v328: broke = no orders with an add-in at zero while there is a choice
   // v208: the weight is the share of a star level split between its orders, so a level with a lot of orders does not crowd out the others
   const cn = { 1: 0, 2: 0, 3: 0 }; pool.forEach(o => { cn[o.d]++; });
   const wo = (o) => w[o.d] / cn[o.d];
@@ -12350,7 +12382,7 @@ function mixoCard(parent) {
   if (o.add) key('add', 'Добавка:', o.add.map(k => MIXO_ADD[k].n).join(', ') + '. Насыпь на жижу и дождись, пока осядет. Награда ×' + mixoAddK(o).toFixed(2).replace(/0$/, ''));
   if (o.add) { const kd = card.lastChild; o.add.forEach(k => { const lk = addLack(MIXO_SRC[k]); if (lk) kd.appendChild(lackTag(lk)); }); } // v297
   key('rew', 'Награда:', 'до ' + rw.coins + ' 🪙 за процент совпадения и ' + rw.cubes + ' кубиков на полку от ' + MIXO_CUBE_PCT + '% · ' + '★'.repeat(o.d));
-  if (miss.length) key('bad', '⚠️ Закончилось:', miss.join(', ') + '. Поменяй заказ бесплатно или пополни запас в магазине.');
+  if (miss.length) { const gone = o.st.find(i => !binLocked(i) && !(ST.nbin[i] > 0)); key('bad', '⚠️ Закончилось:', miss.join(', ') + '. Поменяй заказ бесплатно или пополни запас в магазине.' + (gone != null && QS.coins < STK_CUBE_P[0][1] ? ' Кубики дают и за обычные заказы.' : '')); if (gone != null) card.lastChild.appendChild(lackTag('c:' + gone)); } // v328: the cube colour that ran out gets its own «докупить» tag
   card.appendChild(h('div', 'opt-note', 'Намешай в мастерской: рядом с тарелкой висит рамка с образцом и живым процентом, в ней же кнопка «Сдать». Тапни по рамке, чтобы увидеть подробности.'));
   const row = h('div', 'savebtns'), sw = h('button', null, mixoSwapLabel()); sw.type = 'button';
   sw.addEventListener('click', () => { if (!mixoSwap()) return; Snd.tick(0); if (typeof renderQuest === 'function') renderQuest(); });
