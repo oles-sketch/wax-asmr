@@ -5,7 +5,7 @@ self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c =>
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r; }).catch(() => caches.match(e.request).then(r => r || caches.match('index.html'))));
+  e.respondWith(fetch(e.request).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return r; /* v330: a bad answer (404 while a deploy is broken) is shown but not kept, so offline still gets the last good copy */ }).catch(() => caches.match(e.request).then(r => r || caches.match('index.html'))));
 });
 // v299: pushes. Firebase sends {data:{title, body, tag}}; when the game is open in front it shows everything itself, so nothing is shown then
 // v308: chat lines pile up in ONE notification: the last 3 lines (the newest at the bottom), the title shows how many came in total. They are handled one after another so that lines arriving together do not overwrite each other.
