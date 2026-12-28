@@ -143,9 +143,12 @@
   .opt .chev { transition: transform .2s; opacity: .7; }
   .opt[aria-expanded="true"] .chev { transform: rotate(180deg); }
   #sndAdv, #fxAdv { margin: 2px 0 8px; padding: 6px 4px 4px 12px; border-left: 2px solid rgba(255,255,255,0.14); }
-  #fxAdv { display: flex; flex-direction: column; align-items: stretch; }
-  #fxAdv[hidden] { display: none; }
+  #fxAdv, #stAdv { display: flex; flex-direction: column; align-items: stretch; }
+  #fxAdv[hidden], #stAdv[hidden] { display: none; }
   #fxAdv .opt { padding-left: 4px; text-align: left; width: 100%; }
+  #stAdv .opt { width: 100%; } /* v332: the two rows under «Кнопки на поле» sit like the other sub rows (same indent, switches flush with the rest) */
+  .opt .ico { display: inline-block; width: 0.96em; text-align: center; font-style: normal; font-size: 1.25em; line-height: 1; vertical-align: -0.1em; } /* v332: the ⛶ sign is a narrow text glyph, not an emoji — a box as wide as an emoji keeps the label in line with the rows above */
+  .opt > span { flex: 1 1 auto; text-align: left; } /* v332: a long label that wraps stays on the left (a button centres text by default) */
   #pushAdv .opt { padding-left: 4px; text-align: left; width: 100%; } /* v308: the long line of the gift switch wrapped and shifted */
   #pushAdv .opt span { flex: 1; text-align: left; }
   #fxAdv .opt span { flex: 1; text-align: left; }
@@ -358,8 +361,8 @@
     -webkit-tap-highlight-color: transparent; outline: none;
   }
   canvas.dragging { cursor: grabbing; }
-  .recbtn {
-    position: absolute; left: 10px; top: 10px; z-index: 4; height: 30px; min-width: 30px; padding: 0 8px; border-radius: 999px;
+  .recbtn { /* v332: on the right next to the fullscreen button (the coins pill took the top-left corner) */
+    position: absolute; right: 48px; top: 10px; z-index: 4; height: 30px; min-width: 30px; padding: 0 8px; border-radius: 999px;
     display: flex; align-items: center; justify-content: center; gap: 6px;
     background: rgba(31, 24, 41, 0.7); border: 1px solid var(--panel-line); color: var(--fg); font-family: var(--font-display); font-size: 12px;
   }
@@ -391,7 +394,20 @@
   body.fs header, body.fs .controls { display: none; }
   body.fs .stage { max-height: none; border-radius: 0; border: 0; }
   body.fs .fsbtn { top: max(10px, env(safe-area-inset-top, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); }
-  body.fs .recbtn { top: max(10px, env(safe-area-inset-top, 0px)); left: max(10px, env(safe-area-inset-left, 0px)); }
+  body.fs .recbtn { top: max(10px, env(safe-area-inset-top, 0px)); right: calc(max(10px, env(safe-area-inset-right, 0px)) + 38px); }
+  /* v332: the coin balance on the field (top-left pill, a tap opens the shop); it bumps when the number changes */
+  .coinsbtn {
+    position: absolute; left: 10px; top: 10px; z-index: 4; height: 30px; padding: 0 9px 0 7px; border-radius: 999px;
+    display: flex; align-items: center; gap: 4px; font-size: 13px; line-height: 1; white-space: nowrap;
+    background: rgba(31, 24, 41, 0.7); border: 1px solid var(--panel-line); color: var(--fg); font-family: var(--font-display);
+    transition: border-color 0.4s ease;
+  }
+  .coinsbtn b { font-weight: 600; font-size: 14px; }
+  .coinsbtn.bump { animation: coinbump 0.55s ease; }
+  @keyframes coinbump { 30% { transform: scale(1.14); border-color: #e8c76a; } 100% { transform: none; } }
+  body.fs .coinsbtn { top: max(10px, env(safe-area-inset-top, 0px)); left: max(10px, env(safe-area-inset-left, 0px)); }
+  /* v332: the settings section «Кнопки на поле» hides the record and/or fullscreen button; in fullscreen the ⛶ button stays, otherwise there is no way back */
+  body.norec .recbtn, body.nofs:not(.fs) .fsbtn { display: none; }
   body.fs .scrollbtn, body.fs .scrollpanel { display: none; }
   .app[data-view="studio"] .scrollbtn, .app[data-view="studio"] .scrollpanel { display: none; }
   .recdot { width: 12px; height: 12px; border-radius: 50%; background: #ff5a6e; display: block; }
@@ -805,6 +821,11 @@
       <button type="button" class="opt" id="optFx" role="switch" aria-checked="true"><span>🏆 Эффекты наград (все сразу)</span><i class="sw"></i></button>
       <button type="button" class="opt sub" id="optFxMore" aria-expanded="false"><span>🎛️ Эффекты наград по отдельности</span><i class="chev">▾</i></button>
       <div id="fxAdv" hidden></div>
+      <button type="button" class="opt" id="optStage" aria-expanded="false"><span>🎮 Кнопки на поле</span><i class="chev">▾</i></button>
+      <div id="stAdv" hidden>
+        <button type="button" class="opt sub" id="optRecBtn" role="switch" aria-checked="true"><span>🔴 Запись видео</span><i class="sw"></i></button>
+        <button type="button" class="opt sub" id="optFsBtn" role="switch" aria-checked="true"><span><i class="ico">⛶</i> Во весь экран</span><i class="sw"></i></button>
+      </div>
       <button type="button" class="opt" id="nyArch" hidden><span>🗃️ Архив: ёлка, Новый год 2027</span><i class="chev">›</i></button>
       <button type="button" class="opt" id="optFree" role="switch" aria-checked="true"><span>🔓 Всё открыто (без магазина)</span><i class="sw"></i></button>
       <div class="opt-note" id="freeNote">Выключи, чтобы предметы, добавки и цвета открывались за монеты</div>
@@ -825,12 +846,13 @@
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы продолжить на другом телефоне или если браузер всё забывает. Если ты в аккаунте, в файле только вход: открой его, и прогресс придёт из облака. Не отправляй такой файл посторонним. Без аккаунта в файле весь прогресс.</div>
       </div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v331</div>
+      <div class="ver-tag" id="verTag">v332</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
 
   <div class="stage" id="stage">
+    <button type="button" id="coinsBtn" class="coinsbtn" aria-label="Монеты. Открыть магазин" title="Магазин">🪙<b id="coinsNum">0</b></button>
     <button type="button" id="recBtn" class="recbtn" aria-label="Записать видео" title="Записать видео"><i class="recdot"></i><span id="recTime"></span></button>
     <button type="button" id="scrollBtn" class="scrollbtn" aria-label="Заказ" aria-expanded="false" title="Заказ">📜<i class="sdot" id="scrollDot" hidden></i></button>
     <div class="scrollpanel" id="scrollPanel" aria-hidden="true"></div>
@@ -5767,7 +5789,7 @@ let DARKK = 0, DARKT = 0;
 // settings: sound and vibration, remembered between visits
 const settingsEl = document.getElementById('settings'), optSound = document.getElementById('optSound'), optVibe = document.getElementById('optVibe');
 const PREF_KEY = 'waxAsmrPrefs';
-const prefs = { sound: true, vibe: true, vk: 2, dark: false, free: false, fx: true, vol: {}, mvol: 1 };
+const prefs = { sound: true, vibe: true, vk: 2, dark: false, free: false, fx: true, vol: {}, mvol: 1, recBtn: true, fsBtn: true }; // v332: the record and fullscreen buttons on the field (settings → «Кнопки на поле»)
 try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREF_KEY) || '{}')); } catch (e) { /* no storage */ }
 function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) { /* no storage */ } }
 function applyPrefs() {
@@ -5783,6 +5805,7 @@ function applyPrefs() {
   { const sm = document.getElementById('optSndMore'), sa = document.getElementById('sndAdv'); if (sm) { sm.hidden = !prefs.sound; if (!prefs.sound) { sm.setAttribute('aria-expanded', 'false'); if (sa) sa.hidden = true; } } }
   { const fm = document.getElementById('optFxMore'), fa = document.getElementById('fxAdv'), on = prefs.fx !== false; if (fm) { fm.hidden = !on; if (!on) { fm.setAttribute('aria-expanded', 'false'); if (fa) fa.hidden = true; } } }
   { const vl = document.getElementById('vibeLvl'); if (vl) vl.hidden = !(prefs.vibe && navigator.vibrate); }
+  [['recBtn', 'norec', 'optRecBtn'], ['fsBtn', 'nofs', 'optFsBtn']].forEach(([k, cls, id]) => { const on = prefs[k] !== false; document.body.classList.toggle(cls, !on); const o = document.getElementById(id); if (o) o.setAttribute('aria-checked', on ? 'true' : 'false'); }); // v332
   const of = document.getElementById('optFree'); if (of) of.setAttribute('aria-checked', prefs.free ? 'true' : 'false');
   { const fn = document.getElementById('freeNote'); if (of) of.hidden = !prefs.free; if (fn) fn.hidden = !prefs.free; }
   if (typeof NYS !== 'undefined') nySync(); // the tree button follows the "all open" switch
@@ -5799,6 +5822,12 @@ setBtn.addEventListener('click', () => {
 });
 optSound.addEventListener('click', () => { Snd.init(); prefs.sound = !prefs.sound; applyPrefs(); savePrefs(); if (prefs.sound) Snd.tick(0); });
 optVibe.addEventListener('click', () => { prefs.vibe = !prefs.vibe; applyPrefs(); savePrefs(); if (prefs.vibe) Hap.buzz([60, 60, 60], 0); });
+// v332: settings → «Кнопки на поле»: the section unfolds, inside are the two switches
+(function () {
+  const btn = document.getElementById('optStage'), box = document.getElementById('stAdv');
+  btn.addEventListener('click', () => { const open = box.hidden; box.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false'); setTimeout(() => { if (open) btn.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 40); });
+  [['optRecBtn', 'recBtn'], ['optFsBtn', 'fsBtn']].forEach(([id, k]) => document.getElementById(id).addEventListener('click', () => { prefs[k] = !(prefs[k] !== false); applyPrefs(); savePrefs(); Snd.tick(0); }));
+})();
 document.querySelectorAll('#vibeLvl button').forEach(b => b.addEventListener('click', () => {
   prefs.vk = +b.dataset.k; prefs.vibe = true; applyPrefs(); savePrefs(); Hap.buzz([50, 50, 50], 0);
 }));
@@ -8309,6 +8338,16 @@ const Q = {
 
 /* ----- coins: every coin that comes in is also counted as "earned" (the table does not drop when you spend) ----- */
 function addCoins(n) { n = Math.round(n) || 0; if (n <= 0) return; QS.coins += n; QS.earned = (QS.earned | 0) + n; }
+// v332: the coin balance on the field (the pill top-left of the stage). It is refreshed from the frame loop by comparing with the last shown value,
+// so every way the coins change (orders, shop, cases, swaps, the tree, the cloud) is covered without touching those places; a change gives a short bump
+var COINS_UI = { n: null, el: null, num: null };
+function coinsStage() {
+  if (!COINS_UI.el) { COINS_UI.el = document.getElementById('coinsBtn'); COINS_UI.num = document.getElementById('coinsNum'); if (!COINS_UI.el) return; }
+  const n = Math.max(0, Math.round(QS.coins) || 0); if (n === COINS_UI.n) return;
+  COINS_UI.num.textContent = n.toLocaleString('ru-RU');
+  if (COINS_UI.n !== null) { COINS_UI.el.classList.remove('bump'); void COINS_UI.el.offsetWidth; COINS_UI.el.classList.add('bump'); }
+  COINS_UI.n = n;
+}
 // an old save has no counter yet: what is in the pocket plus the price of everything bought is a good guess
 function earnedGuess() {
   let sp = 0; try { for (const id in (QS.owned || {})) { const it = SHOP_BY_ID[id]; if (it && QS.owned[id]) sp += it.p || 0; } } catch (e) { }
@@ -8905,6 +8944,7 @@ ordBtn.addEventListener('click', () => {
   if (!questEl.hidden && !QVIA) { closeQuest(); return; }
   openQuest();
 });
+document.getElementById('coinsBtn').addEventListener('click', () => { Snd.init(); Snd.tick(0); openQuest('shop'); }); // v332: the balance pill on the field opens the shop (the open panel covers the pill, so there is nothing to toggle)
 function h(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 function renderQuest() {
   if (questEl.hidden) return;
@@ -12454,12 +12494,12 @@ function mixoCard(parent) {
   row.appendChild(sw); card.appendChild(row); parent.appendChild(card);
 }
 /* ---------- New Year event: one big tree for everybody. Everyone drops coins in, four buckets fill by quarters, donors get a glowing garland ---------- */
-// Dates: the event opens on 1 December for everybody and takes coins until the end of 1 February.
+// Dates: the event opens on 1 December for everybody and takes coins until the end of 15 February (v332: it was 1 February; the players asked for the whole winter).
 var NY_STAGES = [12.5, 25, 37.5, 50, 62.5, 75, 87.5, 100]; // percent of the goal: every stage opens its own prizes for those who put in NY_MIN or more (v207: eighths, the buckets show the halves)
 var NY_PRIZES = { 12.5: '🔔 звук «Бубенцы»', 25: '🏷️ значок «🌲2027» у ника', 37.5: '🛠️ мешалка «Лопата»', 50: '❄️ эффект «Снежинки»', 62.5: '⛄ заснеженное ведро', 75: '🎄 новогодняя тарелка и снежок (сквиши)', 87.5: '✨ светящаяся гирлянда', 100: '🖼️ фон «Зима», 👑 золотая рамка топ-3 и ❄️ снежинки-сюрпризы' };
 function nyP(q) { return String(q).replace('.', ','); } // 12.5 -> "12,5"
 var NY_GOAL = 150000, NY_MIN = 100;
-var NY_START = new Date(2026, 11, 1).getTime(), NY_END = new Date(2027, 1, 2).getTime(); // taking coins until the end of 1 February
+var NY_START = new Date(2026, 11, 1).getTime(), NY_END = new Date(2027, 1, 16).getTime(); // taking coins until the end of 15 February (v332)
 var NY_YEAR = 'ny26';
 var NY = { tot: 0, goal: NY_GOAL, my: 0, rows: [], t: 0, cfgT: 0, busy: false, don: false, err: '', prev: null, q: [], disp: 0, cv: null, raf: 0, last: 0, snow: null, coins: [], sig: '', frost: null };
 /* ----- v324: what has gone into the tree does not come back -----
@@ -12718,7 +12758,7 @@ function renderNy(el) {
     });
     wrap.appendChild(ls);
   }
-  wrap.appendChild(h('div', 'ny-small', 'Сбор идёт с 1 декабря по 1 февраля.'));
+  wrap.appendChild(h('div', 'ny-small', 'Сбор идёт с 1 декабря по 15 февраля.'));
   el.appendChild(wrap);
   nyStart();
 }
@@ -14894,6 +14934,7 @@ function frame(now) {
   drainStep(dt);
   DARKK += (DARKT - DARKK) * Math.min(1, dt * 4);
   if (ST.on) { stUpdate(dt); stDraw(); } else { update(dt); draw(); }
+  coinsStage(); // v332: the balance pill follows the coins
   if (REC.on) REC.frame();
 }
 requestAnimationFrame(frame);
@@ -14912,5 +14953,6 @@ requestAnimationFrame(frame);
 <script>
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a7111f7c3bd0d206',t:'MTc5ODQ2Njc1OQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a7111f7c3bd0d206',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a713056dea8e7ad0',t:'MTc5ODQ4NjY2Mw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a713056dea8e7ad0',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+</body>
 </html>
