@@ -562,6 +562,7 @@
   .sm-tab > .sm-h:first-child { border-bottom: 0; }
   .sm-tab > span:nth-child(n+9) { border-top: 1px solid rgba(201,179,255,0.18); } /* thin full-width lines between the players */
   .sm-t.dim { margin-right: 0; padding-right: 40px; padding-bottom: 4px; border-bottom: 1px solid rgba(201,179,255,0.18); } /* full-width line under the title */
+  .sm-per { display: inline-block; margin-left: 7px; font-weight: 400; font-size: 11px; color: rgba(234,223,255,.5); white-space: nowrap; } /* v331: «за день 27.12» next to «Кто сколько», paler than the title itself */
   .sm-nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sm-tab .sm-v { font-weight: 500; }
   .chat-list { max-height: 42vh; min-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 12px; background: #2a2036; border: 1px solid var(--panel-line); }
@@ -823,7 +824,7 @@
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы продолжить на другом телефоне или если браузер всё забывает. Если ты в аккаунте, в файле только вход: открой его, и прогресс придёт из облака. Не отправляй такой файл посторонним. Без аккаунта в файле весь прогресс.</div>
       </div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v330</div>
+      <div class="ver-tag" id="verTag">v331</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -8029,6 +8030,11 @@ sv.addEventListener('pointercancel', stEnd);
 /* ----- controls ----- */
 const stirRow = document.getElementById('stirRow'), jarRow = document.getElementById('jarRow');
 ST.lastStir = TOOLS[0]; ST.lastJar = null;
+// v331: each sheet marks its own current tool — the stirrer in hand (ST.lastStir) and the last add-in (ST.lastJar) — the same two the bar shows. Before, only the active tool
+// was marked, so the stirrer lost its outline as soon as an add-in was picked (v330 also stopped this from clearing the mould tiles and the breaking tools, which are `.tool` too)
+function stMarkTools() {
+  document.querySelectorAll('.tool[data-i]').forEach(x => { const t = TOOLS[+x.dataset.i]; x.setAttribute('aria-pressed', t && (t.kind === 'stir' ? t === ST.lastStir : t === ST.lastJar) ? 'true' : 'false'); });
+}
 TOOLS.forEach((t, i) => {
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'tool'; b.setAttribute('aria-label', t.n); b.title = t.n; b.dataset.i = i;
@@ -8043,7 +8049,7 @@ TOOLS.forEach((t, i) => {
     if (t.kind !== 'stir' && stkGate('a:' + t.id)) return; // empty: off to the shop
     Snd.init(); ST.tool = t;
     if (t.kind === 'stir') ST.lastStir = t; else ST.lastJar = t;
-    document.querySelectorAll('.tool[data-i]').forEach(x => x.setAttribute('aria-pressed', +x.dataset.i === i ? 'true' : 'false')); // v330: only the stirrers and jars — the mould tiles (#moldRow) and the breaking tools (#brkRow) are `.tool` too and used to lose their outline here
+    stMarkTools();
     closeSheet(); refreshBar(); whiskShow(); Snd.tick(0);
   });
   (t.kind === 'stir' ? stirRow : jarRow).appendChild(b);
@@ -8723,22 +8729,24 @@ function orderStatus() {
 }
 // a cube for the shelf as a reward: mostly a random one (any colour, locked packs included — a little teaser to buy them), but now and then one of the open colours that are scarce
 // (the fewest in the bin, or none at all). Nothing about this is announced.
-// v329: a colour that already has CUBE_CAP cubes gets no more from orders — the cube goes to another colour; purchases and cases are not capped. -1 = every colour is full
+// v331: the roll is the same as before the cap (v328) — a full colour is NOT taken out of it; a cube that lands in a colour with CUBE_CAP already turns into coins in giveCubes.
+// (v329 skipped the full colours, which quietly steered every reward cube into the colours the player spends — the more full colours, the bigger the gift.) Purchases and cases are not capped.
 var CUBE_CAP = 25, CUBE_FULL_COIN = 3;
 function rewardCube() {
-  const room = [], open = [];
-  for (let i = 0; i < ST.nbin.length; i++) if (ST.nbin[i] < CUBE_CAP) { room.push(i); if (!binLocked(i)) open.push(i); }
-  if (!room.length) return -1;
-  if (Math.random() < 0.3 && open.length > 4) { open.sort((a, b) => ST.nbin[a] - ST.nbin[b] || Math.random() - 0.5); return open[(Math.random() * 4) | 0]; }
-  return room[(Math.random() * room.length) | 0];
+  if (Math.random() < 0.3) {
+    const open = []; for (let i = 0; i < ST.nbin.length; i++) if (!binLocked(i)) open.push(i);
+    if (open.length > 4) { open.sort((a, b) => ST.nbin[a] - ST.nbin[b] || Math.random() - 0.5); return open[(Math.random() * 4) | 0]; }
+  }
+  return (Math.random() * ST.nbin.length) | 0;
 }
-// v329: n reward cubes for the shelf; the ones that found no room (every colour at CUBE_CAP) turn into coins. Returns the words for the toast
+// v329/v331: n reward cubes for the shelf; the ones that land in a full colour (CUBE_CAP there already) turn into coins. Returns the words for the toast
 function giveCubes(n) {
   let got = 0, extra = 0;
-  for (let i = 0; i < n; i++) { const b = rewardCube(); if (b < 0) extra++; else { ST.nbin[b]++; got++; } }
+  for (let i = 0; i < n; i++) { const b = rewardCube(); if (ST.nbin[b] >= CUBE_CAP) extra++; else { ST.nbin[b]++; got++; } }
   if (extra) addCoins(extra * CUBE_FULL_COIN);
   const w = (k) => k + ' ' + (k % 10 === 1 && k % 100 !== 11 ? 'кубик' : k % 10 >= 2 && k % 10 <= 4 && (k % 100 < 10 || k % 100 >= 20) ? 'кубика' : 'кубиков');
-  return { got, extra, coins: extra * CUBE_FULL_COIN, txt: got ? '+' + w(got) + ' на полку' : '', full: extra ? 'полка полна: ещё +' + (extra * CUBE_FULL_COIN) + ' 🪙 вместо ' + extra + (extra % 10 === 1 && extra % 100 !== 11 ? ' кубика' : ' кубиков') : '' };
+  const wg = (k) => k + (k % 10 === 1 && k % 100 !== 11 ? ' кубика' : ' кубиков'); // genitive after «вместо»
+  return { got, extra, coins: extra * CUBE_FULL_COIN, txt: got ? '+' + w(got) + ' на полку' : '', full: extra ? '+' + (extra * CUBE_FULL_COIN) + ' 🪙 вместо ' + wg(extra) + (extra === 1 ? ' (его цвет уже полон)' : ' (их цвета уже полны)') : '' };
 }
 function orderHandIn() {
   const st = orderStatus(); if (!st || !st.done) return;
@@ -10899,7 +10907,8 @@ function chatEvNode(m) {
   const tm = new Date(m.ts).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }), ev = h('div', 'chat-ev'), lines = String(m.text).split('\n');
   if (lines.length < 2) { ev.appendChild(h('span', 'chat-evx', m.text)); ev.appendChild(h('span', 'chat-et', tm)); return ev; }
   ev.className = 'chat-ev sum'; const card = h('div', 'sm-card'), tab = lines[0] === 'Кто сколько';
-  card.appendChild(h('div', 'sm-t' + (tab ? ' dim' : ''), lines[0])); card.appendChild(h('span', 'chat-et', tm));
+  const tt = h('div', 'sm-t' + (tab ? ' dim' : ''), lines[0]); if (tab) { const per = sumPerLabel(m.id); if (per) tt.appendChild(h('span', 'sm-per', per)); }
+  card.appendChild(tt); card.appendChild(h('span', 'chat-et', tm));
   if (tab) {
     const g = h('div', 'sm-tab'); ['', '💥', '📋', '🪙'].forEach(x => g.appendChild(h('span', 'sm-h', x)));
     lines.slice(1).forEach(ln => { const r = /^(.+?) — 💥(.+?) 📋(.+?) 🪙(.+)$/.exec(ln); if (!r) return; g.appendChild(h('span', 'sm-nm', r[1])); for (let i = 2; i < 5; i++) g.appendChild(h('span', 'sm-v', r[i])); });
@@ -10911,6 +10920,12 @@ function chatEvNode(m) {
     card.appendChild(row);
   });
   ev.appendChild(card); return ev;
+}
+// v331: the «Кто сколько» card says which period it is for; the period is read from the fixed id of the line (sum_d_<day>, sum_w_<monday>, _2 = the table went on in a second message), so the text of the line stays as it was and the old cards get the label too
+function sumPerLabel(id) {
+  const r = /^sum_([dw])_(\d{4}-\d{2}-\d{2})(?:_(\d+))?$/.exec(String(id || '')); if (!r) return '';
+  const k = r[2], s = r[1] === 'd' ? 'за день ' + sumFmt(k) : 'за неделю ' + sumFmt(k) + '–' + sumFmt(dayKey(keyTs(k) + 6 * 86400000));
+  return +r[3] > 1 ? 'продолжение: ' + s : s;
 }
 function chatDayText(dt) { const s = dt.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }); return dt.getFullYear() === new Date().getFullYear() ? s : s + ' ' + dt.getFullYear(); }
 // v223: the chat works like a messenger. It opens where the player stopped reading (a line "Новые сообщения" and an arrow down with the number of unread);
@@ -14884,5 +14899,5 @@ requestAnimationFrame(frame);
 <script>
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70c1915ba7065c3',t:'MTc5ODQxNDA2OA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70c1915ba7065c3',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70eb8533c5ea109',t:'MTc5ODQ0MTU2Mg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70eb8533c5ea109',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
