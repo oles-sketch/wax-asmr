@@ -562,6 +562,7 @@
   .sm-tab > .sm-h:first-child { border-bottom: 0; }
   .sm-tab > span:nth-child(n+9) { border-top: 1px solid rgba(201,179,255,0.18); } /* thin full-width lines between the players */
   .sm-t.dim { margin-right: 0; padding-right: 40px; padding-bottom: 4px; border-bottom: 1px solid rgba(201,179,255,0.18); } /* full-width line under the title */
+  .sm-more { display: block; margin: 7px auto 0; padding: 4px 14px; border-radius: 12px; border: 1px solid rgba(201,179,255,0.35); background: rgba(255,255,255,0.06); color: #c9b3ff; font: 600 12px/1.3 var(--font-display, system-ui); } /* v331: «Показать ещё N» under a long «Кто сколько» */
   .sm-per { display: inline-block; margin-left: 7px; font-weight: 400; font-size: 11px; color: rgba(234,223,255,.5); white-space: nowrap; } /* v331: «за день 27.12» next to «Кто сколько», paler than the title itself */
   .sm-nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sm-tab .sm-v { font-weight: 500; }
@@ -10911,8 +10912,7 @@ function chatEvNode(m) {
   card.appendChild(tt); card.appendChild(h('span', 'chat-et', tm));
   if (tab) {
     const g = h('div', 'sm-tab'); ['', '💥', '📋', '🪙'].forEach(x => g.appendChild(h('span', 'sm-h', x)));
-    lines.slice(1).forEach(ln => { const r = /^(.+?) — 💥(.+?) 📋(.+?) 🪙(.+)$/.exec(ln); if (!r) return; g.appendChild(h('span', 'sm-nm', r[1])); for (let i = 2; i < 5; i++) g.appendChild(h('span', 'sm-v', r[i])); });
-    card.appendChild(g);
+    sumTabRows(g, lines.slice(1)); card.appendChild(g);
   } else lines.slice(1).forEach(ln => {
     const r = /^(\S+) ([^—]+?) — (.+) · (.+)$/.exec(ln), row = h('div', 'sm-r');
     if (r) { row.appendChild(h('span', 'sm-k', r[1] + ' ' + r[2])); row.appendChild(h('span', 'sm-w', r[3])); row.appendChild(h('span', 'sm-v', r[4])); }
@@ -10920,6 +10920,17 @@ function chatEvNode(m) {
     card.appendChild(row);
   });
   ev.appendChild(card); return ev;
+}
+// v331: the rows of a «Кто сколько» table («<nick> — 💥n 📋n 🪙n») into the grid; returns how many were added
+function sumTabRows(g, lines) { let n = 0; lines.forEach(ln => { const r = /^(.+?) — 💥(.+?) 📋(.+?) 🪙(.+)$/.exec(ln); if (!r) return; g.appendChild(h('span', 'sm-nm', r[1])); for (let i = 2; i < 5; i++) g.appendChild(h('span', 'sm-v', r[i])); n++; }); return n; }
+// v331: a table longer than SUM_ROWS players shows the first SUM_ROWS and a «Показать ещё N» button; what was opened stays open through the redraws of the chat (CHAT.open[base])
+var SUM_ROWS = 8;
+function sumTabFold(en, base) {
+  const g = en.querySelector('.sm-tab'), card = en.querySelector('.sm-card'); if (!g || !card) return;
+  const old = card.querySelector('.sm-more'); if (old) old.remove();
+  const sp = [...g.children].slice(4), rows = sp.length / 4, open = !!(CHAT.open && CHAT.open[base]);
+  sp.forEach((x, i) => { x.hidden = !open && i >= SUM_ROWS * 4; });
+  if (rows > SUM_ROWS && !open) { const b = h('button', 'sm-more', 'Показать ещё ' + (rows - SUM_ROWS)); b.type = 'button'; b.addEventListener('click', () => { Snd.init(); Snd.tick(0); (CHAT.open = CHAT.open || {})[base] = 1; sumTabFold(en, base); }); card.appendChild(b); }
 }
 // v331: the «Кто сколько» card says which period it is for; the period is read from the fixed id of the line (sum_d_<day>, sum_w_<monday>, _2 = the table went on in a second message), so the text of the line stays as it was and the old cards get the label too
 function sumPerLabel(id) {
@@ -10953,11 +10964,13 @@ function chatDraw() {
   box.textContent = '';
   if (CHAT.err) box.appendChild(h('div', 'opt-note', '⚠️ ' + CHAT.err));
   else if (!CHAT.msgs.length) box.appendChild(h('div', 'opt-note', CHAT.busy || !CHAT.t ? 'Загружаю…' : 'Пока тихо. Напиши первой!'));
-  let lastDay = '', divEl = null;
+  let lastDay = '', divEl = null; const sumSeen = {}; // v331: a «Кто сколько» table that went on in a second message (…_2, _3) is glued to its first part (…_1) instead of a card of its own
   CHAT.msgs.forEach(m => {
+    const sr = m.k === 'e' ? /^(sum_[dw]_\d{4}-\d{2}-\d{2})(?:_(\d+))?$/.exec(m.id || '') : null, sbase = sr && sr[1], spart = sr ? +sr[2] || 0 : 0;
+    if (sbase && spart >= 2 && sumSeen[sbase] && /^Кто сколько\n/.test(m.text || '')) { const en = sumSeen[sbase]; sumTabRows(en.querySelector('.sm-tab'), String(m.text).split('\n').slice(1)); en.dataset.ts = Math.max(+en.dataset.ts, m.ts); sumTabFold(en, sbase); return; }
     { const dt = new Date(m.ts), dk = dt.getFullYear() + '-' + dt.getMonth() + '-' + dt.getDate(); if (dk !== lastDay) { lastDay = dk; box.appendChild(h('div', 'chat-day', chatDayText(dt))); } } // the first message of a day: its date, as in the messengers
     if (!divEl && CHAT.openSeen && m.ts > CHAT.openSeen && m.uid !== ACC.uid && CHAT.msgs[0].ts <= CHAT.openSeen) { divEl = h('div', 'chat-new', 'Новые сообщения'); box.appendChild(divEl); }
-    if (m.k === 'e') { const en = chatEvNode(m); en.dataset.ts = m.ts; box.appendChild(en); return; }
+    if (m.k === 'e') { const en = chatEvNode(m); en.dataset.ts = m.ts; box.appendChild(en); if (sbase && spart === 1 && en.querySelector('.sm-tab')) { sumSeen[sbase] = en; sumTabFold(en, sbase); } return; }
     const me = m.uid === ACC.uid, b = h('div', 'chat-m' + (me ? ' me' : '')); b.dataset.ts = m.ts;
     const hd = h('div', 'chat-h'); { const cn = h('span', 'chat-n', m.nick); cn.dataset.uid = m.uid; const lb = typeof lvNickBadge === 'function' && lvNickBadge(m.uid); if (lb) cn.appendChild(lb); const bd = typeof nyBadgeEl === 'function' && nyBadgeEl(m.uid); if (bd) cn.appendChild(bd); hd.appendChild(cn); if (typeof nyGold === 'function' && nyGold(m.uid)) b.classList.add('nygold'); } hd.appendChild(h('span', 'chat-t', new Date(m.ts).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })));
     b.appendChild(hd); b.appendChild(h('div', 'chat-x', m.text)); box.appendChild(b);
@@ -14899,5 +14912,5 @@ requestAnimationFrame(frame);
 <script>
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70eb8533c5ea109',t:'MTc5ODQ0MTU2Mg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70eb8533c5ea109',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a7111f7c3bd0d206',t:'MTc5ODQ2Njc1OQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a7111f7c3bd0d206',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
