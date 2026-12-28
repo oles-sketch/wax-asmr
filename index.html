@@ -395,7 +395,7 @@
   body.fs .stage { max-height: none; border-radius: 0; border: 0; }
   body.fs .fsbtn { top: max(10px, env(safe-area-inset-top, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); }
   body.fs .recbtn { top: max(10px, env(safe-area-inset-top, 0px)); right: calc(max(10px, env(safe-area-inset-right, 0px)) + 38px); }
-  /* v332: the coin balance on the field (top-left pill, a tap opens the shop); it bumps when the number changes */
+  /* v332: the coin balance on the field (top-left pill, a tap opens the shop); it glows when the number changes */
   .coinsbtn {
     position: absolute; left: 10px; top: 10px; z-index: 4; height: 30px; padding: 0 9px 0 7px; border-radius: 999px;
     display: flex; align-items: center; gap: 4px; font-size: 13px; line-height: 1; white-space: nowrap;
@@ -403,8 +403,10 @@
     transition: border-color 0.4s ease;
   }
   .coinsbtn b { font-weight: 600; font-size: 14px; }
-  .coinsbtn.bump { animation: coinbump 0.55s ease; }
-  @keyframes coinbump { 30% { transform: scale(1.14); border-color: #e8c76a; } 100% { transform: none; } }
+  /* after a change the pill glows softly (golden halo, the number turns gold) and keeps glowing a few seconds after the toast that covers it is gone */
+  .coinsbtn.glow { border-color: #e8c76a; animation: coinglow 1.2s ease-in-out infinite; }
+  .coinsbtn.glow b { color: #ffd45e; }
+  @keyframes coinglow { 0%, 100% { box-shadow: 0 0 0 0 rgba(232, 199, 106, 0); transform: none; } 50% { box-shadow: 0 0 14px 3px rgba(232, 199, 106, 0.6); transform: scale(1.04); } }
   body.fs .coinsbtn { top: max(10px, env(safe-area-inset-top, 0px)); left: max(10px, env(safe-area-inset-left, 0px)); }
   /* v332: the settings section «Кнопки на поле» hides the record and/or fullscreen button; in fullscreen the ⛶ button stays, otherwise there is no way back */
   body.norec .recbtn, body.nofs:not(.fs) .fsbtn { display: none; }
@@ -794,6 +796,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .hint { transition: none; }
+    .coinsbtn.glow { animation: none; box-shadow: 0 0 12px 2px rgba(232, 199, 106, 0.5); }
   }
 </style>
 
@@ -8339,14 +8342,23 @@ const Q = {
 /* ----- coins: every coin that comes in is also counted as "earned" (the table does not drop when you spend) ----- */
 function addCoins(n) { n = Math.round(n) || 0; if (n <= 0) return; QS.coins += n; QS.earned = (QS.earned | 0) + n; }
 // v332: the coin balance on the field (the pill top-left of the stage). It is refreshed from the frame loop by comparing with the last shown value,
-// so every way the coins change (orders, shop, cases, swaps, the tree, the cloud) is covered without touching those places; a change gives a short bump
-var COINS_UI = { n: null, el: null, num: null };
+// so every way the coins change (orders, shop, cases, swaps, the tree, the cloud) is covered without touching those places.
+// A change makes the pill glow. The toast «Заказ сдан!» at the top and the open panel cover the pill, so the glow is held while they are
+// visible and goes on for COINS_GLOW_MS after they are gone; it is removed only at the end of a glow cycle, so it fades out instead of being cut
+var COINS_UI = { n: null, el: null, num: null, glowS: 0, glowU: 0 }, COINS_GLOW_MS = 2800, COINS_GLOW_CYCLE = 1200;
 function coinsStage() {
   if (!COINS_UI.el) { COINS_UI.el = document.getElementById('coinsBtn'); COINS_UI.num = document.getElementById('coinsNum'); if (!COINS_UI.el) return; }
-  const n = Math.max(0, Math.round(QS.coins) || 0); if (n === COINS_UI.n) return;
-  COINS_UI.num.textContent = n.toLocaleString('ru-RU');
-  if (COINS_UI.n !== null) { COINS_UI.el.classList.remove('bump'); void COINS_UI.el.offsetWidth; COINS_UI.el.classList.add('bump'); }
-  COINS_UI.n = n;
+  const now = Date.now(), n = Math.max(0, Math.round(QS.coins) || 0);
+  if (n !== COINS_UI.n) {
+    COINS_UI.num.textContent = n.toLocaleString('ru-RU');
+    if (COINS_UI.n !== null) { if (!COINS_UI.glowU) { COINS_UI.glowS = now; COINS_UI.el.classList.add('glow'); } COINS_UI.glowU = now + COINS_GLOW_MS; }
+    COINS_UI.n = n;
+  }
+  if (COINS_UI.glowU) {
+    const covered = (typeof infoToastEl !== 'undefined' && !infoToastEl.hidden) || (typeof questEl !== 'undefined' && !questEl.hidden);
+    if (covered) COINS_UI.glowU = Math.max(COINS_UI.glowU, now + COINS_GLOW_MS);
+    else if (now >= COINS_UI.glowU && (now - COINS_UI.glowS) % COINS_GLOW_CYCLE < 60) { COINS_UI.glowU = 0; COINS_UI.el.classList.remove('glow'); }
+  }
 }
 // an old save has no counter yet: what is in the pocket plus the price of everything bought is a good guess
 function earnedGuess() {
@@ -14953,6 +14965,6 @@ requestAnimationFrame(frame);
 <script>
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a713056dea8e7ad0',t:'MTc5ODQ4NjY2Mw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a713056dea8e7ad0',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-</body>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a71340fb9ae2cf26',t:'MTc5ODQ4OTEwMg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a71340fb9ae2cf26',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
