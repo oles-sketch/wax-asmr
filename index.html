@@ -584,6 +584,50 @@
   .sm-per { display: inline-block; margin-left: 7px; font-weight: 400; font-size: 11px; color: rgba(234,223,255,.5); white-space: nowrap; } /* v331: «за день 27.12» next to «Кто сколько», paler than the title itself */
   .sm-nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sm-tab .sm-v { font-weight: 500; }
+  /* v333: personal challenges — the card in the chat (one line, a tap opens it), the table in the «Кто сколько» style, the ⚔️ by the input, the dialog over the game */
+  .ch-head { display: flex; align-items: center; gap: 6px; width: 100%; padding: 0 36px 0 0; margin: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; font-weight: 700; text-align: left; line-height: 1.35; cursor: pointer; }
+  .ch-ht { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  .ch-arr { flex: none; font-size: 16px; line-height: 1; opacity: .7; transition: transform .2s; }
+  .ch-head[aria-expanded="true"] .ch-arr { transform: rotate(180deg); }
+  .ch-card.closed .ch-head { font-weight: 600; color: rgba(234,223,255,.75); }
+  .ch-body { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(201,179,255,0.18); display: flex; flex-direction: column; gap: 6px; }
+  .ch-sub { display: flex; gap: 8px; align-items: center; font-size: 12px; line-height: 1.35; color: rgba(234,223,255,.85); }
+  canvas.ch-pic { position: static; inset: auto; flex: none; width: 36px; height: 36px; display: block; cursor: default; touch-action: auto; border-radius: 50%; border: 1px solid rgba(255,255,255,0.25); } /* the global canvas rule pins canvases to the corner */
+  .ch-st { font-size: 13px; font-weight: 600; }
+  .ch-st.hot { color: #ffd479; }
+  .sm-tab.c3 { grid-template-columns: minmax(0,1fr) auto auto; }
+  .sm-tab.c3 > span:nth-child(n+7) { border-top: 1px solid rgba(201,179,255,0.18); }
+  .sm-tab .sm-v.win { color: #9fe6b0; }
+  .sm-tab .sm-v.dim { opacity: .5; }
+  .ch-btn { display: block; width: 100%; margin-top: 2px; padding: 9px 10px; border-radius: 12px; border: 1px solid var(--accent); background: #7b4a68; color: var(--fg); font: 700 13px/1.3 var(--font-display, system-ui); cursor: pointer; }
+  .ch-btn.alt { background: rgba(255,255,255,0.08); border-color: rgba(201,179,255,0.35); color: #eadfff; font-weight: 600; }
+  .ch-note { font-size: 11px; line-height: 1.35; color: rgba(234,223,255,.65); text-align: center; }
+  .chat-in .ch-ib { flex: none; width: 40px; padding: 0; font-size: 18px; line-height: 38px; }
+  .chat-in .ch-ib.dim { opacity: .45; }
+  .ch-ov { position: fixed; inset: 0; z-index: 8; background: rgba(12,7,18,.72); display: flex; align-items: flex-end; justify-content: center; padding: 10px; }
+  .ch-box { width: min(100%, 440px); max-height: calc(100vh - 20px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow-y: auto; box-sizing: border-box; background: var(--panel, #2f243c); border: 1px solid var(--panel-line); border-radius: 18px; padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 8px; font-family: var(--font-display); color: var(--fg); font-size: 14px; }
+  .ch-tt { display: flex; align-items: center; justify-content: space-between; font-size: 18px; font-weight: 700; }
+  .ch-x { font: inherit; font-size: 14px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--panel-line); background: transparent; color: var(--fg-dim); }
+  .ch-res { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  .ch-res canvas.ch-pic { width: 44px; height: 44px; }
+  .ch-lbl { font-size: 12px; color: var(--fg-dim); margin-top: 2px; }
+  .ch-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ch-chip { font: inherit; font-size: 14px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--panel-line); background: transparent; color: var(--fg-dim); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ch-chip[aria-pressed="true"] { background: rgba(244,166,192,.16); border-color: var(--accent); color: var(--fg); }
+  .ch-chip.dim { opacity: .4; border-style: dashed; }
+  .ch-seg { display: flex; gap: 6px; }
+  .ch-seg button { flex: 1; height: 36px; border-radius: 12px; border: 1px solid var(--panel-line); background: transparent; color: var(--fg-dim); font: inherit; font-size: 14px; }
+  .ch-seg button[aria-pressed="true"] { background: rgba(255,255,255,0.14); color: var(--fg); border-color: rgba(255,255,255,0.35); }
+  .ch-box .opt { width: 100%; padding: 4px 0; min-height: 34px; }
+  .ch-prow { display: flex; align-items: center; gap: 8px; }
+  .ch-prow > span:first-child { flex: 1; }
+  .ch-prize { width: 76px; font: inherit; font-size: 15px; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--panel-line); background: #2a2036; color: var(--fg); text-align: center; }
+  .ch-total { font-size: 13px; line-height: 1.4; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,0.06); }
+  .ch-total.bad { color: #ffb3c4; }
+  .ch-acts { display: flex; gap: 8px; margin-top: 2px; }
+  .ch-go { flex: 1; font: inherit; font-weight: 700; padding: 11px; border-radius: 12px; border: 1px solid var(--accent); background: #7b4a68; color: var(--fg); }
+  .ch-go:disabled { opacity: .5; }
+  .ch-cancel { font: inherit; padding: 11px 16px; border-radius: 12px; border: 1px solid var(--panel-line); background: transparent; color: var(--fg-dim); }
   .chat-list { max-height: 42vh; min-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 12px; background: #2a2036; border: 1px solid var(--panel-line); }
   .chat-wrap { position: relative; }
   /* v225: in the chat the panel is a fixed-height column: only the list of messages scrolls (before, the panel itself could scroll and the scroll of the list chained into it);
@@ -849,7 +893,7 @@
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы продолжить на другом телефоне или если браузер всё забывает. Если ты в аккаунте, в файле только вход: открой его, и прогресс придёт из облака. Не отправляй такой файл посторонним. Без аккаунта в файле весь прогресс.</div>
       </div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v332</div>
+      <div class="ver-tag" id="verTag">v333</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -900,7 +944,7 @@
 </div>
 <div id="backdrop" hidden></div>
 <div class="toast" id="orderToast" hidden role="status" style="bottom:150px"><span id="orderMsg"></span><button type="button" id="orderGive">Сдать</button><button type="button" class="x" id="orderX" aria-label="Закрыть">✕</button></div>
-<div class="toast" id="infoToast" hidden role="status" style="bottom:auto;top:64px"><span id="infoMsg"></span><button type="button" class="x" id="infoX" aria-label="Закрыть">✕</button></div>
+<div class="toast" id="infoToast" hidden role="status" style="bottom:auto;top:64px"><span id="infoMsg"></span><button type="button" id="infoAct" hidden></button><button type="button" class="x" id="infoX" aria-label="Закрыть">✕</button></div>
 <div class="toast" id="askToast" hidden role="alertdialog"><span id="askMsg"></span><button type="button" id="askYes">Вылить</button><button type="button" class="x" id="askNo">Не надо</button></div>
 <div class="toast" id="recToast" hidden role="status"><span id="recMsg">Видео готово</span><button type="button" id="recShare" hidden>Поделиться</button><button type="button" id="recSave">Сохранить</button><button type="button" class="x" id="recClose" aria-label="Закрыть">✕</button></div>
 
@@ -8331,11 +8375,11 @@ const Q = {
     const L = G.layers[G.layers.length - 1]; if (!L) return;
     for (const f of layerFx(L)) if (!QS.effects.includes(f)) QS.effects.push(f);
   },
-  save() { perSync(); return { earned: QS.earned, per: QS.per, stock: QS.stock, gift: QS.gift, gw: QS.gw, rr: QS.rr, stats: QS.stats, kinds: QS.kinds, tools: QS.tools, effects: QS.effects, ach: QS.ach, order: QS.order, recent: QS.recent, coins: QS.coins, owned: QS.owned, shd: QS.shd, bg: QS.bg, skin: QS.skin, snd: QS.snd, bfx: QS.bfx, plate: QS.plate, shelf: QS.shelf, rec: QS.rec, mixo: QS.mixo, mr: QS.mr, ny: QS.ny, lv: QS.lv }; },
+  save() { perSync(); return { earned: QS.earned, per: QS.per, stock: QS.stock, gift: QS.gift, gw: QS.gw, rr: QS.rr, stats: QS.stats, kinds: QS.kinds, tools: QS.tools, effects: QS.effects, ach: QS.ach, order: QS.order, recent: QS.recent, coins: QS.coins, owned: QS.owned, shd: QS.shd, bg: QS.bg, skin: QS.skin, snd: QS.snd, bfx: QS.bfx, plate: QS.plate, shelf: QS.shelf, rec: QS.rec, mixo: QS.mixo, mr: QS.mr, ny: QS.ny, lv: QS.lv, chx: QS.chx }; }, // v333: chx = challenges (the attempt in the workshop, what was paid, my attempts)
   load(d) {
     if (!d) return;
     Object.assign(QS.stats, d.stats || {}); QS.kinds = d.kinds || []; QS.tools = d.tools || []; QS.effects = d.effects || [];
-    QS.ach = d.ach || {}; QS.order = d.order || null; QS.recent = d.recent || []; QS.coins = d.coins || 0; QS.owned = d.owned || {}; QS.shd = Array.isArray(d.shd) ? d.shd.filter(x => typeof x === 'string') : []; QS.earned = d.earned != null ? d.earned | 0 : earnedGuess(); QS.per = d.per || null; QS.stock = d.stock || null; QS.gift = d.gift || ''; QS.gw = d.gw || ''; QS.rr = d.rr || null; if (typeof stkBadges === 'function') try { stkBadges(); } catch (e) { } QS.bg = d.bg || 'night'; QS.skin = d.skin || 'plain'; QS.snd = d.snd || 'classic'; QS.bfx = d.bfx || 'none'; QS.plate = d.plate || 'plain'; QS.shelf = d.shelf || []; QS.mixo = d.mixo && d.mixo.id ? { id: d.mixo.id, h: Array.isArray(d.mixo.h) ? d.mixo.h.slice(-8) : [] } : null; QS.mr = d.mr && d.mr.dk ? { dk: String(d.mr.dk) } : null; QS.ny = d.ny && typeof d.ny === 'object' ? d.ny : null; QS.lv = d.lv && typeof d.lv === 'object' ? { xp: d.lv.xp | 0, d: String(d.lv.d || ''), c: d.lv.c && typeof d.lv.c === 'object' ? d.lv.c : {}, b: d.lv.b | 0, ld: String(d.lv.ld || ''), xr: d.lv.xr | 0, xc: d.lv.xc | 0, lt: +d.lv.lt || 0 } : null; QS.rec = d.rec && typeof d.rec === 'object' ? { b: d.rec.b | 0, c: d.rec.c | 0, o: d.rec.o | 0 } : null;
+    QS.ach = d.ach || {}; QS.order = d.order || null; QS.recent = d.recent || []; QS.coins = d.coins || 0; QS.owned = d.owned || {}; QS.shd = Array.isArray(d.shd) ? d.shd.filter(x => typeof x === 'string') : []; QS.earned = d.earned != null ? d.earned | 0 : earnedGuess(); QS.per = d.per || null; QS.stock = d.stock || null; QS.gift = d.gift || ''; QS.gw = d.gw || ''; QS.rr = d.rr || null; if (typeof stkBadges === 'function') try { stkBadges(); } catch (e) { } QS.bg = d.bg || 'night'; QS.skin = d.skin || 'plain'; QS.snd = d.snd || 'classic'; QS.bfx = d.bfx || 'none'; QS.plate = d.plate || 'plain'; QS.shelf = d.shelf || []; QS.mixo = d.mixo && d.mixo.id ? { id: d.mixo.id, h: Array.isArray(d.mixo.h) ? d.mixo.h.slice(-8) : [] } : null; QS.mr = d.mr && d.mr.dk ? { dk: String(d.mr.dk) } : null; QS.chx = d.chx && typeof d.chx === 'object' ? d.chx : null; QS.ny = d.ny && typeof d.ny === 'object' ? d.ny : null; QS.lv = d.lv && typeof d.lv === 'object' ? { xp: d.lv.xp | 0, d: String(d.lv.d || ''), c: d.lv.c && typeof d.lv.c === 'object' ? d.lv.c : {}, b: d.lv.b | 0, ld: String(d.lv.ld || ''), xr: d.lv.xr | 0, xc: d.lv.xc | 0, lt: +d.lv.lt || 0 } : null; QS.rec = d.rec && typeof d.rec === 'object' ? { b: d.rec.b | 0, c: d.rec.c | 0, o: d.rec.o | 0 } : null;
   }
 };
 
@@ -8870,7 +8914,7 @@ function questTick() {
     if (QS.ach[a.id] == null) QS.ach[a.id] = s;
     else if (s > prev) { let c = 0; for (let q = prev; q < s; q++) c += STAGE_COINS[Math.min(q, STAGE_COINS.length - 1)]; addCoins(c); QS.ach[a.id] = s; if (typeof lvAch === 'function') lvAch(s - prev); got.push('🏆 ' + a.n + ': этап ' + s + (s === a.st.length ? ' (последний!)' : '') + ' +' + c + ' 🪙'); }
   }
-  if (got.length) { showInfo(got.join('  ·  '), 4200); Snd.init(); Snd.chime(); saveNow(); if (typeof applyLocks === 'function') applyLocks(); }
+  if (got.length) { const say = () => { showInfo(got.join('  ·  '), 4200); Snd.init(); Snd.chime(); }; if (INFO_ACT && !infoToastEl.hidden) setTimeout(say, 7000); else say(); saveNow(); if (typeof applyLocks === 'function') applyLocks(); } // v333: not over a toast with a button («⚔️ Вызов» right after a hand-in) — a little later
   // v225: the locks are also redrawn whenever the set of open rewards changes by itself (the old way worked only at the moment a stage grew; after a cloud load or a changed list of objects a chip could stay locked although it was open)
   if (typeof applyLocks === 'function' && typeof rewardOn === 'function') { const sg = ['pours', 'effects', 'kinds', 'shells', 'tools'].map(id => rewardOn(id) ? 1 : 0).join('') + ':' + Object.keys(QS.owned || {}).length; if (sg !== LOCKSIG) { LOCKSIG = sg; applyLocks(); } } // a reward earned just now must unlock at once
   if (!questEl.hidden && QTAB !== 'top' && QTAB !== 'ny') { if (Date.now() - QTOUCH > 1200 && !(document.activeElement && document.activeElement.tagName === 'INPUT' && questEl.contains(document.activeElement))) renderQuest(); } // v237: not while a finger is on the panel / it is scrolling (the redraw made the tab row jerk). the account form must not be redrawn under the fingers; the tree redraws itself only when its numbers change (otherwise the floating names vanish)
@@ -8926,7 +8970,8 @@ const questEl = document.getElementById('quest'), ordBtn = document.getElementBy
 const orderToastEl = document.getElementById('orderToast'), infoToastEl = document.getElementById('infoToast');
 let infoT = 0;
 var INFO_GO = null; // v285: a toast can lead to the shop: the words «в магазине» are highlighted and a tap on the toast opens the shop at that item
-function showInfo(t, ms, goId) { const im = document.getElementById('infoMsg'); INFO_GO = goId || null; im.textContent = ''; const k = goId ? t.lastIndexOf('в магазине') : -1; if (k >= 0) { im.appendChild(document.createTextNode(t.slice(0, k))); const sp = document.createElement('span'); sp.className = 'info-go'; sp.textContent = 'в магазине ›'; im.appendChild(sp); } else { im.textContent = t; INFO_GO = null; } infoToastEl.classList.toggle('go', !!INFO_GO); infoToastEl.hidden = false; clearTimeout(infoT); infoT = setTimeout(() => { infoToastEl.hidden = true; }, ms || 3000); }
+var INFO_ACT = null; // v333: a toast may carry a button («⚔️ Вызов», «⚔️ Ещё попытка»): act = { label, fn }
+function showInfo(t, ms, goId, act) { const im = document.getElementById('infoMsg'); INFO_GO = goId || null; { const ab = document.getElementById('infoAct'); INFO_ACT = act && typeof act.fn === 'function' ? act.fn : null; if (ab) { ab.hidden = !INFO_ACT; ab.textContent = INFO_ACT ? act.label : ''; } } im.textContent = ''; const k = goId ? t.lastIndexOf('в магазине') : -1; if (k >= 0) { im.appendChild(document.createTextNode(t.slice(0, k))); const sp = document.createElement('span'); sp.className = 'info-go'; sp.textContent = 'в магазине ›'; im.appendChild(sp); } else { im.textContent = t; INFO_GO = null; } infoToastEl.classList.toggle('go', !!INFO_GO); infoToastEl.hidden = false; clearTimeout(infoT); infoT = setTimeout(() => { infoToastEl.hidden = true; }, ms || 3000); }
 function syncQuestBtns() {
   const on = !questEl.hidden; ordBtn.setAttribute('aria-expanded', on && QTAB !== 'ny' && !QVIA ? 'true' : 'false'); const nyb = document.getElementById('nyBtn'); if (nyb) nyb.setAttribute('aria-expanded', on && QTAB === 'ny' ? 'true' : 'false'); // the tree has its own button: the shop one must not light up with it
   const ic = document.getElementById('ordIco'); if (ic) ic.textContent = QICO[QBTN] || '🛒'; ordBtn.setAttribute('aria-label', (QNAME[QBTN] || 'Магазин') + ' (кнопка открывает последнюю вкладку)');
@@ -9029,6 +9074,7 @@ function renderQuest() {
 document.getElementById('orderGive').addEventListener('click', () => { orderHandIn(); orderToastEl.hidden = true; });
 document.getElementById('orderX').addEventListener('click', () => { orderToastEl.hidden = true; });
 document.getElementById('infoX').addEventListener('click', () => { infoToastEl.hidden = true; });
+document.getElementById('infoAct').addEventListener('click', () => { const f = INFO_ACT; INFO_ACT = null; infoToastEl.hidden = true; clearTimeout(infoT); Snd.init(); Snd.tick(0); if (f) f(); }); // v333
 document.getElementById('infoMsg').addEventListener('click', () => { if (!INFO_GO) return; const id = INFO_GO; INFO_GO = null; infoToastEl.hidden = true; clearTimeout(infoT); Snd.init(); Snd.tick(0); shopGoTo(id); });
 setInterval(questTick, 700);
 /* ---------- Shop: coins buy things; a switch makes everything open ---------- */
@@ -10952,6 +10998,7 @@ async function chatLoad() {
     const top = fresh.reduce((x, m) => Math.max(x, m.ts || 0), seen); if (top > seen) try { localStorage.setItem(tkKey, String(top)); } catch (e) { }
     if (typeof lvOnline === 'function') lvOnline(false);
     if (CHAT.view === 'chat') { if (add || first) chatDraw(); } else if (add && chatUnread()) renderTopSoon();
+    if (typeof chTick === 'function') try { chTick(); } catch (e) { } // v333: challenges: closing lines pay out, an old one gets closed, waiting result lines go out
   } catch (e) { CHAT.err = (e && /PERMISSION_DENIED|Missing or insufficient/.test(String(e.message))) ? 'Чат ещё не включён: нужно вставить новые правила базы (см. firestore-rules.txt)' : fbErrText(e); if (CHAT.view === 'chat') chatDraw(); }
   CHAT.busy = false;
 }
@@ -11017,12 +11064,14 @@ function chatDraw() {
   if (CHAT.err) box.appendChild(h('div', 'opt-note', '⚠️ ' + CHAT.err));
   else if (!CHAT.msgs.length) box.appendChild(h('div', 'opt-note', CHAT.busy || !CHAT.t ? 'Загружаю…' : 'Пока тихо. Напиши первой!'));
   let lastDay = '', divEl = null; const sumSeen = {}; // v331: a «Кто сколько» table that went on in a second message (…_2, _3) is glued to its first part (…_1) instead of a card of its own
+  const chIds = new Set(CHAT.msgs.filter(m => m.k === 'e' && m.id && m.id.indexOf('ch_') === 0).map(m => m.id)); // v333: the challenges on the screen (their attempt lines are folded into the cards)
   CHAT.msgs.forEach(m => {
+    const chk = m.k === 'e' && typeof chChatKind === 'function' ? chChatKind(m, chIds) : ''; if (chk === 'hide') return;
     const sr = m.k === 'e' ? /^(sum_[dw]_\d{4}-\d{2}-\d{2})(?:_(\d+))?$/.exec(m.id || '') : null, sbase = sr && sr[1], spart = sr ? +sr[2] || 0 : 0;
     if (sbase && spart >= 2 && sumSeen[sbase] && /^Кто сколько\n/.test(m.text || '')) { const en = sumSeen[sbase]; sumTabRows(en.querySelector('.sm-tab'), String(m.text).split('\n').slice(1)); en.dataset.ts = Math.max(+en.dataset.ts, m.ts); sumTabFold(en, sbase); return; }
     { const dt = new Date(m.ts), dk = dt.getFullYear() + '-' + dt.getMonth() + '-' + dt.getDate(); if (dk !== lastDay) { lastDay = dk; box.appendChild(h('div', 'chat-day', chatDayText(dt))); } } // the first message of a day: its date, as in the messengers
     if (!divEl && CHAT.openSeen && m.ts > CHAT.openSeen && m.uid !== ACC.uid && CHAT.msgs[0].ts <= CHAT.openSeen) { divEl = h('div', 'chat-new', 'Новые сообщения'); box.appendChild(divEl); }
-    if (m.k === 'e') { const en = chatEvNode(m); en.dataset.ts = m.ts; box.appendChild(en); if (sbase && spart === 1 && en.querySelector('.sm-tab')) { sumSeen[sbase] = en; sumTabFold(en, sbase); } return; }
+    if (m.k === 'e') { const en = chk === 'card' ? chCardNode(m) : chatEvNode(m); en.dataset.ts = m.ts; box.appendChild(en); if (sbase && spart === 1 && en.querySelector('.sm-tab')) { sumSeen[sbase] = en; sumTabFold(en, sbase); } return; }
     const me = m.uid === ACC.uid, b = h('div', 'chat-m' + (me ? ' me' : '')); b.dataset.ts = m.ts;
     const hd = h('div', 'chat-h'); { const cn = h('span', 'chat-n', m.nick); cn.dataset.uid = m.uid; const lb = typeof lvNickBadge === 'function' && lvNickBadge(m.uid); if (lb) cn.appendChild(lb); const bd = typeof nyBadgeEl === 'function' && nyBadgeEl(m.uid); if (bd) cn.appendChild(bd); hd.appendChild(cn); if (typeof nyGold === 'function' && nyGold(m.uid)) b.classList.add('nygold'); } hd.appendChild(h('span', 'chat-t', new Date(m.ts).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })));
     b.appendChild(hd); b.appendChild(h('div', 'chat-x', m.text)); box.appendChild(b);
@@ -11071,7 +11120,9 @@ function renderChat(el) {
   inp.addEventListener('input', () => { if (/[\r\n]/.test(inp.value)) inp.value = inp.value.replace(/[\r\n]+/g, ' '); CHAT.draft = inp.value; }); inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); chatSend(); } });
   CHAT.inp = inp;
   const sb = h('button', 'top-ref', chatBtnLabel()); sb.id = 'chatSend'; sb.type = 'button'; sb.addEventListener('click', chatSend);
-  row.appendChild(inp); row.appendChild(sb); el.appendChild(row);
+  row.appendChild(inp);
+  if (typeof chOpenDlg === 'function') { const cb = h('button', 'top-ref ch-ib' + (chLastOk() ? '' : ' dim'), '⚔️'); cb.id = 'chBtn'; cb.type = 'button'; cb.title = 'Бросить вызов'; cb.setAttribute('aria-label', 'Бросить вызов'); cb.addEventListener('click', () => { Snd.init(); Snd.tick(0); chOpenDlg(); }); row.appendChild(cb); } // v333: a challenge with the last handed-in liquid (pale while there is none)
+  row.appendChild(sb); el.appendChild(row);
   { // v206: three quick taps on this line open a note about when the automatic lines (milestones, records, overtaking, results) appear
     const nt = h('div', 'opt-note', 'Пауза 10 секунд между сообщениями. Видны последние ' + CHAT_SHOW + '.'); let taps = 0, tt = 0, card = null;
     nt.addEventListener('click', () => {
@@ -12414,8 +12465,11 @@ function mixoDeliver() {
   Q.stat('orders'); if (typeof lvOrder === 'function') lvOrder(o.rt || o.d, false, true);
   ST.parts.length = 0; stEmptyPlate(); ST.V = 0; stSpecReset(); ST.oil = 0; ST.gloss = 0; ST.neon = 0; ST.clear = 0; ST.wisps.length = 0; ST.snap = null;
   Snd.init(); Snd.chime(); setTimeout(() => Snd.chime(), 180);
-  mixoNew(); saveNow(); mixoPeekDraw();
-  showInfo('Жижа сдана: совпадение ' + sc.pct + '%! +' + rw.coins + ' 🪙' + (gc.txt ? ', ' + gc.txt : '') + (gc.full ? ', ' + gc.full : ''), gc.full ? 5200 : 4200);
+  const base = 'Жижа сдана: совпадение ' + sc.pct + '%! +' + rw.coins + ' 🪙' + (gc.txt ? ', ' + gc.txt : '') + (gc.full ? ', ' + gc.full : '');
+  const chd = typeof chOnDeliver === 'function' ? chOnDeliver(o, sc.pct, base) : null; // v333: a challenge order: the result goes to the chat and the order that was put aside comes back
+  if (!chd) mixoNew(); saveNow(); mixoPeekDraw();
+  if (chd) showInfo(chd.txt, chd.ms, null, chd.act);
+  else { const act = typeof chToastAct === 'function' ? chToastAct() : null; showInfo(base, act ? 10000 : gc.full ? 5200 : 4200, null, act); } // v333: «⚔️ Вызов» on the toast; with the button the toast stays for 10 s
 }
 function mixoHandIn() {
   const o = mixoEnsure(); Snd.init(); if (ST.pouring) return;
@@ -12424,13 +12478,14 @@ function mixoHandIn() {
   if (!sc.addsOk) { Snd.tick(0); showInfo('Не хватает добавки: ' + sc.adds.filter(a => !a.ok).map(a => a.n).join(', ') + '. Насыпь ещё и дождись, пока она осядет', 3800); return; }
   if (sc.pct < Math.round(MIXO_MIN * 100)) { Snd.tick(0); showInfo('Пока совсем не то: совпадение ' + sc.pct + '%. Нужно хотя бы ' + Math.round(MIXO_MIN * 100) + '%. Размешивай дальше', 3800); return; }
   const rw = mixoReward(o, sc.pct);
-  askConfirm('«' + o.n + '»: совпадение ' + sc.pct + '% → +' + rw.coins + ' 🪙' + (rw.cubes ? ' и ' + rw.cubes + ' куб' : '') + '. Тарелка опустеет. Сдать?', mixoDeliver, null, ['Сдать', 'Ещё помешаю']);
+  askConfirm('«' + o.n + '»: совпадение ' + sc.pct + '% → +' + rw.coins + ' 🪙' + (rw.cubes ? ' и ' + rw.cubes + ' куб' : '') + (typeof chPeekLine === 'function' ? chPeekLine(o, sc.pct) : '') + '. Тарелка опустеет. Сдать?', mixoDeliver, null, ['Сдать', 'Ещё помешаю']); // v333: with a challenge the question says whether this number beats it
 }
 // changing the order: free once a day, always free when something for it ran out, always free in the "all open" mode, otherwise a little coin
 function mixoSwapFree() { const o = mixoCur(); return !!prefs.free || !QS.mr || QS.mr.dk !== dayKey() || !!(o && mixoMissing(o).length); }
-function mixoSwapLabel() { return 'Другая жижа (' + (mixoSwapFree() ? 'бесплатно' : SWAP_COST + ' 🪙') + ')'; }
+function mixoSwapLabel() { if (typeof chCurFor === 'function' && chCurFor(mixoCur())) return '⚔️ Сдаться — вернуть свой заказ'; /* v333 */ return 'Другая жижа (' + (mixoSwapFree() ? 'бесплатно' : SWAP_COST + ' 🪙') + ')'; }
 function mixoSwap() {
   const o = mixoCur();
+  if (typeof chCurFor === 'function' && chCurFor(o)) { chGiveUp(); return false; } // v333: a challenge order is not swapped, it is given up
   if (!mixoSwapFree()) { if (QS.coins < SWAP_COST) { Snd.tick(0); showInfo('Смена заказа стоит ' + SWAP_COST + ' 🪙', 2200); return false; } QS.coins -= SWAP_COST; }
   else if (!prefs.free && !(o && mixoMissing(o).length)) QS.mr = { dk: dayKey() };
   mixoNew(); saveNow(); mixoPeekDraw(); return true;
@@ -12451,14 +12506,14 @@ function mixoShowCubes(o) {
 function mixoMini(v) { prefs.mixoMini = !!v; savePrefs(); const el = document.getElementById('mixoPeek'); if (el) el.classList.toggle('mini', !!prefs.mixoMini); if (v) MIXO_OPEN = false; mixoPeekLive(); }
 function mixoPeekDraw() {
   const el = document.getElementById('mixoPeek'); if (!el) return; const o = mixoEnsure();
-  el.querySelector('.mn').textContent = o.n; mixoDraw(el.querySelector('canvas'), o, 56 * 2);
+  el.querySelector('.mn').textContent = (typeof chCurFor === 'function' && chCurFor(o) ? '⚔️ ' : '') + o.n; mixoDraw(el.querySelector('canvas'), o, 56 * 2); // v333: the sword marks a challenge order
   el.dataset.id = o.id; mixoPeekLive();
 }
 function mixoPeekLive() {
   const el = document.getElementById('mixoPeek'); if (!el || !el.offsetParent) return; const o = mixoCur(); if (!o) return;
   if (el.dataset.id !== o.id) { mixoPeekDraw(); return; }
   const sc = mixoScore(o), rw = mixoReward(o, sc.pct), thin = sc.cover < mixoMinCover(o), low = sc.pct < Math.round(MIXO_MIN * 100), ma = el.querySelector('.ma');
-  el.querySelector('.mp').textContent = thin ? 'мало жижи на тарелке' : low ? sc.pct + '% · ещё не то' : sc.pct + '% · +' + rw.coins + ' 🪙';
+  el.querySelector('.mp').textContent = thin ? 'мало жижи на тарелке' : low ? sc.pct + '% · ещё не то' : sc.pct + '% · +' + rw.coins + ' 🪙' + (typeof chPeekLine === 'function' ? chPeekLine(o, sc.pct) : '');
   ma.style.display = sc.adds.length ? '' : 'none';
   { const lk = o.add ? o.add.map(k => addLack(MIXO_SRC[k]) || '') : [], txt = sc.adds.map(a => (a.ok ? '✓ ' : '+ ') + a.n + (a.ok ? '' : ' (' + Math.round(a.r * 100) + '%)')).join(', '), sig = txt + '|' + lk.join(',');
     if (ma.dataset.sig !== sig) { // v297: the line is rebuilt only when it changed, so a tap on the red tag is not lost
@@ -12470,7 +12525,7 @@ function mixoPeekLive() {
   if (MIXO_OPEN) el.querySelector('.mmore').innerHTML = o.s + '<br>Совпадение: <b>' + (thin ? '—' : sc.pct + '%') + '</b> (принимаем от ' + Math.round(MIXO_MIN * 100) + '%)<br>Жижа закрывает <b>' + Math.round(sc.cover * 100) + '%</b> тарелки (нужно ' + (o.cov ? 'примерно от ' + Math.round(o.cov[0] * 100) + ' до ' + Math.round(o.cov[1] * 100) : 'от ' + Math.round(MIXO_COVER * 100)) + '%)' + (o.sh && sc.shape ? '<br>Форма: <b>' + Math.round(sc.shape.f * 100) + '%</b> ' + (sc.shape.f < 0.5 ? '(края кривые или размер не тот)' : '') : '') +
     '<br><span class="mcub" style="cursor:pointer"><b>Из кубиков:</b> ' + o.st.map(i => '<span style="color:' + STCOL[i] + '">●●</span>').join(' ') + ' <span style="opacity:.7">(тапни, покажу на полке)</span></span>' +
     (sc.adds.length ? '<br>Добавки: ' + sc.adds.map(a => '<b>' + a.n + '</b> ' + (a.ok ? '✓' : 'ещё мало')).join(', ') : '') +
-    '<br>Монеты: <b>' + rw.coins + ' 🪙</b>, максимум ' + mixoReward(o, 100).coins + '<br>Кубики на полку: ' + (sc.pct >= MIXO_CUBE_PCT ? '<b>+' + rw.cubes + '</b>' : 'от ' + MIXO_CUBE_PCT + '% совпадения (+' + ORD_REWARD[o.d] + ')') + '<br><span style="opacity:.7">Тарелка после сдачи опустеет. Тапни по рамке, чтобы свернуть</span>';
+    (typeof chPeekMore === 'function' ? chPeekMore(o) : '') + '<br>Монеты: <b>' + rw.coins + ' 🪙</b>, максимум ' + mixoReward(o, 100).coins + '<br>Кубики на полку: ' + (sc.pct >= MIXO_CUBE_PCT ? '<b>+' + rw.cubes + '</b>' : 'от ' + MIXO_CUBE_PCT + '% совпадения (+' + ORD_REWARD[o.d] + ')') + '<br><span style="opacity:.7">Тарелка после сдачи опустеет. Тапни по рамке, чтобы свернуть</span>';
 }
 setInterval(() => { if (appEl.dataset.view === 'studio' && !document.hidden) mixoPeekLive(); }, 700);
 {
@@ -12499,6 +12554,7 @@ function mixoCard(parent) {
   if (o.add) key('add', 'Добавка:', o.add.map(k => MIXO_ADD[k].n).join(', ') + '. Насыпь на жижу и дождись, пока осядет. Награда ×' + mixoAddK(o).toFixed(2).replace(/0$/, ''));
   if (o.add) { const kd = card.lastChild; o.add.forEach(k => { const lk = addLack(MIXO_SRC[k]); if (lk) kd.appendChild(lackTag(lk)); }); } // v297
   key('rew', 'Награда:', 'до ' + rw.coins + ' 🪙 за процент совпадения и ' + rw.cubes + ' кубиков на полку от ' + MIXO_CUBE_PCT + '% · ' + '★'.repeat(o.d));
+  if (typeof chCardNote === 'function') chCardNote(card, o); // v333: this order is somebody's challenge
   if (miss.length) { const gone = o.st.find(i => !binLocked(i) && !(ST.nbin[i] > 0)); key('bad', '⚠️ Закончилось:', miss.join(', ') + '. Поменяй заказ бесплатно или пополни запас в магазине.' + (gone != null && QS.coins < STK_CUBE_P[0][1] ? ' Кубики дают и за обычные заказы.' : '')); if (gone != null) card.lastChild.appendChild(lackTag('c:' + gone)); } // v328: the cube colour that ran out gets its own «докупить» tag
   card.appendChild(h('div', 'opt-note', 'Намешай в мастерской: рядом с тарелкой висит рамка с образцом и живым процентом, в ней же кнопка «Сдать». Тапни по рамке, чтобы увидеть подробности.'));
   const row = h('div', 'savebtns'), sw = h('button', null, mixoSwapLabel()); sw.type = 'button';
@@ -13710,6 +13766,343 @@ function pushRender() {
   const btn = document.getElementById('optPush'), box = document.getElementById('pushAdv'); if (!btn || !box) return;
   btn.addEventListener('click', () => { box.hidden = !box.hidden; btn.setAttribute('aria-expanded', box.hidden ? 'false' : 'true'); if (!box.hidden) pushRender(); });
 })();
+
+/* ---------- v333: personal challenges («Личные вызовы»): a just handed-in mix order is thrown to everybody or to chosen players through the chat ----------
+   Everything lives in the chat collection, no new rules and no server:
+   ch_<uid>_<ts>_<order>_<pct>_<tries>_<hours>_<kits>_<prize>  the challenge: an event line (k = 'e'); the numbers sit in the id, the text is for people and
+                                                                ends with « · всем» or « · кому: ник, ник» — who is invited (names: the nick cannot hold «,» or «·»)
+   cha_<challenge id>_<uid>_<n>                                 the n-th attempt of a player, «⚔️ ник: 91 % в вызове …»; hidden in the chat while the card of its
+                                                                challenge is on the screen (the card shows the table), an ordinary line otherwise
+   chr_<challenge id>                                           the closing line: the first phone that sees the time run out writes it (a fixed id: the others get 409).
+                                                                «приз по N 🪙» pays the players who beat the number, «↩ N 🪙» gives the challenger the kits nobody took
+                                                                and the prize nobody won
+   The invitee plays the order in the usual workshop: her own order is put aside and comes back after the hand-in (or after «Сдаться»). The kit — 3 cubes of every
+   colour and 2 portions of every add-in of the order, for the first attempt only — and the prize are paid by the challenger when the challenge is made, at shop prices.
+   `to` of the challenge line: «*» (everybody) or the uids of the chosen ones separated by spaces (shortened to the beginnings when they do not fit in 140 signs, `chToField`) — the push worker of v333 sends «⚔️ Вызов», an older worker ignores both. */
+var CH = { players: null, pt: 0, closing: {}, dlg: null, busy: false, closeBusy: false, cache: {} };
+var CH_HOURS = [1, 12, 24], CH_TRIES = [1, 2, 3], CH_LAST_MS = 30 * 60000, CH_DAY_MAX = 3, CH_GRACE = 90000, CH_KIT_CUBES = 3, CH_KIT_CHG = 2, CH_PRIZE_MAX = 999, CH_NICKS_MAX = 20; // 20 = as many uid beginnings of 6 signs as the `to` field holds; the real limit is the 200-sign chat line (chFits)
+// what the save keeps: cur = the attempt in the workshop now, paid = my challenges and what they cost (until the closing line), mine = my attempts in the challenges of
+// others (how many, the best number, the prize taken), day = how many challenges today, q = result lines that still wait to be sent, last = the last hand-in
+function chX() { if (!QS.chx || typeof QS.chx !== 'object') QS.chx = {}; const x = QS.chx; if (!x.paid || typeof x.paid !== 'object') x.paid = {}; if (!x.mine || typeof x.mine !== 'object') x.mine = {}; if (!Array.isArray(x.q)) x.q = []; return x; }
+function chToField(uids) { const n = uids.length; if (!n) return ''; const L = Math.max(6, Math.floor((140 - (n - 1)) / n)); return uids.map(u => String(u).slice(0, L)).join(' '); } // v333: up to four uids fit whole; eight — the first 16 signs of each, enough to tell players apart
+function chUidPart(uid) { return String(uid || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 40) || 'x'; }
+function chParseId(id) {
+  const r = /^ch_([A-Za-z0-9-]+)_(\d{10,14})_(m_[a-z0-9_]+?)_(\d{1,3})_([123])_(\d{1,2})_(\d{1,3})_(\d{1,4})$/.exec(id || '');
+  if (!r) return null;
+  const ts = +r[2], hours = +r[6];
+  return { id, uidp: r[1], ts, oid: r[3], pct: +r[4], tries: +r[5], hours, kitN: +r[7], prize: +r[8], exp: ts + hours * 3600000 };
+}
+function chFromMsg(m) { // the challenge as its chat line carries it (kept by id: the chat is drawn often)
+  let c = CH.cache[m.id]; if (c) { if (m.nick) c.nick = m.nick; if (m.uid) c.uid = m.uid; return c; }
+  c = chParseId(m.id); if (!c) return null;
+  c.uid = m.uid || ''; c.nick = m.nick || '???'; c.o = typeof mixoById === 'function' ? mixoById(c.oid) : null; c.name = c.o ? c.o.n : c.oid;
+  const t = String(m.text || ''), i = t.lastIndexOf(' · кому: ');
+  c.all = i < 0; c.list = i < 0 ? [] : t.slice(i + 9).split(', ').map(s => s.trim()).filter(Boolean);
+  CH.cache[m.id] = c; return c;
+}
+function chBuild(id, nick) { const c = chParseId(id); if (!c) return null; c.uid = ''; c.nick = nick || '???'; c.o = mixoById(c.oid); c.name = c.o ? c.o.n : c.oid; c.all = true; c.list = []; return c; } // from an id alone (the line itself is not on this phone)
+function chAttParse(id) { const r = /^cha_(ch_.+)_([A-Za-z0-9-]+)_(\d)$/.exec(id || ''); return r ? { chid: r[1], uidp: r[2], n: +r[3] } : null; }
+function chAttPct(text) { const r = /^⚔️ .*?: (\d{1,3}) % в вызове/.exec(String(text || '')); return r ? Math.min(100, +r[1]) : null; }
+function chBeat(c, pct) { return pct != null && pct >= 0 && (c.pct >= 100 ? pct >= 100 : pct > c.pct); } // v333: a 100 % challenge is beaten by another 100 %
+function chNeedText(c) { return c.pct >= 100 ? 'повторить 100 %' : 'больше ' + c.pct + ' %'; }
+function chMine(c) { return !!ACC.uid && (c.uid ? c.uid === ACC.uid : c.uidp === chUidPart(ACC.uid)); }
+function chInvited(c) { return !!ACC.uid && !chMine(c) && (c.all || c.list.includes(ACC.nick)); }
+function chEsc(s) { return String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])); }
+function chPl(n, f) { return n + ' ' + ruPl(n, f); }
+// the attempts of a challenge out of a list of chat lines: one row per player (how many, the best number, beaten or not); late lines (after the end) do not count
+function chRows(c, msgs) {
+  const pre = 'cha_' + c.id + '_', by = {}; let marker = null;
+  msgs.forEach(m => {
+    if (m.k !== 'e' || !m.id) return;
+    if (m.id === 'chr_' + c.id) { marker = m; return; }
+    if (m.id.indexOf(pre) !== 0 || m.ts > c.exp) return;
+    const pct = chAttPct(m.text); if (pct == null) return;
+    const r = by[m.uid] || (by[m.uid] = { uid: m.uid, nick: m.nick || '???', n: 0, best: -1, beat: false });
+    r.n++; if (m.nick) r.nick = m.nick; if (pct > r.best) r.best = pct; if (chBeat(c, pct)) r.beat = true;
+  });
+  return { rows: Object.values(by), marker };
+}
+function chStateOf(c, rows, marker) {
+  rows.sort((a, b) => (b.beat - a.beat) || (b.best - a.best) || (a.n - b.n) || String(a.nick).localeCompare(String(b.nick)));
+  const mine = rows.find(r => r.uid === ACC.uid) || { uid: ACC.uid, n: 0, best: -1, beat: false };
+  return { rows, mine, claimed: rows.length, beaters: rows.filter(r => r.beat), marker, closed: !!marker || Date.now() > c.exp };
+}
+function chState(c) { const r = chRows(c, CHAT.msgs); return chStateOf(c, r.rows, r.marker); }
+function chUsed(c, st) { const r = chX().mine[c.id]; return Math.max(st.mine.n, r && r.n > 0 ? r.n : 0); }
+/* ----- the kit: one portion for the first attempt, shop prices ----- */
+function chAddPrice(k) { const src = MIXO_SRC[k] || [], t = src[0], inf = t && typeof stkInfo === 'function' ? stkInfo('a:' + t) : null, p = inf && inf.packs && inf.packs[0] ? inf.packs[0][1] / inf.packs[0][0] : 2; return Math.ceil(CH_KIT_CHG * p); }
+function chKitPrice(o) { if (!o) return 0; return o.st.reduce((a, i) => a + CH_KIT_CUBES * (STSPEC[STCOL[i]] ? STK_CUBE_SP[0][1] : STK_CUBE_P[0][1]), 0) + (o.add || []).reduce((a, k) => a + chAddPrice(k), 0); }
+function chKitText(o) { return o.st.map(i => CH_KIT_CUBES + ' × ' + stcName(i)).concat((o.add || []).map(k => CH_KIT_CHG + ' × ' + MIXO_ADD[k].n)).join(', '); }
+function chGiveKit(o) {
+  o.st.forEach(i => { ST.nbin[i] = (ST.nbin[i] | 0) + CH_KIT_CUBES; });
+  (o.add || []).forEach(k => { const tl = (MIXO_SRC[k] || []).filter(t => isOpen('tool:' + t) && stkInfo('a:' + t)); if (!tl.length) return; tl.sort((a, b) => stkGet('a:' + a) - stkGet('a:' + b)); stkAdd('a:' + tl[0], CH_KIT_CHG); }); // the emptiest of the open jars of that add-in
+  if (typeof applyLocks === 'function') try { applyLocks(); } catch (e) { }
+}
+/* ----- taking a challenge: the order goes to the workshop instead of the current one ----- */
+function chCurFor(o) { const c = chX().cur; return c && o && c.oid === o.id ? c : null; }
+function chWhyNot(c, st) { // '' = can be taken, 'go' = this very challenge is in the workshop now, otherwise the reason there is no button
+  if (!ACC.uid) return 'Нужен аккаунт';
+  if (chMine(c)) return 'Твой вызов';
+  if (!chInvited(c)) return 'Этот вызов не тебе';
+  if (st.closed) return 'Закрыт';
+  const x = chX(); if (x.cur && x.cur.id === c.id) return 'go';
+  if (x.cur) return 'Сначала закончи вызов ' + x.cur.by + ' (он в мастерской)';
+  const used = chUsed(c, st); if (used >= c.tries) return 'Попытки кончились';
+  if (!c.o) return 'Эту жижу твоя версия игры ещё не знает — обнови игру';
+  if (!mixoOpenAll(c.o)) return 'У тебя пока не открыт нужный цвет или добавка для этой жижи';
+  if (!(used === 0 && c.kitN > st.claimed)) { const miss = mixoMissing(c.o); if (miss.length) return 'Не хватает: ' + miss.join(', ') + ' — пополни в магазине'; }
+  return '';
+}
+function chAccept(c) {
+  const st = chState(c), why = chWhyNot(c, st);
+  if (why === 'go') { closeQuest(); if (appEl.dataset.view !== 'studio') setView('studio'); return; }
+  if (why) { Snd.tick(0); showInfo(why, 3000); return; }
+  const used = chUsed(c, st), kit = used === 0 && c.kitN > st.claimed, n = used + 1;
+  askConfirm('«' + c.name + '»: нужно ' + chNeedText(c) + '. Попытка ' + n + ' из ' + c.tries + (kit ? ', набор от ' + c.nick + ' сразу ляжет на полку' : '') + '. Твой заказ отложится и вернётся после сдачи. Принять?', () => chStart(c, n, kit), null, ['Принять', 'Не сейчас']);
+}
+function chStart(c, n, kit) {
+  const o = c.o || mixoById(c.oid); if (!o) return; const x = chX();
+  x.cur = { id: c.id, uidp: c.uidp, by: c.nick, pct: c.pct, tries: c.tries, exp: c.exp, oid: c.oid, n, kit: kit ? 1 : 0, back: QS.mixo && QS.mixo.id && QS.mixo.id !== o.id ? { id: QS.mixo.id, h: (QS.mixo.h || []).slice(-8) } : null, t: Date.now() };
+  QS.mixo = { id: o.id, h: (QS.mixo && QS.mixo.h || []).slice(-8) };
+  if (kit) chGiveKit(o);
+  if (typeof prefs !== 'undefined' && prefs.mixoMini && typeof mixoMini === 'function') mixoMini(false);
+  saveNow(); closeQuest(); if (appEl.dataset.view !== 'studio') setView('studio'); mixoPeekDraw();
+  Snd.init(); Snd.chime();
+  showInfo('⚔️ Вызов принят: «' + o.n + '», нужно ' + chNeedText(c) + (kit ? '. Набор уже на полке' + (o.add && o.add.length ? ' и в баночках' : '') : ''), 5000);
+}
+function chBack(c) { QS.mixo = c.back && mixoById(c.back.id) ? { id: c.back.id, h: c.back.h || [] } : null; if (!QS.mixo) mixoNew(); }
+// from mixoDeliver: a challenge order was handed in. null for an ordinary order; otherwise what the toast says and the button on it
+function chOnDeliver(o, pct, base) {
+  const x = chX(), c = x.cur; x.last = { oid: o.id, pct, t: Date.now() };
+  if (!c || c.oid !== o.id) return null;
+  x.cur = null; chBack(c);
+  const late = Date.now() > c.exp, beat = chBeat(c, pct), r = x.mine[c.id] || (x.mine[c.id] = { n: 0, best: -1, t: 0 });
+  r.n = Math.max(r.n | 0, c.n); if (!late && pct > r.best) r.best = pct; r.t = Date.now();
+  chQueue(c, c.n, pct, false);
+  const more = !late && c.n < c.tries;
+  const txt = base + (late ? '. ⚔️ Вызов ' + c.by + ' уже закрыт, результат не в счёт' : beat ? '. ⚔️ Вызов ' + c.by + ' перебит!' : '. ⚔️ Вызов ' + c.by + ' не перебит: нужно ' + chNeedText(c));
+  return { txt, ms: 10000, act: more ? { label: '⚔️ Ещё попытка', fn: () => chRetry(c) } : chToastAct() };
+}
+function chRetry(cur) { const m = CHAT.msgs.find(z => z.id === cur.id), c = m ? chFromMsg(m) : chBuild(cur.id, cur.by); if (c) chAccept(c); }
+function chGiveUp() { // «Сдаться» on the order card: the order that was put aside comes back; with a kit taken the attempt is spent (a line with 0 %), without one nothing is said
+  const x = chX(), c = x.cur; if (!c) return false;
+  askConfirm('Сдаться? ' + (c.kit ? 'Попытка ' + c.n + ' из ' + c.tries + ' сгорит (набор остаётся у тебя), ' : 'Попытка не считается, ') + 'твой заказ вернётся.', () => {
+    x.cur = null; chBack(c);
+    if (c.kit) { const r = x.mine[c.id] || (x.mine[c.id] = { n: 0, best: -1, t: 0 }); r.n = Math.max(r.n | 0, c.n); r.t = Date.now(); chQueue(c, c.n, 0, true); }
+    saveNow(); mixoPeekDraw(); if (typeof renderQuest === 'function' && !questEl.hidden) renderQuest(); Snd.tick(0); showInfo('Вызов отложен, твой заказ вернулся', 2500);
+  }, null, ['Сдаться', 'Ещё помешаю'], true);
+  return true;
+}
+// the result line waits in the save until it is in the chat (no connection → the next look at the chat sends it); a slot taken by another phone → the next number
+function chQueue(c, n, pct, gaveUp) {
+  const x = chX(), name = c.name || (mixoById(c.oid) || {}).n || c.oid;
+  const text = '⚔️ ' + ACC.nick + ': ' + pct + ' % в вызове ' + (c.by || c.nick) + ' «' + name + '» (попытка ' + n + ' из ' + c.tries + (gaveUp ? ', сдалась' : chBeat(c, pct) ? ', перебила!' : '') + ')';
+  x.q.push({ chid: c.id, n, tries: c.tries, to: c.uidp ? '>' + c.uidp : '', text: [...text].slice(0, 200).join(''), t: Date.now() });
+  chFlush();
+}
+async function chFlush() {
+  const x = chX(); if (CH.busy || !x.q.length || !ACC.uid) return; CH.busy = true; let changed = false;
+  try {
+    while (x.q.length) {
+      const q = x.q[0]; let ok = false;
+      if (Date.now() - q.t < 2 * 86400000) for (let n = q.n; n <= q.tries && !ok; n++) {
+        try { await chatPostEvent(q.text.replace(/попытка \d из/, 'попытка ' + n + ' из'), 'cha_' + q.chid + '_' + chUidPart(ACC.uid) + '_' + n, q.to); ok = true; }
+        catch (e) { if (!e || e.http !== 409) throw e; }
+      }
+      x.q.shift(); changed = true; // in the chat, or every number is taken by another phone of mine, or too old to matter
+    }
+  } catch (e) { /* no connection: it waits */ }
+  finally { CH.busy = false; if (changed) saveNow(); }
+}
+/* ----- the card in the chat ----- */
+function chChatKind(m, ids) { // 'card' = a challenge line, 'hide' = an attempt whose card is on the screen, '' = an ordinary event line
+  const id = m.id || '';
+  if (id.indexOf('ch_') === 0) return chParseId(id) ? 'card' : '';
+  if (id.indexOf('cha_') === 0) { const a = chAttParse(id); return a && ids.has(a.chid) ? 'hide' : ''; }
+  return '';
+}
+function chCardNode(m) {
+  const c = chFromMsg(m), st = chState(c), open = !!(CHAT.open && CHAT.open[c.id]), tm = new Date(m.ts).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  const ev = h('div', 'chat-ev sum ch'), card = h('div', 'sm-card ch-card' + (st.closed ? ' closed' : '')); card.dataset.ch = c.id;
+  const hd = h('button', 'ch-head'); hd.type = 'button'; hd.setAttribute('aria-expanded', open ? 'true' : 'false');
+  hd.appendChild(h('span', 'ch-ht', '⚔️ Вызов от ' + c.nick + ' · «' + c.name + '» ' + c.pct + ' %' + (!c.all && chInvited(c) ? ' · тебе' : '') + (st.closed ? ' · закрыт' : st.beaters.length ? ' · перебит' : '')));
+  hd.appendChild(h('span', 'ch-arr', '⌄'));
+  hd.addEventListener('click', () => { Snd.init(); Snd.tick(0); (CHAT.open = CHAT.open || {})[c.id] = !open; chatDraw(); });
+  card.appendChild(hd); card.appendChild(h('span', 'chat-et', tm));
+  if (open) card.appendChild(chCardBody(c, st));
+  ev.appendChild(card); return ev;
+}
+function chWhen(t) { const d = new Date(t), now = new Date(); return (d.toDateString() === now.toDateString() ? '' : d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' }) + ' ') + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }); }
+function chNames(list, k) { return list.slice(0, k).map(r => r.nick).join(', ') + (list.length > k ? ' и ещё ' + (list.length - k) : ''); }
+function chCardBody(c, st) {
+  const b = h('div', 'ch-body'), sub = h('div', 'ch-sub');
+  if (c.o) { const cv = document.createElement('canvas'); cv.className = 'ch-pic'; mixoDraw(cv, c.o, 72); sub.appendChild(cv); }
+  sub.appendChild(h('span', null, 'Нужно ' + chNeedText(c) + ' · ' + chPl(c.tries, ['попытка', 'попытки', 'попыток']) + ' на каждого · ' + (st.closed ? 'закрыт' : 'до ' + chWhen(c.exp)) + (c.kitN ? ' · 🎁 набор на первую попытку' : '') + (c.prize ? ' · 🏆 приз ' + c.prize + ' 🪙' : '') + ' · ' + (c.all ? 'всем' : 'кому: ' + c.list.join(', '))));
+  b.appendChild(sub);
+  let stt; // the status line, like the overtaking lines: two names and «и ещё N»
+  if (st.marker) stt = String(st.marker.text || '').replace(/^.*? закрыт · /, 'Закрыт · ');
+  else if (st.beaters.length) stt = (c.pct >= 100 ? (st.beaters.length === 1 ? 'Повторила 100 %: ' : 'Повторили 100 %: ') : (st.beaters.length === 1 ? 'Перебила: ' : 'Перебили: ')) + chNames(st.beaters, 2);
+  else if (st.closed) stt = 'Закрыт · никто не перебил';
+  else stt = st.rows.length ? 'Пока никто не перебил' : 'Пока никто не пробовал';
+  b.appendChild(h('div', 'ch-st' + (st.beaters.length ? ' hot' : ''), stt));
+  const inv = c.all ? [] : c.list.filter(n => !st.rows.some(r => r.nick === n));
+  if (st.rows.length || inv.length) { // the table in the style of «Кто сколько»
+    const g = h('div', 'sm-tab c3'); ['', 'лучший %', 'попытки'].forEach(x => g.appendChild(h('span', 'sm-h', x)));
+    st.rows.forEach(r => { g.appendChild(h('span', 'sm-nm', r.nick)); g.appendChild(h('span', 'sm-v' + (r.beat ? ' win' : ''), r.best + ' %' + (r.beat ? ' ✓' : ''))); g.appendChild(h('span', 'sm-v', r.n + ' из ' + c.tries)); });
+    inv.forEach(n => { g.appendChild(h('span', 'sm-nm', n)); g.appendChild(h('span', 'sm-v dim', '—')); g.appendChild(h('span', 'sm-v dim', '0 из ' + c.tries)); });
+    b.appendChild(g);
+  }
+  const why = chWhyNot(c, st);
+  if (why === 'go') { const bt = h('button', 'ch-btn alt', '⚔️ Вызов в мастерской — к нему'); bt.type = 'button'; bt.addEventListener('click', () => { Snd.init(); Snd.tick(0); chAccept(c); }); b.appendChild(bt); }
+  else if (!why) {
+    const used = chUsed(c, st), left = c.tries - used, kit = used === 0 && c.kitN > st.claimed;
+    const bt = h('button', 'ch-btn', '⚔️ Принять вызов · ' + (left === 1 ? 'осталась 1 попытка' : (used ? 'осталось ' : '') + chPl(left, ['попытка', 'попытки', 'попыток']))); bt.type = 'button';
+    bt.addEventListener('click', () => { Snd.init(); Snd.tick(0); chAccept(c); }); b.appendChild(bt);
+    b.appendChild(h('div', 'ch-note', kit ? '🎁 Набор от ' + c.nick + ' на первую попытку: ' + chKitText(c.o) + ' — ляжет на полку сразу' : used ? 'Заказ снова встанет в мастерскую вместо текущего' : (c.kitN ? 'Наборы уже разобрали. ' : '') + 'Заказ встанет в мастерскую вместо текущего, тот вернётся после'));
+  } else if (why !== 'Закрыт') b.appendChild(h('div', 'ch-note', why));
+  return b;
+}
+/* ----- the dialog: whom, how many attempts, how long, the kit and the prize ----- */
+function chLastOk() { const l = chX().last; return l && Date.now() - l.t < CH_LAST_MS && mixoById(l.oid) ? l : null; }
+function chToastAct() { return ACC.uid ? { label: '⚔️ Вызов', fn: chOpenDlg } : null; }
+function chDayN() { const x = chX(), dk = dayKey(); if (!x.day || x.day.dk !== dk) x.day = { dk, n: 0 }; return x.day.n; }
+function chDlgClose() { if (CH.dlg) { CH.dlg.remove(); CH.dlg = null; } }
+async function chPlayers() { // everybody in the table, the ones who played today first, then this week, then the rest; without me
+  if (CH.players && Date.now() - CH.pt < 180000) return CH.players;
+  const rows = await topFetch('earned', 'all'), dk = dayKey(), wk = weekKey(), rank = p => p.dk === dk ? 0 : p.wk === wk ? 1 : 2;
+  CH.players = rows.filter(p => p.uid !== ACC.uid && p.nick && p.nick !== '???').map((p, i) => ({ uid: p.uid, nick: p.nick, dk: p.dk, wk: p.wk, i })).sort((a, b) => rank(a) - rank(b) || a.i - b.i); CH.pt = Date.now();
+  return CH.players;
+}
+function chKitCount(S) { return S.all ? Math.max(1, (S.players || []).filter(p => p.wk === weekKey()).length) : S.pick.size; } // «всем»: one kit for everybody who played this week
+function chCompose(o, l, S) {
+  const names = S.all ? [] : (S.players || []).filter(p => S.pick.has(p.uid)).map(p => p.nick), uids = S.all ? [] : (S.players || []).filter(p => S.pick.has(p.uid)).map(p => p.uid);
+  const kp = chKitPrice(o), kitN = S.kit ? chKitCount(S) : 0, cost = kitN * kp + S.prize;
+  const text = '⚔️ ' + ACC.nick + ' бросает вызов: «' + o.n + '» ' + l.pct + ' % · ' + chPl(S.tries, ['попытка', 'попытки', 'попыток']) + ' · ' + S.hours + ' ч' + (kitN ? ' · 🎁 набор' : '') + (S.prize ? ' · 🏆 приз ' + S.prize + ' 🪙' : '') + (S.all ? ' · всем' : ' · кому: ' + names.join(', '));
+  let bad = ''; if (!S.all && !names.length) bad = 'Выбери, кому: «Всем» или имена'; else if ([...text].length > 200 || names.length > CH_NICKS_MAX) bad = 'Слишком много имён для одной строки — выбери поменьше или «Всем»'; else if (!prefs.free && QS.coins < cost) bad = 'Не хватает монет: нужно ' + cost + ' 🪙, у тебя ' + (QS.coins | 0);
+  return { text, names, uids, kp, kitN, cost, bad };
+}
+async function chOpenDlg() {
+  Snd.init();
+  if (!ACC.uid) { showInfo('Вызовы — только с аккаунтом: войди в Лидерах (🏆 → 👤 Аккаунт)', 3600); return; }
+  const l = chLastOk(); if (!l) { showInfo('Вызов бросают только что сданной жижей: сдай заказ на жижу и жми ⚔️ (результат помнится 30 минут)', 4200); return; }
+  if (chDayN() >= CH_DAY_MAX && !prefs.free) { showInfo('На сегодня хватит: не больше ' + CH_DAY_MAX + ' вызовов в день', 3000); return; }
+  chDlgClose(); const o = mixoById(l.oid), kp = chKitPrice(o);
+  const S = { all: true, pick: new Set(), tries: 3, hours: 24, kit: false, prize: 0, prizeTouched: false, players: CH.players && Date.now() - CH.pt < 180000 ? CH.players : null, err: '' };
+  const ov = h('div', 'ch-ov'), box = h('div', 'ch-box'); ov.appendChild(box); document.body.appendChild(ov); CH.dlg = ov;
+  ov.addEventListener('click', e => { if (e.target === ov) chDlgClose(); });
+  const draw = () => {
+    box.textContent = '';
+    const tt = h('div', 'ch-tt'); tt.appendChild(h('span', null, '⚔️ Вызов')); const xb = h('button', 'ch-x', '✕'); xb.type = 'button'; xb.setAttribute('aria-label', 'Закрыть'); xb.addEventListener('click', chDlgClose); tt.appendChild(xb); box.appendChild(tt);
+    const hd = h('div', 'ch-res'); const cv = document.createElement('canvas'); cv.className = 'ch-pic'; mixoDraw(cv, o, 88); hd.appendChild(cv); hd.appendChild(h('span', null, '«' + o.n + '» — твой результат ' + l.pct + ' %')); box.appendChild(hd);
+    box.appendChild(h('div', 'ch-lbl', 'Кому'));
+    const row = h('div', 'ch-row'), chip = (label, on, fn, dim) => { const b = h('button', 'ch-chip' + (dim ? ' dim' : ''), (on ? '✓ ' : '') + label); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.addEventListener('click', () => { Snd.tick(0); fn(); draw(); }); row.appendChild(b); };
+    chip('Всем', S.all, () => { S.all = true; S.pick.clear(); });
+    if (!S.players) { row.appendChild(h('span', 'opt-note', S.err || 'Загружаю список…')); box.appendChild(row); }
+    else {
+      let full = 0; const fits = p => { const P2 = chCompose(o, l, Object.assign({}, S, { all: false, pick: new Set([...S.pick, p.uid]), kit: true, prize: CH_PRIZE_MAX })); return [...P2.text].length <= 200 && P2.names.length <= CH_NICKS_MAX; }; // v333: a name that does not fit into the chat line is dimmed, not taken; room for «набор» and «приз» is kept, they are chosen below the names
+      S.players.forEach(p => { const on = S.pick.has(p.uid), ok = on || fits(p); if (!ok) full++; chip(p.nick, on, () => { if (on) S.pick.delete(p.uid); else if (ok) S.pick.add(p.uid); else { showInfo('В один вызов больше имён не влезает (выбрано ' + S.pick.size + '). Остальным можно бросить ещё один вызов, или выбери «Всем»', 3600); return; } S.all = !S.pick.size; }, !ok); });
+      box.appendChild(row);
+      if (full) box.appendChild(h('div', 'opt-note', 'Серые имена уже не влезают в строку вызова (выбрано ' + S.pick.size + '): им можно бросить ещё один вызов, или выбери «Всем»'));
+    }
+    const seg = (label, vals, cur, fmt, set) => { box.appendChild(h('div', 'ch-lbl', label)); const s = h('div', 'ch-seg'); vals.forEach(v => { const b = h('button', null, fmt(v)); b.type = 'button'; b.setAttribute('aria-pressed', v === cur ? 'true' : 'false'); b.addEventListener('click', () => { Snd.tick(0); set(v); draw(); }); s.appendChild(b); }); box.appendChild(s); };
+    seg('Попыток на каждого', CH_TRIES, S.tries, v => String(v), v => { S.tries = v; });
+    seg('Сколько живёт вызов', CH_HOURS, S.hours, v => v + ' ч', v => { S.hours = v; });
+    const nKit = chKitCount(S), sw = h('button', 'opt'); sw.type = 'button'; sw.setAttribute('role', 'switch'); sw.setAttribute('aria-checked', S.kit ? 'true' : 'false'); sw.id = 'chKit';
+    sw.appendChild(h('span', null, '🎁 Набор на первую попытку каждому')); sw.appendChild(h('span', 'sw')); sw.addEventListener('click', () => { Snd.tick(0); S.kit = !S.kit; if (!S.prizeTouched) S.prize = S.kit ? kp : 0; draw(); }); box.appendChild(sw);
+    box.appendChild(h('div', 'opt-note', chKitText(o) + ' · ' + kp + ' 🪙 за человека' + (S.kit ? ' · ' + 'на ' + chPl(nKit, ['человека', 'человека', 'человек']) + (S.all ? ' (кто играл на этой неделе)' : '') + ' — ' + kp * nKit + ' 🪙. Набор берётся с первой попыткой; невзятые наборы вернутся через ' + S.hours + ' ч' : '')));
+    const pr = h('div', 'ch-prow'); pr.appendChild(h('span', null, '🏆 Приз перебившему')); const pi = h('input', 'ch-prize'); pi.type = 'number'; pi.min = 0; pi.max = CH_PRIZE_MAX; pi.step = 1; pi.inputMode = 'numeric'; pi.id = 'chPrize'; pi.value = S.prize;
+    pi.addEventListener('input', () => { S.prize = Math.max(0, Math.min(CH_PRIZE_MAX, Math.round(+pi.value) || 0)); S.prizeTouched = true; total(); }); pr.appendChild(pi); pr.appendChild(h('span', null, '🪙')); box.appendChild(pr);
+    box.appendChild(h('div', 'opt-note', 'Делится поровну между всеми, кто перебьёт; если никто — вернётся через ' + S.hours + ' ч.'));
+    const tot = h('div', 'ch-total'), acts = h('div', 'ch-acts'), go = h('button', 'ch-go', 'Бросить вызов'), cn = h('button', 'ch-cancel', 'Отмена'); go.type = 'button'; cn.type = 'button'; go.id = 'chGo';
+    const total = () => { const P = chCompose(o, l, S); tot.textContent = P.bad || ('Спишется ' + P.cost + ' 🪙' + (P.cost ? ' (' + (P.kitN ? 'наборы ' + P.kitN * P.kp + (S.prize ? ' + приз ' + S.prize : '') : 'приз ' + S.prize) + ')' : ' — вызов без набора и приза') + ' · у тебя ' + (QS.coins | 0) + ' 🪙'); tot.classList.toggle('bad', !!P.bad); go.disabled = !!P.bad || !S.players; };
+    total(); go.addEventListener('click', () => chSend(o, l, S, go, total)); cn.addEventListener('click', chDlgClose);
+    acts.appendChild(go); acts.appendChild(cn); box.appendChild(tot); box.appendChild(acts);
+  };
+  draw();
+  if (!S.players) { try { S.players = await chPlayers(); } catch (e) { S.err = 'Список не загрузился: ' + fbErrText(e); } if (CH.dlg === ov) draw(); }
+}
+async function chSend(o, l, S, go, total) {
+  const P = chCompose(o, l, S); if (P.bad) { total(); return; }
+  if (!prefs.free) QS.coins -= P.cost;
+  const ts = Date.now(), id = 'ch_' + chUidPart(ACC.uid) + '_' + ts + '_' + o.id + '_' + l.pct + '_' + S.tries + '_' + S.hours + '_' + P.kitN + '_' + S.prize, x = chX();
+  x.paid[id] = { paid: prefs.free ? 0 : P.cost, exp: ts + S.hours * 3600000, t: ts }; saveNow();
+  go.disabled = true; go.textContent = 'Отправляю…';
+  try {
+    await chatPostEvent(P.text, id, S.all ? '*' : chToField(P.uids)); // `to` holds 140 signs: with many chosen the uids go shortened (the worker matches by the beginning)
+    chDayN(); x.day.n++; saveNow(); chDlgClose(); Snd.chime();
+    showInfo('⚔️ Вызов брошен! Он в чате' + (P.cost ? ' · −' + P.cost + ' 🪙' : ''), 3500);
+    CHAT.view = 'chat'; openQuest('top');
+  } catch (e) {
+    delete x.paid[id]; if (!prefs.free) QS.coins += P.cost; saveNow(); go.disabled = false; go.textContent = 'Бросить вызов';
+    showInfo('Не отправилось: ' + fbErrText(e), 3500);
+  }
+}
+/* ----- after every look at the chat: the closing lines pay out, an old challenge gets closed, waiting lines get sent ----- */
+function chTick() {
+  if (!ACC.uid) return; const x = chX(), now = Date.now();
+  if (x.cur && (!QS.mixo || QS.mixo.id !== x.cur.oid)) x.cur = null; // the save moved on without the challenge order (another phone, a wipe): nothing is in the workshop
+  for (const id in x.mine) if (now - (x.mine[id].t || 0) > 3 * 86400000) delete x.mine[id];
+  for (const id in x.paid) if (now - (x.paid[id].t || 0) > 7 * 86400000) delete x.paid[id];
+  try { CHAT.msgs.forEach(m => { if (m.k === 'e' && m.id && m.id.indexOf('chr_') === 0) chOnMarker(m); }); } catch (e) { }
+  chFlush(); chCloseDuty(); chPaidCheck();
+}
+function chOnMarker(m) { // the closing line: my prize, my refund — each once (the save remembers)
+  const chid = String(m.id).slice(4), c = chParseId(chid); if (!c) return; const x = chX(); let changed = false;
+  const r = x.mine[chid], each = /приз по (\d+) 🪙/.exec(m.text || '');
+  if (r && !r.paid && each && +each[1] > 0 && chBeat(c, r.best)) { r.paid = +each[1]; addCoins(+each[1]); changed = true; Snd.init(); Snd.chime(); showInfo('🏆 Приз за вызов: +' + each[1] + ' 🪙 (ты перебила ' + c.pct + ' %)', 5200); }
+  const p = x.paid[chid];
+  if (p) { const rf = /↩ (\d+) 🪙/.exec(m.text || ''); if (rf && +rf[1] > 0 && p.paid > 0) { addCoins(Math.min(+rf[1], p.paid)); showInfo('⚔️ Твой вызов закрыт: вернулось ' + Math.min(+rf[1], p.paid) + ' 🪙', 4200); } delete x.paid[chid]; changed = true; }
+  if (changed) saveNow();
+}
+async function chFetchAttempts(c) { // all attempt lines of a challenge, straight from the base (the chat on the phone shows only the last hundred lines)
+  const tok = await accToken(), ref = FB_DOC.replace(/^https:\/\/[^/]+\/v1\//, '') + '/chat/cha_' + c.id + '_', ff = (op, v) => ({ fieldFilter: { field: { fieldPath: '__name__' }, op, value: { referenceValue: v } } });
+  const j = await fbFetch(FB_DOC + ':runQuery', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'chat' }], where: { compositeFilter: { op: 'AND', filters: [ff('GREATER_THAN_OR_EQUAL', ref), ff('LESS_THAN', ref + '\uf8ff')] } }, limit: 200 } }) });
+  return (j || []).filter(r => r.document).map(r => { const f = r.document.fields || {}; return { id: r.document.name.split('/').pop(), uid: fgS(f, 'uid'), nick: fgS(f, 'nick') || '???', text: fgS(f, 'text'), ts: fgI(f, 'ts'), k: fgS(f, 'k') }; });
+}
+function chMarkerText(c, st, refund) {
+  const best = st.rows[0], v = k => '⚔️ Вызов ' + c.nick + ' «' + c.name + '» ' + c.pct + ' % закрыт · ' + (st.beaters.length ? (c.pct >= 100 ? 'повторили 100 %: ' : 'перебили: ') + chNames(st.beaters, k) : st.rows.length ? 'никто не перебил, лучший результат — ' + best.nick + ' ' + best.best + ' %' : 'никто не попробовал') + (c.prize && st.beaters.length ? ' · приз по ' + Math.floor(c.prize / st.beaters.length) + ' 🪙' : '') + (refund ? ' · ↩ ' + refund + ' 🪙' : '');
+  return [v(3), v(2), v(1)].find(t => [...t].length <= 200) || [...v(1)].slice(0, 200).join('');
+}
+function chCloseDuty() { // the first phone that sees the time run out (plus a little, the clocks differ) writes the closing line; a random delay so that not everybody tries at once
+  const now = Date.now(); if (CH.closeBusy) return;
+  for (const m of CHAT.msgs) {
+    if (m.k !== 'e' || !m.id || m.id.indexOf('ch_') !== 0) continue; const c = chFromMsg(m); if (!c) continue;
+    if (now < c.exp + CH_GRACE || CHAT.msgs.some(z => z.id === 'chr_' + c.id)) continue;
+    const w = CH.closing[c.id] || (CH.closing[c.id] = { at: c.exp + CH_GRACE + Math.random() * 60000, tries: 0 });
+    if (now < w.at || w.tries >= 3) continue;
+    w.tries++; w.at = now + 10 * 60000; chClose(c); return;
+  }
+}
+async function chClose(c) {
+  CH.closeBusy = true;
+  try {
+    const have = await chFetchAttempts(c); if (CHAT.msgs.some(z => z.id === 'chr_' + c.id)) return;
+    const r = chRows(c, have), st = chStateOf(c, r.rows, null), kp = chKitPrice(c.o || mixoById(c.oid));
+    const refund = Math.max(0, c.kitN - st.claimed) * kp + (st.beaters.length ? 0 : c.prize);
+    try { await chatPostEvent(chMarkerText(c, st, refund), 'chr_' + c.id); } catch (e) { if (!e || e.http !== 409) throw e; }
+    const mm = CHAT.msgs.find(z => z.id === 'chr_' + c.id); if (mm) chOnMarker(mm);
+  } catch (e) { /* next time */ } finally { CH.closeBusy = false; }
+}
+function chPaidCheck() { // my own challenge whose closing line never reached this phone (it was away): ask the base for the line, or write it
+  const x = chX(), now = Date.now(); if (CH.closeBusy) return;
+  for (const id in x.paid) {
+    const p = x.paid[id], c = chParseId(id); if (!c) { delete x.paid[id]; continue; }
+    if (now < c.exp + 3600000 || (p.at && now < p.at)) continue; p.at = now + 15 * 60000;
+    if (CHAT.msgs.some(z => z.id === id)) continue; // the card is in the chat: chCloseDuty does it
+    const cc = chBuild(id, ACC.nick); if (cc) { cc.uid = ACC.uid; chPaidFetch(cc); } return;
+  }
+}
+async function chPaidFetch(c) {
+  CH.closeBusy = true; let found = null;
+  try { const d = await fsGet('chat/chr_' + c.id); if (d) found = { id: 'chr_' + c.id, text: fgS(d.fields || {}, 'text') }; }
+  catch (e) { CH.closeBusy = false; return; }
+  CH.closeBusy = false;
+  if (found) chOnMarker(found); else chClose(c);
+}
+/* ----- the small things in the workshop ----- */
+function chCardNote(card, o) { const c = chCurFor(o); if (!c) return; const d = h('div', 'mx-k rew'); d.innerHTML = '<b>⚔️ Вызов от ' + chEsc(c.by) + ':</b> нужно ' + chNeedText(c) + ' (попытка ' + c.n + ' из ' + c.tries + ', до ' + chWhen(c.exp) + '). Кнопка внизу — сдаться и вернуть свой заказ.'; card.appendChild(d); }
+function chPeekLine(o, pct) { const c = chCurFor(o); return c ? (chBeat(c, pct) ? ' · ⚔️ перебьёт!' : ' · ⚔️ нужно ' + chNeedText(c)) : ''; }
+function chPeekMore(o) { const c = chCurFor(o); return c ? '<br>⚔️ Вызов от <b>' + chEsc(c.by) + '</b>: нужно ' + chNeedText(c) + ' (попытка ' + c.n + ' из ' + c.tries + ')' : ''; }
 /* ---------- Ragdoll ---------- */
 // joint: spring stiffness, damping, how far it may swing outward / inward, and which side it sits on
 const RAG_JOINTS = {
@@ -14965,6 +15358,5 @@ requestAnimationFrame(frame);
 <script>
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a71340fb9ae2cf26',t:'MTc5ODQ4OTEwMg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a71340fb9ae2cf26',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a71a8bff7a87f59d',t:'MTc5ODU2NTU3NQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a71a8bff7a87f59d',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
