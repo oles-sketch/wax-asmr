@@ -602,8 +602,13 @@
   .ch-btn { display: block; width: 100%; margin-top: 2px; padding: 9px 10px; border-radius: 12px; border: 1px solid var(--accent); background: #7b4a68; color: var(--fg); font: 700 13px/1.3 var(--font-display, system-ui); cursor: pointer; }
   .ch-btn.alt { background: rgba(255,255,255,0.08); border-color: rgba(201,179,255,0.35); color: #eadfff; font-weight: 600; }
   .ch-note { font-size: 11px; line-height: 1.35; color: rgba(234,223,255,.65); text-align: center; }
-  .chat-in .ch-ib { flex: none; width: 40px; padding: 0; font-size: 18px; line-height: 38px; }
-  .chat-in .ch-ib.dim { opacity: .45; }
+  .ch-kv { flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: 13px; line-height: 1.35; }
+  .ch-k { font-size: 12px; color: rgba(234,223,255,.6); white-space: nowrap; }
+  .ch-v { font-weight: 600; overflow-wrap: anywhere; }
+  .ch-kit { padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,0.06); font-size: 13px; line-height: 1.45; }
+  .ch-kh { font-weight: 700; margin-bottom: 2px; }
+  .ch-kr { display: flex; align-items: center; gap: 8px; }
+  .ch-sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 1px solid rgba(255,255,255,.35); flex: none; }
   .ch-ov { position: fixed; inset: 0; z-index: 8; background: rgba(12,7,18,.72); display: flex; align-items: flex-end; justify-content: center; padding: 10px; }
   .ch-box { width: min(100%, 440px); max-height: calc(100vh - 20px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow-y: auto; box-sizing: border-box; background: var(--panel, #2f243c); border: 1px solid var(--panel-line); border-radius: 18px; padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 8px; font-family: var(--font-display); color: var(--fg); font-size: 14px; }
   .ch-tt { display: flex; align-items: center; justify-content: space-between; font-size: 18px; font-weight: 700; }
@@ -658,6 +663,8 @@
   .chat-in { display: flex; gap: 6px; align-items: stretch; margin-top: 6px; }
   .chat-in .acc-in { margin: 0; flex: 1; min-width: 0; resize: none; height: 40px; line-height: 20px; overflow: hidden; }
   .chat-in .top-ref { margin: 0; width: auto; padding: 8px 12px; white-space: nowrap; }
+  .chat-in .top-ref.ch-ib { flex: none; width: 36px; padding: 0; font-size: 15px; line-height: 38px; text-align: center; } /* v333: the ⚔️ button is narrow so that the message field keeps its width (must come after .chat-in .top-ref) */
+  .chat-in .top-ref.ch-ib.dim { opacity: .45; }
   .mystat { display: grid; grid-template-columns: auto 1fr 1fr 1fr; gap: 4px 6px; align-items: center; text-align: center; }
   .mystat .mh { font-size: 11px; color: var(--fg-dim); white-space: nowrap; }
   .mystat .ml { text-align: left; font-size: 13px; color: var(--fg-dim); padding-right: 4px; }
@@ -893,7 +900,7 @@
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы продолжить на другом телефоне или если браузер всё забывает. Если ты в аккаунте, в файле только вход: открой его, и прогресс придёт из облака. Не отправляй такой файл посторонним. Без аккаунта в файле весь прогресс.</div>
       </div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v333</div>
+      <div class="ver-tag" id="verTag">v334</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -11041,7 +11048,12 @@ function chatDayText(dt) { const s = dt.toLocaleDateString('ru-RU', { day: 'nume
 // v223: the chat works like a messenger. It opens where the player stopped reading (a line "Новые сообщения" and an arrow down with the number of unread);
 // a message counts as read when it has been on the screen, so the number goes down while scrolling by hand. Long away (everything changed): the very top, number 100.
 var CHAT_BADGE_MAX = 100;
-function chatUnreadN() { let n = 0; CHAT.msgs.forEach(m => { if (m.ts > CHAT.seen && m.uid !== ACC.uid) n++; }); if (!n) CHAT.badgeBase = 0; return Math.min(CHAT_BADGE_MAX, n + (CHAT.badgeBase | 0)); } // (badgeBase: the messages that have already dropped out of the loaded part)
+function chatHidden() { // v333: the attempt lines folded into a challenge card are not messages of their own: not unread, not a reason to open the chat from the top
+  const hid = new Set(); if (typeof chChatKind !== 'function') return hid;
+  const chIds = new Set(CHAT.msgs.filter(m => m.k === 'e' && m.id && m.id.indexOf('ch_') === 0).map(m => m.id));
+  CHAT.msgs.forEach(m => { if (m.k === 'e' && chChatKind(m, chIds) === 'hide') hid.add(m); }); return hid;
+}
+function chatUnreadN() { let n = 0; const hid = chatHidden(); CHAT.msgs.forEach(m => { if (m.ts > CHAT.seen && m.uid !== ACC.uid && !hid.has(m)) n++; }); if (!n) CHAT.badgeBase = 0; return Math.min(CHAT_BADGE_MAX, n + (CHAT.badgeBase | 0)); } // (badgeBase: the messages that have already dropped out of the loaded part)
 /* v239: the round arrow fades a few seconds after the last movement in the chat and comes back with the next one */
 var chatIdleT = 0;
 function chatWake() { const b = document.getElementById('chatDown'); if (!b) return; b.classList.remove('idle'); clearTimeout(chatIdleT); chatIdleT = setTimeout(() => { const d = document.getElementById('chatDown'); if (d) d.classList.add('idle'); }, 3000); }
@@ -11078,7 +11090,7 @@ function chatDraw() {
   });
   if (firstDraw) {
     CHAT.placed = true;
-    const un = CHAT.msgs.some(m => m.ts > CHAT.openSeen && m.uid !== ACC.uid);
+    const hid = chatHidden(), un = CHAT.msgs.some(m => m.ts > CHAT.openSeen && m.uid !== ACC.uid && !hid.has(m));
     CHAT.pinEnd = !un;
     if (!un) box.scrollTop = box.scrollHeight;
     else if (divEl) box.scrollTop = Math.max(0, divEl.offsetTop - 8);
@@ -13687,10 +13699,10 @@ const PUSH_VAPID = 'BLswFu7tjfetIOBt-8WHr6t1IsFdbjWU6DLiPNPTzF4RDMxxVosV66cY_b66
 const PUSH_SDK = ['https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js', 'https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js'];
 const PUSH_KEY = 'waxAsmrPush1';
 // c = chat messages, o = being overtaken, e = the tree's milestones, g = the daily reminder
-var PUSH = { on: false, tok: '', c: 1, o: 1, e: 1, g: 1, chk: 0, busy: false, msg: '' };
+var PUSH = { on: false, tok: '', c: 1, o: 1, e: 1, g: 1, v: 1, chk: 0, busy: false, msg: '', noV: false }; // v333: v = challenges (⚔️); noV = the base rules do not know the field yet
 try { const r = localStorage.getItem(PUSH_KEY); if (r) Object.assign(PUSH, JSON.parse(r)); } catch (e) { }
 PUSH.busy = false; PUSH.msg = '';
-function pushStore() { try { localStorage.setItem(PUSH_KEY, JSON.stringify({ on: PUSH.on, tok: PUSH.tok, c: PUSH.c, o: PUSH.o, e: PUSH.e, g: PUSH.g, chk: PUSH.chk })); } catch (e) { } }
+function pushStore() { try { localStorage.setItem(PUSH_KEY, JSON.stringify({ on: PUSH.on, tok: PUSH.tok, c: PUSH.c, o: PUSH.o, e: PUSH.e, g: PUSH.g, v: PUSH.v, chk: PUSH.chk })); } catch (e) { } }
 function pushSupported() { return typeof Notification !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && /^https?:$/.test(location.protocol); }
 function pushLoadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('sdk')); document.head.appendChild(s); }); }
 async function pushMessaging() {
@@ -13705,7 +13717,9 @@ async function pushToken() {
 // the whole card is written each time (the rules want exactly these fields)
 async function pushSend() {
   if (!ACC.uid || !PUSH.tok) return;
-  await fsPatch('push/' + ACC.uid, { tok: fvS(PUSH.tok), nick: fvS(ACC.nick || ''), pc: fvI(PUSH.c), po: fvI(PUSH.o), pe: fvI(PUSH.e), pg: fvI(PUSH.g), ts: fvI(Date.now()) });
+  const f = { tok: fvS(PUSH.tok), nick: fvS(ACC.nick || ''), pc: fvI(PUSH.c), po: fvI(PUSH.o), pe: fvI(PUSH.e), pg: fvI(PUSH.g), ts: fvI(Date.now()) };
+  if (!PUSH.noV) { try { await fsPatch('push/' + ACC.uid, Object.assign({ pv: fvI(PUSH.v) }, f)); return; } catch (e) { if (!(e && e.http === 403)) throw e; PUSH.noV = true; } } // v333: 403 = the rules are still without pv; then the card goes without it and the worker sends ⚔️ to everybody who takes 💬 or 🚀
+  await fsPatch('push/' + ACC.uid, f);
 }
 async function pushEnable() {
   if (PUSH.busy) return;
@@ -13749,12 +13763,13 @@ function pushRender() {
     card.appendChild(h('div', 'opt-note', 'Здесь уведомления не работают. Они нужны в установленной игре (открой её с экрана «Домой»), а на айфоне игру сначала нужно добавить на экран «Домой».'));
   } else if (!PUSH.on || Notification.permission !== 'granted') {
     card.appendChild(h('div', 'ord-n', '🔔 Настоящие уведомления'));
-    card.appendChild(h('div', 'opt-note', 'Придут, даже когда игра закрыта: сообщения от других игроков, обгон в таблице, отметки ёлки и напоминание про новый день. Что именно, выберешь после включения.'));
+    card.appendChild(h('div', 'opt-note', 'Придут, даже когда игра закрыта: сообщения от других игроков, обгон в таблице, вызовы, отметки ёлки и напоминание про новый день. Что именно, выберешь после включения.'));
     const row = h('div', 'savebtns'), b = h('button', null, PUSH.busy ? 'Секунду…' : '🔔 Включить уведомления'); b.type = 'button'; b.disabled = PUSH.busy; b.addEventListener('click', pushEnable); row.appendChild(b); card.appendChild(row);
   } else {
     card.appendChild(h('div', 'ord-n', '🔔 Уведомления включены'));
     card.appendChild(pushSwitch('c', '💬 Сообщения от игроков'));
     card.appendChild(pushSwitch('o', '🚀 Меня обогнали'));
+    card.appendChild(pushSwitch('v', '⚔️ Вызовы и попытки'));
     card.appendChild(pushSwitch('e', '🎄 Отметки ёлки'));
     card.appendChild(pushSwitch('g', '🎁 Напоминание о подарке'));
     const row = h('div', 'savebtns'), b = h('button', null, 'Выключить уведомления'); b.type = 'button'; b.addEventListener('click', pushDisable); row.appendChild(b); card.appendChild(row);
@@ -13778,13 +13793,13 @@ function pushRender() {
                                                                 and the prize nobody won
    The invitee plays the order in the usual workshop: her own order is put aside and comes back after the hand-in (or after «Сдаться»). The kit — 3 cubes of every
    colour and 2 portions of every add-in of the order, for the first attempt only — and the prize are paid by the challenger when the challenge is made, at shop prices.
-   `to` of the challenge line: «*» (everybody) or the uids of the chosen ones separated by spaces (shortened to the beginnings when they do not fit in 140 signs, `chToField`) — the push worker of v333 sends «⚔️ Вызов», an older worker ignores both. */
+   `to` of the challenge line: «*» (everybody) or the uids of the chosen ones separated by spaces (20 whole uids fit in 600 signs; shorter beginnings only beyond that, `chToField`) — the push worker of v333 sends «⚔️ Вызов», an older worker ignores both. */
 var CH = { players: null, pt: 0, closing: {}, dlg: null, busy: false, closeBusy: false, cache: {} };
-var CH_HOURS = [1, 12, 24], CH_TRIES = [1, 2, 3], CH_LAST_MS = 30 * 60000, CH_DAY_MAX = 3, CH_GRACE = 90000, CH_KIT_CUBES = 3, CH_KIT_CHG = 2, CH_PRIZE_MAX = 999, CH_NICKS_MAX = 20; // 20 = as many uid beginnings of 6 signs as the `to` field holds; the real limit is the 200-sign chat line (chFits)
+var CH_HOURS = [1, 12, 24], CH_TRIES = [1, 2, 3], CH_LAST_MS = 30 * 60000, CH_DAY_MAX = 3, CH_GRACE = 90000, CH_KIT_CUBES = 3, CH_KIT_CHG = 2, CH_PRIZE_MAX = 999, CH_NICKS_MAX = 10, CH_TO_MAX = 600, CH_TEXT_MAX = 900; // v334: 10 chosen players at most (readable card, fewer pushes and kits); `to` would hold 20 whole uids; the text may hold 900 signs (the rules allow that for challenge lines only)
 // what the save keeps: cur = the attempt in the workshop now, paid = my challenges and what they cost (until the closing line), mine = my attempts in the challenges of
 // others (how many, the best number, the prize taken), day = how many challenges today, q = result lines that still wait to be sent, last = the last hand-in
 function chX() { if (!QS.chx || typeof QS.chx !== 'object') QS.chx = {}; const x = QS.chx; if (!x.paid || typeof x.paid !== 'object') x.paid = {}; if (!x.mine || typeof x.mine !== 'object') x.mine = {}; if (!Array.isArray(x.q)) x.q = []; return x; }
-function chToField(uids) { const n = uids.length; if (!n) return ''; const L = Math.max(6, Math.floor((140 - (n - 1)) / n)); return uids.map(u => String(u).slice(0, L)).join(' '); } // v333: up to four uids fit whole; eight — the first 16 signs of each, enough to tell players apart
+function chToField(uids) { const n = uids.length; if (!n) return ''; const L = Math.max(6, Math.floor((CH_TO_MAX - (n - 1)) / n)); return uids.map(u => String(u).slice(0, L)).join(' '); } // v334: twenty whole uids fit; shorter beginnings only beyond that
 function chUidPart(uid) { return String(uid || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 40) || 'x'; }
 function chParseId(id) {
   const r = /^ch_([A-Za-z0-9-]+)_(\d{10,14})_(m_[a-z0-9_]+?)_(\d{1,3})_([123])_(\d{1,2})_(\d{1,3})_(\d{1,4})$/.exec(id || '');
@@ -13796,8 +13811,9 @@ function chFromMsg(m) { // the challenge as its chat line carries it (kept by id
   let c = CH.cache[m.id]; if (c) { if (m.nick) c.nick = m.nick; if (m.uid) c.uid = m.uid; return c; }
   c = chParseId(m.id); if (!c) return null;
   c.uid = m.uid || ''; c.nick = m.nick || '???'; c.o = typeof mixoById === 'function' ? mixoById(c.oid) : null; c.name = c.o ? c.o.n : c.oid;
-  const t = String(m.text || ''), i = t.lastIndexOf(' · кому: ');
-  c.all = i < 0; c.list = i < 0 ? [] : t.slice(i + 9).split(', ').map(s => s.trim()).filter(Boolean);
+  const t = String(m.text || ''), i = t.lastIndexOf('\nкому: '), j = t.lastIndexOf(' · кому: '); // v334: the names are the last line; v333 lines had them after a dot
+  const k = i >= 0 ? i + 7 : j >= 0 ? j + 9 : -1;
+  c.all = k < 0; c.list = k < 0 ? [] : t.slice(k).split(', ').map(s => s.trim()).filter(Boolean);
   CH.cache[m.id] = c; return c;
 }
 function chBuild(id, nick) { const c = chParseId(id); if (!c) return null; c.uid = ''; c.nick = nick || '???'; c.o = mixoById(c.oid); c.name = c.o ? c.o.n : c.oid; c.all = true; c.list = []; return c; } // from an id alone (the line itself is not on this phone)
@@ -13833,6 +13849,7 @@ function chUsed(c, st) { const r = chX().mine[c.id]; return Math.max(st.mine.n, 
 function chAddPrice(k) { const src = MIXO_SRC[k] || [], t = src[0], inf = t && typeof stkInfo === 'function' ? stkInfo('a:' + t) : null, p = inf && inf.packs && inf.packs[0] ? inf.packs[0][1] / inf.packs[0][0] : 2; return Math.ceil(CH_KIT_CHG * p); }
 function chKitPrice(o) { if (!o) return 0; return o.st.reduce((a, i) => a + CH_KIT_CUBES * (STSPEC[STCOL[i]] ? STK_CUBE_SP[0][1] : STK_CUBE_P[0][1]), 0) + (o.add || []).reduce((a, k) => a + chAddPrice(k), 0); }
 function chKitText(o) { return o.st.map(i => CH_KIT_CUBES + ' × ' + stcName(i)).concat((o.add || []).map(k => CH_KIT_CHG + ' × ' + MIXO_ADD[k].n)).join(', '); }
+function chKitRows(o) { return o.st.map(i => ({ n: CH_KIT_CUBES + ' × ' + stcName(i), col: STCOL[i] })).concat((o.add || []).map(k => ({ n: CH_KIT_CHG + ' × ' + MIXO_ADD[k].n, col: '' }))); } // v334: one line per colour, with its swatch
 function chGiveKit(o) {
   o.st.forEach(i => { ST.nbin[i] = (ST.nbin[i] | 0) + CH_KIT_CUBES; });
   (o.add || []).forEach(k => { const tl = (MIXO_SRC[k] || []).filter(t => isOpen('tool:' + t) && stkInfo('a:' + t)); if (!tl.length) return; tl.sort((a, b) => stkGet('a:' + a) - stkGet('a:' + b)); stkAdd('a:' + tl[0], CH_KIT_CHG); }); // the emptiest of the open jars of that add-in
@@ -13896,7 +13913,7 @@ function chGiveUp() { // «Сдаться» on the order card: the order that wa
 // the result line waits in the save until it is in the chat (no connection → the next look at the chat sends it); a slot taken by another phone → the next number
 function chQueue(c, n, pct, gaveUp) {
   const x = chX(), name = c.name || (mixoById(c.oid) || {}).n || c.oid;
-  const text = '⚔️ ' + ACC.nick + ': ' + pct + ' % в вызове ' + (c.by || c.nick) + ' «' + name + '» (попытка ' + n + ' из ' + c.tries + (gaveUp ? ', сдалась' : chBeat(c, pct) ? ', перебила!' : '') + ')';
+  const text = '⚔️ ' + ACC.nick + ': ' + pct + ' % в вызове ' + (c.by || c.nick) + ' «' + name + '» (попытка ' + n + ' из ' + c.tries + (gaveUp ? ', сдалась' : chBeat(c, pct) ? ', перебили!' : '') + ')';
   x.q.push({ chid: c.id, n, tries: c.tries, to: c.uidp ? '>' + c.uidp : '', text: [...text].slice(0, 200).join(''), t: Date.now() });
   chFlush();
 }
@@ -13937,11 +13954,16 @@ function chNames(list, k) { return list.slice(0, k).map(r => r.nick).join(', ') 
 function chCardBody(c, st) {
   const b = h('div', 'ch-body'), sub = h('div', 'ch-sub');
   if (c.o) { const cv = document.createElement('canvas'); cv.className = 'ch-pic'; mixoDraw(cv, c.o, 72); sub.appendChild(cv); }
-  sub.appendChild(h('span', null, 'Нужно ' + chNeedText(c) + ' · ' + chPl(c.tries, ['попытка', 'попытки', 'попыток']) + ' на каждого · ' + (st.closed ? 'закрыт' : 'до ' + chWhen(c.exp)) + (c.kitN ? ' · 🎁 набор на первую попытку' : '') + (c.prize ? ' · 🏆 приз ' + c.prize + ' 🪙' : '') + ' · ' + (c.all ? 'всем' : 'кому: ' + c.list.join(', '))));
-  b.appendChild(sub);
+  const kv = h('div', 'ch-kv'), row = (k, v) => { kv.appendChild(h('span', 'ch-k', k)); kv.appendChild(h('span', 'ch-v', v)); }; // v334: one fact per line
+  row('Нужно', chNeedText(c));
+  row('Попытки', chPl(c.tries, ['попытка', 'попытки', 'попыток']) + ' на каждого');
+  if (!st.closed) row('Срок', 'до ' + chWhen(c.exp)); // a closed one says «Закрыт» in the status line, not here
+  if (c.prize) row('Приз', c.prize + ' 🪙');
+  row('Кому', c.all ? 'всем' : c.list.join(', '));
+  sub.appendChild(kv); b.appendChild(sub);
   let stt; // the status line, like the overtaking lines: two names and «и ещё N»
   if (st.marker) stt = String(st.marker.text || '').replace(/^.*? закрыт · /, 'Закрыт · ');
-  else if (st.beaters.length) stt = (c.pct >= 100 ? (st.beaters.length === 1 ? 'Повторила 100 %: ' : 'Повторили 100 %: ') : (st.beaters.length === 1 ? 'Перебила: ' : 'Перебили: ')) + chNames(st.beaters, 2);
+  else if (st.beaters.length) stt = (c.pct >= 100 ? 'Повторили 100 %: ' : 'Перебили: ') + chNames(st.beaters, 2);
   else if (st.closed) stt = 'Закрыт · никто не перебил';
   else stt = st.rows.length ? 'Пока никто не перебил' : 'Пока никто не пробовал';
   b.appendChild(h('div', 'ch-st' + (st.beaters.length ? ' hot' : ''), stt));
@@ -13952,13 +13974,18 @@ function chCardBody(c, st) {
     inv.forEach(n => { g.appendChild(h('span', 'sm-nm', n)); g.appendChild(h('span', 'sm-v dim', '—')); g.appendChild(h('span', 'sm-v dim', '0 из ' + c.tries)); });
     b.appendChild(g);
   }
+  if (c.kitN && c.o) { // v334: the kit colours, one per line with the swatch of the cube
+    const kt = h('div', 'ch-kit'); kt.appendChild(h('div', 'ch-kh', '🎁 Набор от ' + c.nick + ' на первую попытку' + (c.kitN > st.claimed ? '' : ' · все разобрали')));
+    chKitRows(c.o).forEach(r => { const rw = h('div', 'ch-kr', r.n); if (r.col) { const sq = h('i', 'ch-sw'); sq.style.background = r.col; rw.appendChild(sq); } kt.appendChild(rw); });
+    b.appendChild(kt);
+  }
   const why = chWhyNot(c, st);
   if (why === 'go') { const bt = h('button', 'ch-btn alt', '⚔️ Вызов в мастерской — к нему'); bt.type = 'button'; bt.addEventListener('click', () => { Snd.init(); Snd.tick(0); chAccept(c); }); b.appendChild(bt); }
   else if (!why) {
     const used = chUsed(c, st), left = c.tries - used, kit = used === 0 && c.kitN > st.claimed;
     const bt = h('button', 'ch-btn', '⚔️ Принять вызов · ' + (left === 1 ? 'осталась 1 попытка' : (used ? 'осталось ' : '') + chPl(left, ['попытка', 'попытки', 'попыток']))); bt.type = 'button';
     bt.addEventListener('click', () => { Snd.init(); Snd.tick(0); chAccept(c); }); b.appendChild(bt);
-    b.appendChild(h('div', 'ch-note', kit ? '🎁 Набор от ' + c.nick + ' на первую попытку: ' + chKitText(c.o) + ' — ляжет на полку сразу' : used ? 'Заказ снова встанет в мастерскую вместо текущего' : (c.kitN ? 'Наборы уже разобрали. ' : '') + 'Заказ встанет в мастерскую вместо текущего, тот вернётся после'));
+    b.appendChild(h('div', 'ch-note', kit ? 'Набор ляжет на полку сразу' : used ? 'Заказ снова встанет в мастерскую вместо текущего' : (c.kitN ? 'Наборы уже разобрали. ' : '') + 'Заказ встанет в мастерскую вместо текущего, тот вернётся после'));
   } else if (why !== 'Закрыт') b.appendChild(h('div', 'ch-note', why));
   return b;
 }
@@ -13977,8 +14004,11 @@ function chKitCount(S) { return S.all ? Math.max(1, (S.players || []).filter(p =
 function chCompose(o, l, S) {
   const names = S.all ? [] : (S.players || []).filter(p => S.pick.has(p.uid)).map(p => p.nick), uids = S.all ? [] : (S.players || []).filter(p => S.pick.has(p.uid)).map(p => p.uid);
   const kp = chKitPrice(o), kitN = S.kit ? chKitCount(S) : 0, cost = kitN * kp + S.prize;
-  const text = '⚔️ ' + ACC.nick + ' бросает вызов: «' + o.n + '» ' + l.pct + ' % · ' + chPl(S.tries, ['попытка', 'попытки', 'попыток']) + ' · ' + S.hours + ' ч' + (kitN ? ' · 🎁 набор' : '') + (S.prize ? ' · 🏆 приз ' + S.prize + ' 🪙' : '') + (S.all ? ' · всем' : ' · кому: ' + names.join(', '));
-  let bad = ''; if (!S.all && !names.length) bad = 'Выбери, кому: «Всем» или имена'; else if ([...text].length > 200 || names.length > CH_NICKS_MAX) bad = 'Слишком много имён для одной строки — выбери поменьше или «Всем»'; else if (!prefs.free && QS.coins < cost) bad = 'Не хватает монет: нужно ' + cost + ' 🪙, у тебя ' + (QS.coins | 0);
+  const lines = ['⚔️ ' + ACC.nick + ' бросает вызов: «' + o.n + '»', 'Нужно ' + chNeedText({ pct: l.pct }), chPl(S.tries, ['попытка', 'попытки', 'попыток']) + ' на каждого · ' + S.hours + ' ч'];
+  const extra = [kitN ? '🎁 набор' : '', S.prize ? '🏆 приз ' + S.prize + ' 🪙' : ''].filter(Boolean).join(' · '); if (extra) lines.push(extra);
+  lines.push(S.all ? 'всем' : 'кому: ' + names.join(', ')); // v334: one fact per line; the names come last
+  const text = lines.join('\n');
+  let bad = ''; if (!S.all && !names.length) bad = 'Выбери, кому: «Всем» или имена'; else if ([...text].length > CH_TEXT_MAX || names.length > CH_NICKS_MAX) bad = 'Слишком много имён для одной строки — выбери поменьше или «Всем»'; else if (!prefs.free && QS.coins < cost) bad = 'Не хватает монет: нужно ' + cost + ' 🪙, у тебя ' + (QS.coins | 0);
   return { text, names, uids, kp, kitN, cost, bad };
 }
 async function chOpenDlg() {
@@ -14049,7 +14079,7 @@ function chTick() {
 function chOnMarker(m) { // the closing line: my prize, my refund — each once (the save remembers)
   const chid = String(m.id).slice(4), c = chParseId(chid); if (!c) return; const x = chX(); let changed = false;
   const r = x.mine[chid], each = /приз по (\d+) 🪙/.exec(m.text || '');
-  if (r && !r.paid && each && +each[1] > 0 && chBeat(c, r.best)) { r.paid = +each[1]; addCoins(+each[1]); changed = true; Snd.init(); Snd.chime(); showInfo('🏆 Приз за вызов: +' + each[1] + ' 🪙 (ты перебила ' + c.pct + ' %)', 5200); }
+  if (r && !r.paid && each && +each[1] > 0 && chBeat(c, r.best)) { r.paid = +each[1]; addCoins(+each[1]); changed = true; Snd.init(); Snd.chime(); showInfo('🏆 Приз за вызов: +' + each[1] + ' 🪙 (перебили ' + c.pct + ' %)', 5200); }
   const p = x.paid[chid];
   if (p) { const rf = /↩ (\d+) 🪙/.exec(m.text || ''); if (rf && +rf[1] > 0 && p.paid > 0) { addCoins(Math.min(+rf[1], p.paid)); showInfo('⚔️ Твой вызов закрыт: вернулось ' + Math.min(+rf[1], p.paid) + ' 🪙', 4200); } delete x.paid[chid]; changed = true; }
   if (changed) saveNow();
@@ -14061,23 +14091,27 @@ async function chFetchAttempts(c) { // all attempt lines of a challenge, straigh
 }
 function chMarkerText(c, st, refund) {
   const best = st.rows[0], v = k => '⚔️ Вызов ' + c.nick + ' «' + c.name + '» ' + c.pct + ' % закрыт · ' + (st.beaters.length ? (c.pct >= 100 ? 'повторили 100 %: ' : 'перебили: ') + chNames(st.beaters, k) : st.rows.length ? 'никто не перебил, лучший результат — ' + best.nick + ' ' + best.best + ' %' : 'никто не попробовал') + (c.prize && st.beaters.length ? ' · приз по ' + Math.floor(c.prize / st.beaters.length) + ' 🪙' : '') + (refund ? ' · ↩ ' + refund + ' 🪙' : '');
-  return [v(3), v(2), v(1)].find(t => [...t].length <= 200) || [...v(1)].slice(0, 200).join('');
+  return [v(CH_NICKS_MAX), v(3), v(1)].find(t => [...t].length <= CH_TEXT_MAX) || [...v(1)].slice(0, CH_TEXT_MAX).join('');
 }
 function chCloseDuty() { // the first phone that sees the time run out (plus a little, the clocks differ) writes the closing line; a random delay so that not everybody tries at once
   const now = Date.now(); if (CH.closeBusy) return;
   for (const m of CHAT.msgs) {
     if (m.k !== 'e' || !m.id || m.id.indexOf('ch_') !== 0) continue; const c = chFromMsg(m); if (!c) continue;
-    if (now < c.exp + CH_GRACE || CHAT.msgs.some(z => z.id === 'chr_' + c.id)) continue;
-    const w = CH.closing[c.id] || (CH.closing[c.id] = { at: c.exp + CH_GRACE + Math.random() * 60000, tries: 0 });
+    if (CHAT.msgs.some(z => z.id === 'chr_' + c.id)) continue;
+    const early = chAllDone(c, chState(c)); // v334: a challenge to chosen players is over as soon as each of them has used every attempt
+    if (!early && now < c.exp + CH_GRACE) continue;
+    const w = CH.closing[c.id] || (CH.closing[c.id] = { at: (early ? now : c.exp + CH_GRACE) + Math.random() * 60000, tries: 0 });
     if (now < w.at || w.tries >= 3) continue;
     w.tries++; w.at = now + 10 * 60000; chClose(c); return;
   }
 }
+function chAllDone(c, st) { return !c.all && c.list.length > 0 && c.list.every(n => st.rows.some(r => r.nick === n && r.n >= c.tries)); } // v334: every invited player has used all the attempts (a «всем» one runs to the end of its time)
 async function chClose(c) {
   CH.closeBusy = true;
   try {
     const have = await chFetchAttempts(c); if (CHAT.msgs.some(z => z.id === 'chr_' + c.id)) return;
     const r = chRows(c, have), st = chStateOf(c, r.rows, null), kp = chKitPrice(c.o || mixoById(c.oid));
+    if (Date.now() <= c.exp && !chAllDone(c, st)) return; // not over yet: the time or the last attempt will close it
     const refund = Math.max(0, c.kitN - st.claimed) * kp + (st.beaters.length ? 0 : c.prize);
     try { await chatPostEvent(chMarkerText(c, st, refund), 'chr_' + c.id); } catch (e) { if (!e || e.http !== 409) throw e; }
     const mm = CHAT.msgs.find(z => z.id === 'chr_' + c.id); if (mm) chOnMarker(mm);
@@ -15358,5 +15392,5 @@ requestAnimationFrame(frame);
 <script>
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a71a8bff7a87f59d',t:'MTc5ODU2NTU3NQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a71a8bff7a87f59d',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a71b5efaea007242',t:'MTc5ODU3NDIxNw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a71b5efaea007242',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
