@@ -168,6 +168,9 @@
   /* ---- New Year tree ---- */
   .qtabs.scr { flex: none; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; position: static; padding-bottom: 0; background: none; }
   .qtabs.scr::-webkit-scrollbar { display: none; }
+  .qtabs.scr.more { -webkit-mask-image: linear-gradient(to right, #000 82%, transparent); mask-image: linear-gradient(to right, #000 82%, transparent); } /* v334: the tabs go on to the right */
+  #infoMsg { white-space: pre-line; }
+  .toast button { flex: none; }
   .qtw { position: sticky; top: -1px; z-index: 2; flex: none; background: var(--panel, #2f243c); padding: 2px 0 6px; }
   .qstrip { height: 3px; margin: 5px 2px 0; border-radius: 2px; background: rgba(201,179,255,0.14); position: relative; overflow: hidden; }
   .qstrip i { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: rgba(201,179,255,0.65); }
@@ -409,7 +412,7 @@
   @keyframes coinglow { 0%, 100% { box-shadow: 0 0 0 0 rgba(232, 199, 106, 0); transform: none; } 50% { box-shadow: 0 0 14px 3px rgba(232, 199, 106, 0.6); transform: scale(1.04); } }
   body.fs .coinsbtn { top: max(10px, env(safe-area-inset-top, 0px)); left: max(10px, env(safe-area-inset-left, 0px)); }
   /* v332: the settings section «Кнопки на поле» hides the record and/or fullscreen button; in fullscreen the ⛶ button stays, otherwise there is no way back */
-  body.norec .recbtn, body.nofs:not(.fs) .fsbtn { display: none; }
+  body.norec .recbtn, body.nofs:not(.fs) .fsbtn, body.nolight #lightBtn { display: none; }
   body.fs .scrollbtn, body.fs .scrollpanel { display: none; }
   .app[data-view="studio"] .scrollbtn, .app[data-view="studio"] .scrollpanel { display: none; }
   .recdot { width: 12px; height: 12px; border-radius: 50%; background: #ff5a6e; display: block; }
@@ -879,6 +882,7 @@
       <div id="stAdv" hidden>
         <button type="button" class="opt sub" id="optRecBtn" role="switch" aria-checked="true"><span>🔴 Запись видео</span><i class="sw"></i></button>
         <button type="button" class="opt sub" id="optFsBtn" role="switch" aria-checked="true"><span><i class="ico">⛶</i> Во весь экран</span><i class="sw"></i></button>
+        <button type="button" class="opt sub" id="optLightBtn" role="switch" aria-checked="true"><span>💡 Выключатель света</span><i class="sw"></i></button>
       </div>
       <button type="button" class="opt" id="nyArch" hidden><span>🗃️ Архив: ёлка, Новый год 2027</span><i class="chev">›</i></button>
       <button type="button" class="opt" id="optFree" role="switch" aria-checked="true"><span>🔓 Всё открыто (без магазина)</span><i class="sw"></i></button>
@@ -5843,7 +5847,7 @@ let DARKK = 0, DARKT = 0;
 // settings: sound and vibration, remembered between visits
 const settingsEl = document.getElementById('settings'), optSound = document.getElementById('optSound'), optVibe = document.getElementById('optVibe');
 const PREF_KEY = 'waxAsmrPrefs';
-const prefs = { sound: true, vibe: true, vk: 2, dark: false, free: false, fx: true, vol: {}, mvol: 1, recBtn: true, fsBtn: true }; // v332: the record and fullscreen buttons on the field (settings → «Кнопки на поле»)
+const prefs = { sound: true, vibe: true, vk: 2, dark: false, free: false, fx: true, vol: {}, mvol: 1, recBtn: true, fsBtn: true, lightBtn: true }; // v332: the record and fullscreen buttons on the field (settings → «Кнопки на поле»)
 try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREF_KEY) || '{}')); } catch (e) { /* no storage */ }
 function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) { /* no storage */ } }
 function applyPrefs() {
@@ -5859,7 +5863,7 @@ function applyPrefs() {
   { const sm = document.getElementById('optSndMore'), sa = document.getElementById('sndAdv'); if (sm) { sm.hidden = !prefs.sound; if (!prefs.sound) { sm.setAttribute('aria-expanded', 'false'); if (sa) sa.hidden = true; } } }
   { const fm = document.getElementById('optFxMore'), fa = document.getElementById('fxAdv'), on = prefs.fx !== false; if (fm) { fm.hidden = !on; if (!on) { fm.setAttribute('aria-expanded', 'false'); if (fa) fa.hidden = true; } } }
   { const vl = document.getElementById('vibeLvl'); if (vl) vl.hidden = !(prefs.vibe && navigator.vibrate); }
-  [['recBtn', 'norec', 'optRecBtn'], ['fsBtn', 'nofs', 'optFsBtn']].forEach(([k, cls, id]) => { const on = prefs[k] !== false; document.body.classList.toggle(cls, !on); const o = document.getElementById(id); if (o) o.setAttribute('aria-checked', on ? 'true' : 'false'); }); // v332
+  [['recBtn', 'norec', 'optRecBtn'], ['fsBtn', 'nofs', 'optFsBtn'], ['lightBtn', 'nolight', 'optLightBtn']].forEach(([k, cls, id]) => { const on = prefs[k] !== false; document.body.classList.toggle(cls, !on); const o = document.getElementById(id); if (o) o.setAttribute('aria-checked', on ? 'true' : 'false'); }); // v332
   const of = document.getElementById('optFree'); if (of) of.setAttribute('aria-checked', prefs.free ? 'true' : 'false');
   { const fn = document.getElementById('freeNote'); if (of) of.hidden = !prefs.free; if (fn) fn.hidden = !prefs.free; }
   if (typeof NYS !== 'undefined') nySync(); // the tree button follows the "all open" switch
@@ -5880,7 +5884,7 @@ optVibe.addEventListener('click', () => { prefs.vibe = !prefs.vibe; applyPrefs()
 (function () {
   const btn = document.getElementById('optStage'), box = document.getElementById('stAdv');
   btn.addEventListener('click', () => { const open = box.hidden; box.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false'); setTimeout(() => { if (open) btn.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 40); });
-  [['optRecBtn', 'recBtn'], ['optFsBtn', 'fsBtn']].forEach(([id, k]) => document.getElementById(id).addEventListener('click', () => { prefs[k] = !(prefs[k] !== false); applyPrefs(); savePrefs(); Snd.tick(0); }));
+  [['optRecBtn', 'recBtn'], ['optFsBtn', 'fsBtn'], ['optLightBtn', 'lightBtn']].forEach(([id, k]) => document.getElementById(id).addEventListener('click', () => { prefs[k] = !(prefs[k] !== false); if (k === 'lightBtn' && prefs[k] === false) prefs.dark = false; /* v334: no button → the lights come back on, or the field stays dark with no way to switch it */ applyPrefs(); savePrefs(); Snd.tick(0); }));
 })();
 document.querySelectorAll('#vibeLvl button').forEach(b => b.addEventListener('click', () => {
   prefs.vk = +b.dataset.k; prefs.vibe = true; applyPrefs(); savePrefs(); Hap.buzz([50, 50, 50], 0);
@@ -9026,7 +9030,7 @@ function renderQuest() {
   const tw = h('div', 'qtw'), strip = h('div', 'qstrip'), thumb = h('i'); strip.appendChild(thumb); tw.append(tabs, strip);
   if (QTAB !== 'ny') questEl.appendChild(tw);
   if (TABSEEN !== QTAB) QSTRIPT = Date.now(); strip.classList.toggle('idle', Date.now() - QSTRIPT > 3000); clearTimeout(QSTRIPTM); QSTRIPTM = setTimeout(() => { const s2 = document.querySelector('#quest .qstrip'); if (s2 && Date.now() - QSTRIPT >= 2900) s2.classList.add('idle'); }, Math.max(100, 3050 - (Date.now() - QSTRIPT)));
-  const stripUp = () => { const sw = tabs.scrollWidth, cw = tabs.clientWidth; strip.classList.toggle('off', sw <= cw + 1); thumb.style.width = (cw / sw * 100) + '%'; thumb.style.left = (tabs.scrollLeft / sw * 100) + '%'; };
+  const stripUp = () => { const sw = tabs.scrollWidth, cw = tabs.clientWidth; strip.classList.toggle('off', sw <= cw + 1); tabs.classList.toggle('more', tabs.scrollLeft + cw < sw - 4); /* v334: a soft edge on the right while more tabs are hidden */ thumb.style.width = (cw / sw * 100) + '%'; thumb.style.left = (tabs.scrollLeft / sw * 100) + '%'; };
   { const pb = tabs.querySelector('[aria-pressed="true"]'); if (pb) { tabs.scrollLeft = TABX; if (TABSEEN !== QTAB) { TABSEEN = QTAB; requestAnimationFrame(() => { const l = pb.offsetLeft, r = l + pb.offsetWidth; if (l < tabs.scrollLeft) tabs.scrollLeft = Math.max(0, l - 6); else if (r > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = r - tabs.clientWidth + 6; TABX = tabs.scrollLeft; }); } /* v239: only when the tab was changed; a redraw must not drag the row back */ } tabs.addEventListener('scroll', () => { TABX = tabs.scrollLeft; QSTRIPT = Date.now(); strip.classList.remove('idle'); stripUp(); clearTimeout(QSTRIPTM); QSTRIPTM = setTimeout(() => strip.classList.add('idle'), 3050); }, { passive: true }); tabs.addEventListener('touchstart', () => { QSTRIPT = Date.now(); strip.classList.remove('idle'); clearTimeout(QSTRIPTM); QSTRIPTM = setTimeout(() => strip.classList.add('idle'), 3050); }, { passive: true }); requestAnimationFrame(stripUp); } // the tree has its own button at the top and no tab row
   if (QTAB === 'shop') { renderShop(questEl); questEl.scrollTop = keep; return; }
   if (QTAB === 'gift') { renderGift(questEl); questEl.scrollTop = keep; return; }
@@ -11309,7 +11313,7 @@ function evLine(ms, ovt) {
 }
 async function chatPostEvent(text, id, to) { // v299: `to` = the uids of those who were overtaken (the push goes to them only)
   const tok = await accToken(), ts = Date.now();
-  const j = await fbFetch(FB_DOC + '/chat' + (id ? '?documentId=' + encodeURIComponent(id) : ''), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ fields: { uid: fvS(ACC.uid), nick: fvS(ACC.nick), text: fvS(text.slice(0, 200)), ts: { integerValue: String(ts) }, k: fvS('e'), ...(to ? { to: fvS(to) } : {}) } }) });
+  const j = await fbFetch(FB_DOC + '/chat' + (id ? '?documentId=' + encodeURIComponent(id) : ''), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ fields: { uid: fvS(ACC.uid), nick: fvS(ACC.nick), text: fvS([...String(text)].slice(0, /^(ch|cha|chr)_/.test(id || '') ? 900 : 200).join('')), ts: { integerValue: String(ts) }, k: fvS('e'), ...(to ? { to: fvS(to) } : {}) } }) });
   chatMerge([{ id: String(j.name).split('/').pop(), uid: ACC.uid, nick: ACC.nick, text, ts, k: 'e' }]);
   if (CHAT.view === 'chat') chatDraw();
   tickPush([{ k: 'e', text }]); // what she did herself runs along the top line too
@@ -13897,7 +13901,7 @@ function chOnDeliver(o, pct, base) {
   r.n = Math.max(r.n | 0, c.n); if (!late && pct > r.best) r.best = pct; r.t = Date.now();
   chQueue(c, c.n, pct, false);
   const more = !late && c.n < c.tries;
-  const txt = base + (late ? '. ⚔️ Вызов ' + c.by + ' уже закрыт, результат не в счёт' : beat ? '. ⚔️ Вызов ' + c.by + ' перебит!' : '. ⚔️ Вызов ' + c.by + ' не перебит: нужно ' + chNeedText(c));
+  const txt = base + (late ? '\n⚔️ Вызов ' + c.by + ' уже закрыт, результат не в счёт' : beat ? '\n⚔️ Вызов ' + c.by + ' перебит!' : '\n⚔️ Вызов ' + c.by + ' не перебит: нужно ' + chNeedText(c)); // v334: the challenge news on its own line
   return { txt, ms: 10000, act: more ? { label: '⚔️ Ещё попытка', fn: () => chRetry(c) } : chToastAct() };
 }
 function chRetry(cur) { const m = CHAT.msgs.find(z => z.id === cur.id), c = m ? chFromMsg(m) : chBuild(cur.id, cur.by); if (c) chAccept(c); }
@@ -15392,5 +15396,5 @@ requestAnimationFrame(frame);
 <script>
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a71b5efaea007242',t:'MTc5ODU3NDIxNw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a71b5efaea007242',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a71bbd30183a3224',t:'MTc5ODU3ODA3Ng=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a71bbd30183a3224',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
