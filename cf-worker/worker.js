@@ -15,6 +15,7 @@ const PROJECT = 'wax-asmr';
 const DB = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents';
 const SCOPE = 'https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/firebase.messaging';
 const HOUR = 3600000;
+const LOOKBACK = 15 * 60000; // v334: how far back from the newest line the poll looks (a phone clock may lag; the rules allow 2 min)
 const MAX_CALLS = 44; // на бесплатном тарифе один запуск может сделать 50 запросов: что не влезло, уйдёт через минуту
 let TOK = { v: '', exp: 0 }, CALLS = 0;
 
@@ -114,7 +115,7 @@ async function poll(env) {
   CALLS = 0;
   const st = await getState(env), now = Date.now();
   if (!st) { await saveState(env, { ts: now, seen: [], wait: [] }); console.log('первый запуск, старые сообщения не трогаем'); return; }
-  const fresh = (await newChat(env, Math.max(st.ts - 150000, now - HOUR))).filter((d) => st.seen.indexOf(d.id) < 0).slice(0, 10); // дальше часа назад не смотрим: если рассылка долго стояла, старое не досылаем
+  const fresh = (await newChat(env, Math.max(st.ts - LOOKBACK, now - HOUR))).filter((d) => st.seen.indexOf(d.id) < 0); // v334: окно 15 мин назад от последней строки (телефон может поставить время с опозданием, правила пускают до 2 мин); дальше часа назад не смотрим: если рассылка долго стояла, старое не досылаем; без обрезки по 10 — лишнее уйдёт в очередь
   if (!fresh.length && !st.wait.length) return;
   const subs = await subscribers(env), jobs = st.wait.slice(); // сначала то, что ждёт с прошлого раза
   for (const d of fresh) {
