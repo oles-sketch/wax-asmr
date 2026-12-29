@@ -5,6 +5,7 @@
 //  1) раз в минуту смотрит новые строки в чате (коллекция chat) и шлёт пуши:
 //     обычное сообщение игрока: всем, кто включил «Сообщения», кроме автора;
 //     событие обгона (в записи есть поле to): только тем, кого обогнали, если у них включено «Меня обогнали»;
+//     v333: вызов (id начинается с ch_, поле to = «*» или uid через пробел; когда их много, в поле лежат только начала uid, не короче 6 знаков — сверяем по началу): «⚔️ Вызов от …» всем названным; попытка (cha_, to = >uid) — тому, кто бросил вызов;
 //     отметка ёлки (id записи начинается с ny26_ и т.п.): всем, у кого включено «Отметки ёлки», кроме того, кто её написал.
 //  2) раз в день напоминает про подарок дня тем, у кого включено «Напоминание», если они сегодня ещё не забрали подарок.
 //  3) v325: каждый телефон сам по себе. Если один не принимает, остальные получают всё сразу, а ему воркер пробует ещё час (раз в минуту) и бросает.
@@ -119,6 +120,8 @@ async function poll(env) {
   for (const d of fresh) {
     const add = (to, f) => to.forEach((s) => jobs.push({ u: s.uid, m: f(s), x: d.ts + HOUR }));
     if (!d.k) add(subs.filter((s) => s.c && s.uid !== d.uid), () => ({ title: '💬 ' + clip(d.nick, 30), body: clip(d.text, 140), tag: 'chat' }));
+    else if (d.to && /^ch_/.test(d.id)) { const all = d.to === '*', ids = d.to.split(/[ ,]+/); add(subs.filter((s) => s.uid !== d.uid && (s.c || s.o) && (all || ids.some((p) => p.length >= 6 && s.uid.indexOf(p) === 0))), () => ({ title: '⚔️ Вызов от ' + clip(d.nick, 30), body: clip(d.text.replace(/^.*?бросает вызов: /, ''), 140), tag: 'ch-' + d.id })); } // v333: вызов — всем (to = «*») или названным (uid через пробел); получают те, у кого включены «Сообщения» или «Меня обогнали»
+    else if (d.to && /^cha_/.test(d.id)) { const uid = d.to.replace(/^>/, ''); add(subs.filter((s) => s.uid === uid && s.uid !== d.uid && (s.c || s.o)), () => ({ title: '⚔️ ' + clip(d.nick, 30) + ' — попытка', body: clip(d.text.replace(/^⚔️\s*/, ''), 140), tag: 'cha-' + d.id })); } // v333: результат попытки — тому, кто бросил вызов
     else if (d.to) { const ids = d.to.split(','); add(subs.filter((s) => s.o && ids.indexOf(s.uid) >= 0 && s.uid !== d.uid), (s) => ({ title: '🚀 Тебя обогнали', body: ovtBody(d, s.nick), tag: 'ovt-' + d.id })); }
     else if (/^ny\d+_/.test(d.id)) add(subs.filter((s) => s.e && s.uid !== d.uid), () => ({ title: '🎄 Ёлка', body: clip(d.text.replace(/^🎄✨?\s*/, ''), 140), tag: 'ny-' + d.id }));
   }
