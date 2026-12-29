@@ -72,7 +72,7 @@ async function newChat(env, since) {
 async function subscribers(env) {
   const r = await api(env, DB + '/push?pageSize=300');
   if (r.status !== 200) throw new Error('push ' + r.status);
-  return (r.json.documents || []).map((d) => { const f = d.fields || {}; return { uid: d.name.split('/').pop(), tok: S(f.tok), nick: S(f.nick), c: I(f.pc), o: I(f.po), e: I(f.pe), g: I(f.pg) }; }).filter((s) => s.tok);
+  return (r.json.documents || []).map((d) => { const f = d.fields || {}; return { uid: d.name.split('/').pop(), tok: S(f.tok), nick: S(f.nick), c: I(f.pc), o: I(f.po), e: I(f.pe), g: I(f.pg), v: f.pv ? I(f.pv) : (I(f.pc) || I(f.po) ? 1 : 0) }; }).filter((s) => s.tok); // v333: pv = вызовы; без поля (старая игра или старые правила) — как 💬 или 🚀
 }
 
 // ---- отправка одному телефону: 'ok', 'later' (сбой, есть смысл попробовать ещё) или 'no' (не примет никогда)
@@ -120,8 +120,8 @@ async function poll(env) {
   for (const d of fresh) {
     const add = (to, f) => to.forEach((s) => jobs.push({ u: s.uid, m: f(s), x: d.ts + HOUR }));
     if (!d.k) add(subs.filter((s) => s.c && s.uid !== d.uid), () => ({ title: '💬 ' + clip(d.nick, 30), body: clip(d.text, 140), tag: 'chat' }));
-    else if (d.to && /^ch_/.test(d.id)) { const all = d.to === '*', ids = d.to.split(/[ ,]+/); add(subs.filter((s) => s.uid !== d.uid && (s.c || s.o) && (all || ids.some((p) => p.length >= 6 && s.uid.indexOf(p) === 0))), () => ({ title: '⚔️ Вызов от ' + clip(d.nick, 30), body: clip(d.text.replace(/^.*?бросает вызов: /, ''), 140), tag: 'ch-' + d.id })); } // v333: вызов — всем (to = «*») или названным (uid через пробел); получают те, у кого включены «Сообщения» или «Меня обогнали»
-    else if (d.to && /^cha_/.test(d.id)) { const uid = d.to.replace(/^>/, ''); add(subs.filter((s) => s.uid === uid && s.uid !== d.uid && (s.c || s.o)), () => ({ title: '⚔️ ' + clip(d.nick, 30) + ' — попытка', body: clip(d.text.replace(/^⚔️\s*/, ''), 140), tag: 'cha-' + d.id })); } // v333: результат попытки — тому, кто бросил вызов
+    else if (d.to && /^ch_/.test(d.id)) { const all = d.to === '*', ids = d.to.split(/[ ,]+/); add(subs.filter((s) => s.uid !== d.uid && s.v && (all || ids.some((p) => p.length >= 6 && s.uid.indexOf(p) === 0))), () => ({ title: '⚔️ Вызов от ' + clip(d.nick, 30), body: clip(d.text.replace(/^.*?бросает вызов: /, '').replace(/\s*\n\s*/g, ' · '), 140), tag: 'ch-' + d.id })); } // v333: вызов — всем (to = «*») или названным (uid через пробел); получают те, у кого включены «Сообщения» или «Меня обогнали»
+    else if (d.to && /^cha_/.test(d.id)) { const uid = d.to.replace(/^>/, ''); add(subs.filter((s) => s.uid === uid && s.uid !== d.uid && s.v), () => ({ title: '⚔️ ' + clip(d.nick, 30) + ' — попытка', body: clip(d.text.replace(/^⚔️\s*/, ''), 140), tag: 'cha-' + d.id })); } // v333: результат попытки — тому, кто бросил вызов
     else if (d.to) { const ids = d.to.split(','); add(subs.filter((s) => s.o && ids.indexOf(s.uid) >= 0 && s.uid !== d.uid), (s) => ({ title: '🚀 Тебя обогнали', body: ovtBody(d, s.nick), tag: 'ovt-' + d.id })); }
     else if (/^ny\d+_/.test(d.id)) add(subs.filter((s) => s.e && s.uid !== d.uid), () => ({ title: '🎄 Ёлка', body: clip(d.text.replace(/^🎄✨?\s*/, ''), 140), tag: 'ny-' + d.id }));
   }
