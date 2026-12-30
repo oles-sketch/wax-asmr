@@ -430,6 +430,8 @@
   .toast[hidden] { display: none; }
   .toast button { font-family: var(--font-display); font-size: 13px; padding: 6px 12px; border-radius: 999px; background: #4a3a5c; border: 1px solid var(--accent); color: var(--fg); }
   .toast.go #infoMsg { cursor: pointer; }
+  #infoMsg { text-wrap: balance; }
+  #infoAct { white-space: nowrap; flex: none; }
   .info-go { color: #ffd45e; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
   .toast button.danger, #wipeBtn { border-color: #e0607e; color: #ffb3c4; } /* v306: a dangerous action has a red frame */
   .toast button.danger { background: #4a2a3a; }
@@ -8996,7 +8998,7 @@ const orderToastEl = document.getElementById('orderToast'), infoToastEl = docume
 let infoT = 0;
 var INFO_GO = null; // v285: a toast can lead to the shop: the words «в магазине» are highlighted and a tap on the toast opens the shop at that item
 var INFO_ACT = null; // v333: a toast may carry a button («⚔️ Вызов», «⚔️ Ещё попытка»): act = { label, fn }
-function showInfo(t, ms, goId, act) { const im = document.getElementById('infoMsg'); INFO_GO = goId || null; { const ab = document.getElementById('infoAct'); INFO_ACT = act && typeof act.fn === 'function' ? act.fn : null; if (ab) { ab.hidden = !INFO_ACT; ab.textContent = INFO_ACT ? act.label : ''; } } im.textContent = ''; const k = goId ? t.lastIndexOf('в магазине') : -1; if (k >= 0) { im.appendChild(document.createTextNode(t.slice(0, k))); const sp = document.createElement('span'); sp.className = 'info-go'; sp.textContent = 'в магазине ›'; im.appendChild(sp); } else { im.textContent = t; INFO_GO = null; } infoToastEl.classList.toggle('go', !!INFO_GO); infoToastEl.hidden = false; clearTimeout(infoT); infoT = setTimeout(() => { infoToastEl.hidden = true; }, ms || 3000); }
+function showInfo(t, ms, goId, act) { t = String(t).replace(/(\d) (%|из )/g, '$1\u00a0$2'); const im = document.getElementById('infoMsg'); INFO_GO = goId || null; { const ab = document.getElementById('infoAct'); INFO_ACT = act && typeof act.fn === 'function' ? act.fn : null; if (ab) { ab.hidden = !INFO_ACT; ab.textContent = INFO_ACT ? act.label : ''; } } im.textContent = ''; const k = goId ? t.lastIndexOf('в магазине') : -1; if (k >= 0) { im.appendChild(document.createTextNode(t.slice(0, k))); const sp = document.createElement('span'); sp.className = 'info-go'; sp.textContent = 'в магазине ›'; im.appendChild(sp); } else { im.textContent = t; INFO_GO = null; } infoToastEl.classList.toggle('go', !!INFO_GO); infoToastEl.hidden = false; clearTimeout(infoT); infoT = setTimeout(() => { infoToastEl.hidden = true; }, ms || 3000); }
 function syncQuestBtns() {
   const on = !questEl.hidden; ordBtn.setAttribute('aria-expanded', on && QTAB !== 'ny' && !QVIA ? 'true' : 'false'); const nyb = document.getElementById('nyBtn'); if (nyb) nyb.setAttribute('aria-expanded', on && QTAB === 'ny' ? 'true' : 'false'); // the tree has its own button: the shop one must not light up with it
   const ic = document.getElementById('ordIco'); if (ic) ic.textContent = QICO[QBTN] || '🛒'; ordBtn.setAttribute('aria-label', (QNAME[QBTN] || 'Магазин') + ' (кнопка открывает последнюю вкладку)');
@@ -14000,7 +14002,10 @@ function chCardBody(c, st) {
   // v334: the status lines, one fact per line: who beat it, and each one's share of the prize (the prize is split between them); «Закрыт» is in the header already
   if (st.beaters.length) {
     b.appendChild(h('div', 'ch-st hot', (c.pct >= 100 ? 'Повторили 100\u00a0%: ' : 'Перебили: ') + chNames(st.beaters, 2)));
-    if (c.prize) b.appendChild(h('div', 'ch-st', 'Каждому по ' + Math.floor(c.prize / st.beaters.length) + ' 🪙'));
+    const per = c.prize ? Math.floor(c.prize / st.beaters.length) : 0;
+    if (per > 0) b.appendChild(h('div', 'ch-st', 'Каждому по ' + per + ' 🪙'));
+    const rfM = st.marker ? /↩ (\d+) 🪙/.exec(String(st.marker.text || '')) : null; // возврат (наборы + остаток приза) уже записан в закрывающей строке: покажем и в карточке
+    if (rfM) b.appendChild(h('div', 'ch-st', '↩ автору вернулось: ' + rfM[1] + ' 🪙'));
   } else {
     const stt = st.marker ? String(st.marker.text || '').replace(/^.*? закрыт · /, '') : st.closed ? 'Никто не перебил' : st.rows.length ? 'Пока никто не перебил' : 'Пока никто не пробовал';
     b.appendChild(h('div', 'ch-st', stt));
@@ -14133,7 +14138,7 @@ async function chFetchAttempts(c) { // all attempt lines of a challenge, straigh
   return (j || []).filter(r => r.document).map(r => { const f = r.document.fields || {}; return { id: r.document.name.split('/').pop(), uid: fgS(f, 'uid'), nick: fgS(f, 'nick') || '???', text: fgS(f, 'text'), ts: fgI(f, 'ts'), k: fgS(f, 'k') }; });
 }
 function chMarkerText(c, st, refund) {
-  const best = st.rows[0], v = k => '⚔️ Вызов ' + c.nick + ' «' + c.name + '» ' + c.pct + ' % закрыт · ' + (st.beaters.length ? (c.pct >= 100 ? 'повторили 100 %: ' : 'перебили: ') + chNames(st.beaters, k) : st.rows.length ? 'никто не перебил, лучший результат — ' + best.nick + ' ' + best.best + ' %' : 'никто не попробовал') + (c.prize && st.beaters.length ? ' · приз по ' + Math.floor(c.prize / st.beaters.length) + ' 🪙' : '') + (refund ? ' · ↩ ' + refund + ' 🪙' : '');
+  const best = st.rows[0], v = k => '⚔️ Вызов ' + c.nick + ' «' + c.name + '» ' + c.pct + ' % закрыт · ' + (st.beaters.length ? (c.pct >= 100 ? 'повторили 100 %: ' : 'перебили: ') + chNames(st.beaters, k) : st.rows.length ? 'никто не перебил, лучший результат — ' + best.nick + ' ' + best.best + ' %' : 'никто не попробовал') + (c.prize && st.beaters.length && Math.floor(c.prize / st.beaters.length) > 0 ? ' · приз по ' + Math.floor(c.prize / st.beaters.length) + ' 🪙' : '') + (refund ? ' · ↩ ' + refund + ' 🪙' : '');
   return [v(CH_NICKS_MAX), v(3), v(1)].find(t => [...t].length <= CH_TEXT_MAX) || [...v(1)].slice(0, CH_TEXT_MAX).join('');
 }
 function chCloseDuty() { // the first phone that sees the time run out (plus a little, the clocks differ) writes the closing line; a random delay so that not everybody tries at once
@@ -14155,7 +14160,8 @@ async function chClose(c) {
     const have = await chFetchAttempts(c); if (CHAT.msgs.some(z => z.id === 'chr_' + c.id)) return;
     const r = chRows(c, have), st = chStateOf(c, r.rows, null), kp = chKitPrice(c.o || mixoById(c.oid));
     if (Date.now() <= c.exp && !chAllDone(c, st)) return; // not over yet: the time or the last attempt will close it
-    const refund = Math.max(0, c.kitN - st.claimed) * kp + (st.beaters.length ? 0 : c.prize);
+    const per = st.beaters.length ? Math.floor(c.prize / st.beaters.length) : 0; // вариант А: остаток от деления приза не сгорает, а уходит в возврат автору
+    const refund = Math.max(0, c.kitN - st.claimed) * kp + (st.beaters.length ? c.prize - per * st.beaters.length : c.prize);
     try { await chatPostEvent(chMarkerText(c, st, refund), 'chr_' + c.id); } catch (e) { if (!e || e.http !== 409) throw e; }
     const mm = CHAT.msgs.find(z => z.id === 'chr_' + c.id); if (mm) chOnMarker(mm);
   } catch (e) { /* next time */ } finally { CH.closeBusy = false; }
@@ -15435,6 +15441,6 @@ requestAnimationFrame(frame);
 <script>
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a7231a03c94bfbec',t:'MTc5ODY1NTI3OA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a7231a03c94bfbec',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a72438668b2d4f1b',t:'MTc5ODY2NzAwOQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a72438668b2d4f1b',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
