@@ -10795,7 +10795,6 @@ function sigOf(obj) { const c = JSON.parse(JSON.stringify(obj)); c.t = 0; const 
 // on start / return to the app: did another device save newer progress?
 async function accCheckNewer() {
   if (!ACC.uid || document.hidden || !askToast.hidden || ONL.sign) return;
-  if (typeof reloadBusy === 'function' && reloadBusy()) return; // taking the cloud copy empties the plate: not while she is mixing
   try {
     const c = await accCloudInfo();
     if (!c || c.ts <= ACC.lastTs + 2000) { ONL.hold = false; return; }
@@ -10803,6 +10802,7 @@ async function accCheckNewer() {
     // the cloud copy is the same game as this one (only the time differs): nothing to ask
     if (sigOf(cloud) === mine) { ACC.lastTs = c.ts; ACC.sig = mine; accStore(); ONL.sig = mine; ONL.hold = false; return; }
     // nothing changed here since the last sync, only the other device played: just take its progress
+    if (typeof reloadBusy === 'function' && reloadBusy()) return; // taking the cloud copy empties the plate: not while she is mixing. The no-action cases above already cleared the hold, so ordinary pushes are not blocked by the workshop any more
     if (ACC.sig && ACC.sig === mine) { await accPullApply(c); showInfo('Прогресс обновлён из облака (играла на другом устройстве)', 3200); return; }
     const fresh = freshLocal();
     askConfirm(fresh ? 'Здесь игра пока пустая, а в облаке есть твой прогресс. Загрузить его? Иначе игра начнётся с нуля, и облачный прогресс перезапишется.' : 'И здесь, и в облаке прогресс менялся. Какой оставить? Выбранный запишется в облако.',
@@ -11455,13 +11455,24 @@ async function evRun() { // after every save of the card to the cloud
       const mine = await evRecentOwn(batch.t ? batch.t - 5 * 60000 : Date.now() - 3 * 86400000), today = dayKey(), said = key => { const h = evKeyHash(key); return mine.some(r => r.keys.includes(h)); }; if (!same()) return;
       ms = ms.filter(m => !said(evMsKey(m)) && !(m.per !== 'rec' && mine.some(r => (m.per === 'all' || dayKey(r.ts) === today) && r.text.includes(evMsText(m)))));
       ovt = ovt.map(o => Object.assign({}, o, { who: o.who.filter(r => !said(evOvtKey(o, r))) })).filter(o => o.who.length);
-      if (ms.length > 2) { const top = ms.slice().sort((x, y) => (y.per === 'all') - (x.per === 'all')).slice(0, 2); ms = ms.filter(m => top.includes(m)); } // no more than two in one line, «всего» goes first
     }
     if (ms.length || ovt.length) {
-      // one line keeps milestones and overtaking together. The id is made of what is in it, so sending the same once more does not make a second line
+      // milestones are glued into one line while it fits into 200 signs (the base limit); whatever does not fit goes into the next line right away.
+      // Before, only the first two milestones were kept and the rest was lost when the snapshot below advanced (e.g. «выполнено 10 заказов» after two coin lines).
       const to = [...new Set(ovt.flatMap(o => o.who.map(r => r.uid)))].slice(0, 4).join(',');
-      try { await chatPostEvent(evLine(ms, ovt), evEventId(ms, ovt), to); } catch (e) { if (!e || e.http !== 409) throw e; }
-      if (!same()) return;
+      let rest = ms.slice(), first = true;
+      while (rest.length || first) {
+        const curOvt = first ? ovt : [], chunk = [];
+        let len = curOvt.length ? evLine([], curOvt).length : ACC.nick.length + 2;
+        while (rest.length) {
+          const add = evMsText(rest[0]).length + (chunk.length ? 5 : 0);
+          if (chunk.length && len + add > 200) break;
+          chunk.push(rest.shift()); len += add;
+        }
+        try { await chatPostEvent(evLine(chunk, curOvt), evEventId(chunk, curOvt), first ? to : ''); } catch (e) { if (!e || e.http !== 409) throw e; }
+        if (!same()) return;
+        first = false;
+      }
     }
     evWrite('waxAsmrEv_' + uid, Object.assign(batch.snapshot, { t: Date.now() })); ups.forEach(o => evWrite(o.key, o.next));
     if (batch.items.some(m => m.per === 'rec')) { const r = evRecDay(perSync()); batch.items.forEach(m => { if (m.per === 'rec') r.said[m.k] = true; }); evWrite('waxAsmrRec_' + uid, r); }
@@ -15441,6 +15452,6 @@ requestAnimationFrame(frame);
 <script>
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a72438668b2d4f1b',t:'MTc5ODY2NzAwOQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a72438668b2d4f1b',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a7246d24bad17851',t:'MTc5ODY2OTE2OQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a7246d24bad17851',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
