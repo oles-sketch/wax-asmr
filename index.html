@@ -604,6 +604,9 @@
   .sm-tab .sm-v.win { color: #9fe6b0; }
   .sm-tab .sm-v.dim { opacity: .5; }
   .ch-btn { display: block; width: 100%; margin-top: 2px; padding: 9px 10px; border-radius: 12px; border: 1px solid var(--accent); background: #7b4a68; color: var(--fg); font: 700 13px/1.3 var(--font-display, system-ui); cursor: pointer; }
+  .ch-go-row { display: flex; gap: 8px; align-items: stretch; margin-top: 2px; }
+  .ch-go-row .ch-btn { flex: 1; margin-top: 0; }
+  .ch-give { flex: none; padding: 9px 14px; border-radius: 12px; border: 1px solid rgba(224,96,126,.6); background: transparent; color: #ffb3c4; font: 600 13px/1.3 var(--font-display, system-ui); cursor: pointer; }
   .ch-btn.alt { background: rgba(255,255,255,0.08); border-color: rgba(201,179,255,0.35); color: #eadfff; font-weight: 600; }
   .ch-note { font-size: 11px; line-height: 1.35; color: rgba(234,223,255,.65); text-align: center; }
   .ch-kv { flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: 13px; line-height: 1.35; }
@@ -619,6 +622,7 @@
   .ch-x { font: inherit; font-size: 14px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--panel-line); background: transparent; color: var(--fg-dim); }
   .ch-res { display: flex; align-items: center; gap: 10px; font-weight: 600; }
   .ch-res canvas.ch-pic { width: 44px; height: 44px; }
+  .ch-rt { min-width: 0; line-height: 1.3; }
   .ch-lbl { font-size: 12px; color: var(--fg-dim); margin-top: 2px; }
   .ch-row { display: flex; flex-wrap: wrap; gap: 6px; }
   .ch-chip { font: inherit; font-size: 14px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--panel-line); background: transparent; color: var(--fg-dim); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -13834,7 +13838,7 @@ function chBuild(id, nick) { const c = chParseId(id); if (!c) return null; c.uid
 function chAttParse(id) { const r = /^cha_(ch_.+)_([A-Za-z0-9-]+)_(\d)$/.exec(id || ''); return r ? { chid: r[1], uidp: r[2], n: +r[3] } : null; }
 function chAttPct(text) { const r = /^⚔️ .*?: (\d{1,3}) % в вызове/.exec(String(text || '')); return r ? Math.min(100, +r[1]) : null; }
 function chBeat(c, pct) { return pct != null && pct >= 0 && (c.pct >= 100 ? pct >= 100 : pct > c.pct); } // v333: a 100 % challenge is beaten by another 100 %
-function chNeedText(c) { return c.pct >= 100 ? 'повторить 100 %' : 'больше ' + c.pct + ' %'; }
+function chNeedText(c) { return c.pct >= 100 ? 'повторить 100\u00a0%' : 'больше ' + c.pct + '\u00a0%'; } // v334: the «%» stays with its number
 function chMine(c) { return !!ACC.uid && (c.uid ? c.uid === ACC.uid : c.uidp === chUidPart(ACC.uid)); }
 function chInvited(c) { return !!ACC.uid && !chMine(c) && (c.all || c.list.includes(ACC.nick)); }
 function chEsc(s) { return String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])); }
@@ -13974,7 +13978,7 @@ function chCardNode(m) {
   const c = chFromMsg(m), st = chState(c), open = !!(CHAT.open && CHAT.open[c.id]), tm = new Date(m.ts).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
   const ev = h('div', 'chat-ev sum ch'), card = h('div', 'sm-card ch-card' + (st.closed ? ' closed' : '')); card.dataset.ch = c.id;
   const hd = h('button', 'ch-head'); hd.type = 'button'; hd.setAttribute('aria-expanded', open ? 'true' : 'false');
-  hd.appendChild(h('span', 'ch-ht', '⚔️ Вызов от ' + c.nick + ' · «' + c.name + '» ' + c.pct + ' %' + (!c.all && chInvited(c) ? ' · тебе' : '') + (st.closed ? ' · закрыт' : st.beaters.length ? ' · перебит' : '')));
+  hd.appendChild(h('span', 'ch-ht', '⚔️ Вызов от ' + c.nick + ' · «' + c.name + '» ' + c.pct + '\u00a0%' + (!c.all && chInvited(c) ? ' · тебе' : '') + (st.closed ? ' · закрыт' : st.beaters.length ? ' · перебит' : '')));
   hd.appendChild(h('span', 'ch-arr', '⌄'));
   hd.addEventListener('click', () => { Snd.init(); Snd.tick(0); (CHAT.open = CHAT.open || {})[c.id] = !open; chatDraw(); });
   card.appendChild(hd); card.appendChild(h('span', 'chat-et', tm));
@@ -13988,17 +13992,19 @@ function chCardBody(c, st) {
   if (c.o) { const cv = document.createElement('canvas'); cv.className = 'ch-pic'; mixoDraw(cv, c.o, 72); sub.appendChild(cv); }
   const kv = h('div', 'ch-kv'), row = (k, v) => { kv.appendChild(h('span', 'ch-k', k)); kv.appendChild(h('span', 'ch-v', v)); }; // v334: one fact per line
   row('Нужно', chNeedText(c));
-  row('Попытки', chPl(c.tries, ['попытка', 'попытки', 'попыток']) + ' на каждого');
+  row('Попытки', String(c.tries)); // v334: the number only (the word «попытки» is in the label)
   if (!st.closed) row('Срок', 'до ' + chWhen(c.exp)); // a closed one says «Закрыт» in the status line, not here
   if (c.prize) row('Приз', c.prize + ' 🪙');
   row('Кому', c.all ? 'всем' : c.list.join(', '));
   sub.appendChild(kv); b.appendChild(sub);
-  let stt; // the status line, like the overtaking lines: two names and «и ещё N»
-  if (st.marker) stt = String(st.marker.text || '').replace(/^.*? закрыт · /, 'Закрыт · ');
-  else if (st.beaters.length) stt = (c.pct >= 100 ? 'Повторили 100 %: ' : 'Перебили: ') + chNames(st.beaters, 2);
-  else if (st.closed) stt = 'Закрыт · никто не перебил';
-  else stt = st.rows.length ? 'Пока никто не перебил' : 'Пока никто не пробовал';
-  b.appendChild(h('div', 'ch-st' + (st.beaters.length ? ' hot' : ''), stt));
+  // v334: the status lines, one fact per line: who beat it, and each one's share of the prize (the prize is split between them); «Закрыт» is in the header already
+  if (st.beaters.length) {
+    b.appendChild(h('div', 'ch-st hot', (c.pct >= 100 ? 'Повторили 100\u00a0%: ' : 'Перебили: ') + chNames(st.beaters, 2)));
+    if (c.prize) b.appendChild(h('div', 'ch-st', 'Каждому по ' + Math.floor(c.prize / st.beaters.length) + ' 🪙'));
+  } else {
+    const stt = st.marker ? String(st.marker.text || '').replace(/^.*? закрыт · /, '') : st.closed ? 'Никто не перебил' : st.rows.length ? 'Пока никто не перебил' : 'Пока никто не пробовал';
+    b.appendChild(h('div', 'ch-st', stt));
+  }
   const inv = c.all ? [] : c.list.filter(n => !st.rows.some(r => r.nick === n));
   if (st.rows.length || inv.length) { // the table in the style of «Кто сколько»
     const g = h('div', 'sm-tab c3'); ['', 'лучший %', 'попытки'].forEach(x => g.appendChild(h('span', 'sm-h', x)));
@@ -14012,7 +14018,9 @@ function chCardBody(c, st) {
     b.appendChild(kt);
   }
   const why = chWhyNot(c, st);
-  if (why === 'go') { const bt = h('button', 'ch-btn alt', '⚔️ Вызов в мастерской — к нему'); bt.type = 'button'; bt.addEventListener('click', () => { Snd.init(); Snd.tick(0); chAccept(c); }); b.appendChild(bt); }
+  if (why === 'go') { // v334: in the workshop the card also gives the challenge up («Сдаться» — the same confirm as on the order card)
+    const row = h('div', 'ch-go-row'), bt = h('button', 'ch-btn alt', '⚔️ Вызов в мастерской — к нему'); bt.type = 'button'; bt.addEventListener('click', () => { Snd.init(); Snd.tick(0); chAccept(c); }); row.appendChild(bt);
+    const gu = h('button', 'ch-give', 'Сдаться'); gu.type = 'button'; gu.addEventListener('click', () => { Snd.init(); Snd.tick(0); chGiveUp(); }); row.appendChild(gu); b.appendChild(row); }
   else if (!why) {
     const used = chUsed(c, st), left = c.tries - used, kit = used === 0 && c.kitN > st.claimed;
     const bt = h('button', 'ch-btn', '⚔️ Принять вызов · ' + (left === 1 ? 'осталась 1 попытка' : (used ? 'осталось ' : '') + chPl(left, ['попытка', 'попытки', 'попыток']))); bt.type = 'button';
@@ -14036,8 +14044,8 @@ function chKitCount(S) { return S.all ? Math.max(1, (S.players || []).filter(p =
 function chCompose(o, l, S) {
   const names = S.all ? [] : (S.players || []).filter(p => S.pick.has(p.uid)).map(p => p.nick), uids = S.all ? [] : (S.players || []).filter(p => S.pick.has(p.uid)).map(p => p.uid);
   const kp = chKitPrice(o), kitN = S.kit ? chKitCount(S) : 0, cost = kitN * kp + S.prize;
-  const lines = ['⚔️ ' + ACC.nick + ' бросает вызов: «' + o.n + '»', 'Нужно ' + chNeedText({ pct: l.pct }), chPl(S.tries, ['попытка', 'попытки', 'попыток']) + ' на каждого · ' + S.hours + ' ч'];
-  const extra = [kitN ? '🎁 набор' : '', S.prize ? '🏆 приз ' + S.prize + ' 🪙' : ''].filter(Boolean).join(' · '); if (extra) lines.push(extra);
+  const lines = ['⚔️ ' + ACC.nick + ' бросает вызов: «' + o.n + '»', 'Нужно ' + chNeedText({ pct: l.pct }), chPl(S.tries, ['попытка', 'попытки', 'попыток']), 'Срок ' + S.hours + ' ч']; // v334: one fact per line, no «на каждого»
+  if (kitN) lines.push('🎁 набор'); if (S.prize) lines.push('🏆 приз ' + S.prize + ' 🪙');
   lines.push(S.all ? 'всем' : 'кому: ' + names.join(', ')); // v334: one fact per line; the names come last
   const text = lines.join('\n');
   let bad = ''; if (!S.all && !names.length) bad = 'Выбери, кому: «Всем» или имена'; else if ([...text].length > CH_TEXT_MAX || names.length > CH_NICKS_MAX) bad = 'Слишком много имён для одной строки — выбери поменьше или «Всем»'; else if (!prefs.free && QS.coins < cost) bad = 'Не хватает монет: нужно ' + cost + ' 🪙, у тебя ' + (QS.coins | 0);
@@ -14055,7 +14063,7 @@ async function chOpenDlg() {
   const draw = () => {
     box.textContent = '';
     const tt = h('div', 'ch-tt'); tt.appendChild(h('span', null, '⚔️ Вызов')); const xb = h('button', 'ch-x', '✕'); xb.type = 'button'; xb.setAttribute('aria-label', 'Закрыть'); xb.addEventListener('click', chDlgClose); tt.appendChild(xb); box.appendChild(tt);
-    const hd = h('div', 'ch-res'); const cv = document.createElement('canvas'); cv.className = 'ch-pic'; mixoDraw(cv, o, 88); hd.appendChild(cv); hd.appendChild(h('span', null, '«' + o.n + '» — твой результат ' + l.pct + ' %')); box.appendChild(hd);
+    const hd = h('div', 'ch-res'); const cv = document.createElement('canvas'); cv.className = 'ch-pic'; mixoDraw(cv, o, 88); hd.appendChild(cv); const tx = h('div', 'ch-rt'); tx.appendChild(h('div', null, '«' + o.n + '»')); tx.appendChild(h('div', null, 'твой результат ' + l.pct + '\u00a0%')); hd.appendChild(tx); box.appendChild(hd); // v334: two lines, the % stays with its number
     box.appendChild(h('div', 'ch-lbl', 'Кому'));
     const row = h('div', 'ch-row'), chip = (label, on, fn, dim) => { const b = h('button', 'ch-chip' + (dim ? ' dim' : ''), (on ? '✓ ' : '') + label); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.addEventListener('click', () => { Snd.tick(0); fn(); draw(); }); row.appendChild(b); };
     chip('Всем', S.all, () => { S.all = true; S.pick.clear(); });
@@ -14067,11 +14075,14 @@ async function chOpenDlg() {
       if (full) box.appendChild(h('div', 'opt-note', 'Серые имена уже не влезают в строку вызова (выбрано ' + S.pick.size + '): им можно бросить ещё один вызов, или выбери «Всем»'));
     }
     const seg = (label, vals, cur, fmt, set) => { box.appendChild(h('div', 'ch-lbl', label)); const s = h('div', 'ch-seg'); vals.forEach(v => { const b = h('button', null, fmt(v)); b.type = 'button'; b.setAttribute('aria-pressed', v === cur ? 'true' : 'false'); b.addEventListener('click', () => { Snd.tick(0); set(v); draw(); }); s.appendChild(b); }); box.appendChild(s); };
-    seg('Попыток на каждого', CH_TRIES, S.tries, v => String(v), v => { S.tries = v; });
+    seg('Попытки', CH_TRIES, S.tries, v => String(v), v => { S.tries = v; });
     seg('Сколько живёт вызов', CH_HOURS, S.hours, v => v + ' ч', v => { S.hours = v; });
     const nKit = chKitCount(S), sw = h('button', 'opt'); sw.type = 'button'; sw.setAttribute('role', 'switch'); sw.setAttribute('aria-checked', S.kit ? 'true' : 'false'); sw.id = 'chKit';
     sw.appendChild(h('span', null, '🎁 Набор на первую попытку каждому')); sw.appendChild(h('span', 'sw')); sw.addEventListener('click', () => { Snd.tick(0); S.kit = !S.kit; if (!S.prizeTouched) S.prize = S.kit ? kp : 0; draw(); }); box.appendChild(sw);
-    box.appendChild(h('div', 'opt-note', chKitText(o) + ' · ' + kp + ' 🪙 за человека' + (S.kit ? ' · ' + 'на ' + chPl(nKit, ['человека', 'человека', 'человек']) + (S.all ? ' (кто играл на этой неделе)' : '') + ' — ' + kp * nKit + ' 🪙. Набор берётся с первой попыткой; невзятые наборы вернутся через ' + S.hours + ' ч' : '')));
+    // v334: the kit as a list: one colour per line with its swatch, then the price facts on lines of their own
+    const kb = h('div', 'ch-kit'); chKitRows(o).forEach(r => { const rw = h('div', 'ch-kr'); const sq = h('i', 'ch-sw'); if (r.col) sq.style.background = r.col; else sq.style.visibility = 'hidden'; rw.appendChild(sq); rw.appendChild(h('span', null, r.n)); kb.appendChild(rw); }); box.appendChild(kb);
+    box.appendChild(h('div', 'opt-note', kp + ' 🪙 за человека'));
+    if (S.kit) { box.appendChild(h('div', 'opt-note', 'На ' + chPl(nKit, ['человека', 'человека', 'человек']) + (S.all ? ' (кто играл на этой неделе)' : '') + ' — ' + kp * nKit + ' 🪙')); box.appendChild(h('div', 'opt-note', 'Набор берётся с первой попыткой. Невзятые наборы вернутся через ' + S.hours + ' ч')); }
     const pr = h('div', 'ch-prow'); pr.appendChild(h('span', null, '🏆 Приз перебившему')); const pi = h('input', 'ch-prize'); pi.type = 'number'; pi.min = 0; pi.max = CH_PRIZE_MAX; pi.step = 1; pi.inputMode = 'numeric'; pi.id = 'chPrize'; pi.value = S.prize;
     pi.addEventListener('input', () => { S.prize = Math.max(0, Math.min(CH_PRIZE_MAX, Math.round(+pi.value) || 0)); S.prizeTouched = true; total(); }); pr.appendChild(pi); pr.appendChild(h('span', null, '🪙')); box.appendChild(pr);
     box.appendChild(h('div', 'opt-note', 'Делится поровну между всеми, кто перебьёт; если никто — вернётся через ' + S.hours + ' ч.'));
@@ -15424,6 +15435,6 @@ requestAnimationFrame(frame);
 <script>
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a72232640cd7b341',t:'MTc5ODY0NTc5MQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a72232640cd7b341',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a7231a03c94bfbec',t:'MTc5ODY1NTI3OA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a7231a03c94bfbec',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+</body>
 </html>
