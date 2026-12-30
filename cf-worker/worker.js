@@ -115,12 +115,13 @@ function chBody(text) { // «golden middle»: two lines — name + goal, then te
   const lines = String(text || '').split('\n').map((x) => x.trim()).filter(Boolean);
   const nm = lines.length > 1 ? /«(.*)»\s*$/.exec(lines[0] || '') : null, need = lines.find((x) => x.indexOf('Нужно ') === 0);
   if (!nm || !need) return clip(String(text || '').replace(/^.*?бросает вызов: /, '').replace(/\s*\n\s*/g, '\n'), 140); // old one-line text (before the v334 lines): as it was
-  const tries = lines.find((x) => /^\d+ (попытка|попытки|попыток)$/.test(x)) || '', hrs = /^Срок (\d+) ч$/.exec(lines.find((x) => x.indexOf('Срок ') === 0) || '');
+  const all = lines.join('\n'), trm = /(\d+) (попытка|попытки|попыток)/.exec(all), tries = trm ? trm[1] + ' ' + trm[2] : '';
+  let hrs = /Срок (\d+) ч/.exec(all); if (!hrs) hrs = /(\d+) ч/.exec(lines.find((x) => x.indexOf('попытка') >= 0) || ''); // «Срок 1 ч» line, or the combined «… попытка на каждого · 1 ч»
   const parts = [];
   if (hrs) parts.push('⏱ ' + hrs[1] + ' ч');
   if (tries) parts.push(tries);
-  if (lines.indexOf('🎁 набор') >= 0) parts.push('🎁 набор');
-  const prz = /приз (\d+) 🪙/.exec(lines.find((x) => x.indexOf('🏆') === 0) || '');
+  if (all.indexOf('🎁 набор') >= 0) parts.push('🎁 набор'); // kit and prize often share one line: «🎁 набор · 🏆 приз 54 🪙»
+  const prz = /приз (\d+) 🪙/.exec(all);
   if (prz) parts.push('🏆 ' + prz[1] + ' 🪙');
   return clip('«' + nm[1] + '» — нужно ' + need.slice(6) + (parts.length ? '\n' + parts.join(' · ') : ''), 140); // «кому: …» / «всем» last line is dropped: the push only goes to the invited
 }
