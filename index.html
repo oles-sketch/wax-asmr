@@ -169,6 +169,8 @@
   .qtabs.scr { flex: none; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; position: static; padding-bottom: 0; background: none; }
   .qtabs.scr::-webkit-scrollbar { display: none; }
   .qtabs.scr.more { -webkit-mask-image: linear-gradient(to right, #000 82%, transparent); mask-image: linear-gradient(to right, #000 82%, transparent); } /* v334: the tabs go on to the right */
+  .qtabs.scr.lmore { -webkit-mask-image: linear-gradient(to right, transparent, #000 18%); mask-image: linear-gradient(to right, transparent, #000 18%); }
+  .qtabs.scr.more.lmore { -webkit-mask-image: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent); }
   #infoMsg { white-space: pre-line; }
   .toast button { flex: none; }
   .qtw { position: sticky; top: -1px; z-index: 2; flex: none; background: var(--panel, #2f243c); padding: 2px 0 6px; }
@@ -7422,6 +7424,7 @@ function stFinishPour() {
   ST.pouring = false; Snd.pour(false);
   if (ST.snap && ST.snap.trash) {
     stEmptyPlate(); ST.parts.length = 0; ST.V = 0; stSpecReset(); ST.oil = 0; ST.gloss = 0; ST.neon = 0; ST.clear = 0; ST.wisps.length = 0; ST.snap = null; Q.stat('drained');
+    if (typeof chTrashed === 'function') chTrashed(); // v334: a poured-out challenge order spends its attempt
     if (holeOn()) Snd.hole(0); else { Snd.blub(0); Snd.squish(0.5); }
     return;
   }
@@ -7468,6 +7471,14 @@ function stFillPattern(pd, avg) {
 function stStartTrash() {
   if (ST.pouring) return;
   if (ST.V < 30) { Snd.tick(0); return; }
+  if (typeof chTrashAsk === 'function' && chTrashAsk()) return; // v334: a challenge order: the pour costs an attempt, asked first
+  stTrashGo();
+}
+function stClearPlate() { // v334: the plate and the bucket of the plate are emptied without a pour (challenge «Сдаться»)
+  stEmptyPlate(); ST.parts.length = 0; ST.V = 0; stSpecReset(); ST.oil = 0; ST.gloss = 0; ST.neon = 0; ST.clear = 0; ST.wisps.length = 0; ST.snap = null;
+}
+function stTrashGo() {
+  if (ST.pouring || ST.V < 30) return;
   let ar = 0, ag = 0, ab = 0, aw = 0;
   for (let k = 0; k < NN; k++) if (MASK[k] && FA[k] > 0.05) { ar += FR[k]; ag += FG[k]; ab += FB[k]; aw += FA[k]; }
   ST.snap = { trash: true, V0: ST.V, avg: aw ? [ar / aw, ag / aw, ab / aw] : [220, 200, 230] };
@@ -9030,7 +9041,7 @@ function renderQuest() {
   const tw = h('div', 'qtw'), strip = h('div', 'qstrip'), thumb = h('i'); strip.appendChild(thumb); tw.append(tabs, strip);
   if (QTAB !== 'ny') questEl.appendChild(tw);
   if (TABSEEN !== QTAB) QSTRIPT = Date.now(); strip.classList.toggle('idle', Date.now() - QSTRIPT > 3000); clearTimeout(QSTRIPTM); QSTRIPTM = setTimeout(() => { const s2 = document.querySelector('#quest .qstrip'); if (s2 && Date.now() - QSTRIPT >= 2900) s2.classList.add('idle'); }, Math.max(100, 3050 - (Date.now() - QSTRIPT)));
-  const stripUp = () => { const sw = tabs.scrollWidth, cw = tabs.clientWidth; strip.classList.toggle('off', sw <= cw + 1); tabs.classList.toggle('more', tabs.scrollLeft + cw < sw - 4); /* v334: a soft edge on the right while more tabs are hidden */ thumb.style.width = (cw / sw * 100) + '%'; thumb.style.left = (tabs.scrollLeft / sw * 100) + '%'; };
+  const stripUp = () => { const sw = tabs.scrollWidth, cw = tabs.clientWidth; strip.classList.toggle('off', sw <= cw + 1); tabs.classList.toggle('more', tabs.scrollLeft + cw < sw - 4); /* v334: a soft edge on the right while more tabs are hidden */ tabs.classList.toggle('lmore', tabs.scrollLeft > 4); /* v335-fix: and on the left once the row is scrolled */ thumb.style.width = (cw / sw * 100) + '%'; thumb.style.left = (tabs.scrollLeft / sw * 100) + '%'; };
   { const pb = tabs.querySelector('[aria-pressed="true"]'); if (pb) { tabs.scrollLeft = TABX; if (TABSEEN !== QTAB) { TABSEEN = QTAB; requestAnimationFrame(() => { const l = pb.offsetLeft, r = l + pb.offsetWidth; if (l < tabs.scrollLeft) tabs.scrollLeft = Math.max(0, l - 6); else if (r > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = r - tabs.clientWidth + 6; TABX = tabs.scrollLeft; }); } /* v239: only when the tab was changed; a redraw must not drag the row back */ } tabs.addEventListener('scroll', () => { TABX = tabs.scrollLeft; QSTRIPT = Date.now(); strip.classList.remove('idle'); stripUp(); clearTimeout(QSTRIPTM); QSTRIPTM = setTimeout(() => strip.classList.add('idle'), 3050); }, { passive: true }); tabs.addEventListener('touchstart', () => { QSTRIPT = Date.now(); strip.classList.remove('idle'); clearTimeout(QSTRIPTM); QSTRIPTM = setTimeout(() => strip.classList.add('idle'), 3050); }, { passive: true }); requestAnimationFrame(stripUp); } // the tree has its own button at the top and no tab row
   if (QTAB === 'shop') { renderShop(questEl); questEl.scrollTop = keep; return; }
   if (QTAB === 'gift') { renderGift(questEl); questEl.scrollTop = keep; return; }
@@ -13905,14 +13916,32 @@ function chOnDeliver(o, pct, base) {
   return { txt, ms: 10000, act: more ? { label: '⚔️ Ещё попытка', fn: () => chRetry(c) } : chToastAct() };
 }
 function chRetry(cur) { const m = CHAT.msgs.find(z => z.id === cur.id), c = m ? chFromMsg(m) : chBuild(cur.id, cur.by); if (c) chAccept(c); }
-function chGiveUp() { // «Сдаться» on the order card: the order that was put aside comes back; with a kit taken the attempt is spent (a line with 0 %), without one nothing is said
+function chGiveUp() { // v334: «Сдаться» on the order card: the attempt is spent (a 0 % line «сдалась»), the plate is emptied, the own order comes back; the challenge can be taken again in the chat while attempts are left
   const x = chX(), c = x.cur; if (!c) return false;
-  askConfirm('Сдаться? ' + (c.kit ? 'Попытка ' + c.n + ' из ' + c.tries + ' сгорит (набор остаётся у тебя), ' : 'Попытка не считается, ') + 'твой заказ вернётся.', () => {
-    x.cur = null; chBack(c);
-    if (c.kit) { const r = x.mine[c.id] || (x.mine[c.id] = { n: 0, best: -1, t: 0 }); r.n = Math.max(r.n | 0, c.n); r.t = Date.now(); chQueue(c, c.n, 0, true); }
-    saveNow(); mixoPeekDraw(); if (typeof renderQuest === 'function' && !questEl.hidden) renderQuest(); Snd.tick(0); showInfo('Вызов отложен, твой заказ вернулся', 2500);
+  if (typeof ST !== 'undefined' && ST.pouring) return true;
+  const late = Date.now() > c.exp, left = c.tries - c.n;
+  askConfirm('Сдаться? ' + (late ? 'Вызов уже закрыт. ' : 'Попытка ' + c.n + ' из ' + c.tries + ' сгорит, жижа уйдёт в мусорку. ') + 'Твой заказ вернётся.' + (!late && left > 0 ? ' Вызов можно будет принять снова, пока остались попытки.' : ''), () => {
+    x.cur = null;
+    if (!late) { const r = x.mine[c.id] || (x.mine[c.id] = { n: 0, best: -1, t: 0 }); r.n = Math.max(r.n | 0, c.n); r.t = Date.now(); chQueue(c, c.n, 0, true); }
+    if (typeof stClearPlate === 'function') stClearPlate();
+    chBack(c); saveNow(); mixoPeekDraw(); if (typeof renderQuest === 'function' && !questEl.hidden) renderQuest(); Snd.tick(0);
+    showInfo(late ? 'Вызов закрыт, твой заказ вернулся' : 'Вызов отложен, твой заказ вернулся', 2500);
   }, null, ['Сдаться', 'Ещё помешаю'], true);
   return true;
+}
+// v334: the bin by the plate during a challenge. Asks first (the attempt is spent), then the attempt is spent: a 0 % line («сдалась») goes to the chat and the same order goes on with the next attempt; with no attempts left the order goes back
+function chTrashAsk() {
+  const x = chX(), c = x.cur; if (!c || !chCurFor(mixoCur()) || Date.now() > c.exp) return false;
+  askConfirm('Попытка ' + c.n + ' из ' + c.tries + ' сгорит: жижа уйдёт в мусорку. Слить?', () => { if (typeof stTrashGo === 'function') stTrashGo(); }, null, ['Слить', 'Не сейчас'], true);
+  return true;
+}
+function chTrashed() {
+  const x = chX(), c = x.cur; if (!c || !chCurFor(mixoCur())) return;
+  if (Date.now() > c.exp) { x.cur = null; chBack(c); saveNow(); mixoPeekDraw(); showInfo('Вызов уже закрыт, твой заказ вернулся', 3000); return; }
+  const r = x.mine[c.id] || (x.mine[c.id] = { n: 0, best: -1, t: 0 }); r.n = Math.max(r.n | 0, c.n); r.t = Date.now();
+  chQueue(c, c.n, 0, true);
+  if (c.n >= c.tries) { x.cur = null; chBack(c); saveNow(); mixoPeekDraw(); showInfo('Попытки кончились, твой заказ вернулся', 3000); return; }
+  c.n += 1; c.kit = 0; saveNow(); mixoPeekDraw(); showInfo('Жижа в мусорке. Попытка ' + c.n + ' из ' + c.tries, 3000);
 }
 // the result line waits in the save until it is in the chat (no connection → the next look at the chat sends it); a slot taken by another phone → the next number
 function chQueue(c, n, pct, gaveUp) {
@@ -14109,7 +14138,7 @@ function chCloseDuty() { // the first phone that sees the time run out (plus a l
     w.tries++; w.at = now + 10 * 60000; chClose(c); return;
   }
 }
-function chAllDone(c, st) { return !c.all && c.list.length > 0 && c.list.every(n => st.rows.some(r => r.nick === n && r.n >= c.tries)); } // v334: every invited player has used all the attempts (a «всем» one runs to the end of its time)
+function chAllDone(c, st) { return !c.all && c.list.length > 0 && c.list.every(n => st.rows.some(r => r.nick === n && (r.n >= c.tries || r.beat))); } // v334: every invited player has used all the attempts or has beaten the number (nobody can beat it again, so the prize is settled); a «всем» one runs to the end of its time
 async function chClose(c) {
   CH.closeBusy = true;
   try {
@@ -15396,5 +15425,6 @@ requestAnimationFrame(frame);
 <script>
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
 </script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a721eb887e0b41ce',t:'MTc5ODY0Mjg4OQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a721eb887e0b41ce',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
