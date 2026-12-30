@@ -13980,7 +13980,7 @@ function chCardBody(c, st) {
   }
   if (c.kitN && c.o) { // v334: the kit colours, one per line with the swatch of the cube
     const kt = h('div', 'ch-kit'); kt.appendChild(h('div', 'ch-kh', '🎁 Набор от ' + c.nick + ' на первую попытку' + (c.kitN > st.claimed ? '' : ' · все разобрали')));
-    chKitRows(c.o).forEach(r => { const rw = h('div', 'ch-kr', r.n); if (r.col) { const sq = h('i', 'ch-sw'); sq.style.background = r.col; rw.appendChild(sq); } kt.appendChild(rw); });
+    chKitRows(c.o).forEach(r => { const rw = h('div', 'ch-kr'); const sq = h('i', 'ch-sw'); if (r.col) sq.style.background = r.col; else sq.style.visibility = 'hidden'; rw.appendChild(sq); rw.appendChild(h('span', null, r.n)); kt.appendChild(rw); }); // v334 fix: the swatch goes first, so the squares stand in one column
     b.appendChild(kt);
   }
   const why = chWhyNot(c, st);
@@ -15396,5 +15396,5 @@ requestAnimationFrame(frame);
 <script>
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a71bbd30183a3224',t:'MTc5ODU3ODA3Ng=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a71bbd30183a3224',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>
