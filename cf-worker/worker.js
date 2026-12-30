@@ -111,9 +111,24 @@ function ovtBody(d, nick) {
   const parts = mine.length ? mine : all;
   return clip(parts.length ? d.nick + ' теперь впереди тебя ' + parts.join(', ') : text.replace(/^🚀\s*/, ''), 140);
 }
-function attBody(text) { // v334: «91 % в вызове Писюлька «Закат»» and the rest of the facts, one per line (the nick is in the title)
-  const t = String(text || '').replace(/^⚔️\s*/, ''), m = /^.*?: (.*?) в вызове (.*) \((.*)\)$/.exec(t);
-  return clip(m ? m[1] + ' в вызове ' + m[2] + '\n' + m[3].split(', ').join('\n') : t, 140);
+function chBody(text) { // «golden middle»: two lines — name + goal, then terms in one line separated by · (the old v333 one-line-to-v334 six-line versions are in the history)
+  const lines = String(text || '').split('\n').map((x) => x.trim()).filter(Boolean);
+  const nm = lines.length > 1 ? /«(.*)»\s*$/.exec(lines[0] || '') : null, need = lines.find((x) => x.indexOf('Нужно ') === 0);
+  if (!nm || !need) return clip(String(text || '').replace(/^.*?бросает вызов: /, '').replace(/\s*\n\s*/g, '\n'), 140); // old one-line text (before the v334 lines): as it was
+  const tries = lines.find((x) => /^\d+ (попытка|попытки|попыток)$/.test(x)) || '', hrs = /^Срок (\d+) ч$/.exec(lines.find((x) => x.indexOf('Срок ') === 0) || '');
+  const parts = [];
+  if (hrs) parts.push('⏱ ' + hrs[1] + ' ч');
+  if (tries) parts.push(tries);
+  if (lines.indexOf('🎁 набор') >= 0) parts.push('🎁 набор');
+  const prz = /приз (\d+) 🪙/.exec(lines.find((x) => x.indexOf('🏆') === 0) || '');
+  if (prz) parts.push('🏆 ' + prz[1] + ' 🪙');
+  return clip('«' + nm[1] + '» — нужно ' + need.slice(6) + (parts.length ? '\n' + parts.join(' · ') : ''), 140); // «кому: …» / «всем» last line is dropped: the push only goes to the invited
+}
+function attBody(text) { // two lines: the result first, then where and which attempt (the nick is in the title)
+  const t = String(text || '').replace(/^⚔️\s*/, ''), m = /^.*?: (\d{1,3}) % в вызове (.*?) «(.*)» \((.*)\)$/.exec(t);
+  if (!m) return clip(t, 140);
+  const ps = m[4].split(', '), attempt = ps.find((x) => x.indexOf('попытка ') === 0) || '', outcome = ps.find((x) => x !== attempt) || 'не перебили';
+  return clip(m[1] + ' % — ' + outcome + '\n«' + m[3] + '» от ' + m[2] + (attempt ? ' · ' + attempt : ''), 140);
 }
 async function poll(env) {
   CALLS = 0;
@@ -125,7 +140,7 @@ async function poll(env) {
   for (const d of fresh) {
     const add = (to, f) => to.forEach((s) => jobs.push({ u: s.uid, m: f(s), x: d.ts + HOUR }));
     if (!d.k) add(subs.filter((s) => s.c && s.uid !== d.uid), () => ({ title: '💬 ' + clip(d.nick, 30), body: clip(d.text, 140), tag: 'chat' }));
-    else if (d.to && /^ch_/.test(d.id)) { const all = d.to === '*', ids = d.to.split(/[ ,]+/); add(subs.filter((s) => s.uid !== d.uid && s.v && (all || ids.some((p) => p.length >= 6 && s.uid.indexOf(p) === 0))), () => ({ title: '⚔️ Вызов от ' + clip(d.nick, 30), body: clip(d.text.replace(/^.*?бросает вызов: /, '').replace(/\s*\n\s*/g, '\n'), 140), tag: 'ch-' + d.id })); } // v333: вызов — всем (to = «*») или названным (uid через пробел); получают те, у кого включены «Сообщения» или «Меня обогнали»
+    else if (d.to && /^ch_/.test(d.id)) { const all = d.to === '*', ids = d.to.split(/[ ,]+/); add(subs.filter((s) => s.uid !== d.uid && s.v && (all || ids.some((p) => p.length >= 6 && s.uid.indexOf(p) === 0))), () => ({ title: '⚔️ Вызов от ' + clip(d.nick, 30), body: chBody(d.text), tag: 'ch-' + d.id })); } // v333: вызов — всем (to = «*») или названным (uid через пробел); получают те, у кого включены «Сообщения» или «Меня обогнали»
     else if (d.to && /^cha_/.test(d.id)) { const uid = d.to.replace(/^>/, ''); add(subs.filter((s) => s.uid === uid && s.uid !== d.uid && s.v), () => ({ title: '⚔️ ' + clip(d.nick, 30) + ' — попытка', body: attBody(d.text), tag: 'cha-' + d.id })); } // v333: результат попытки — тому, кто бросил вызов
     else if (d.to) { const ids = d.to.split(','); add(subs.filter((s) => s.o && ids.indexOf(s.uid) >= 0 && s.uid !== d.uid), (s) => ({ title: '🚀 Тебя обогнали', body: ovtBody(d, s.nick), tag: 'ovt-' + d.id })); }
     else if (/^ny\d+_/.test(d.id)) add(subs.filter((s) => s.e && s.uid !== d.uid), () => ({ title: '🎄 Ёлка', body: clip(d.text.replace(/^🎄✨?\s*/, ''), 140), tag: 'ny-' + d.id }));
