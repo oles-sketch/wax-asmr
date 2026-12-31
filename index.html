@@ -923,7 +923,7 @@
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы продолжить на другом телефоне или если браузер всё забывает. Если ты в аккаунте, в файле только вход: открой его, и прогресс придёт из облака. Не отправляй такой файл посторонним. Без аккаунта в файле весь прогресс.</div>
       </div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v339</div>
+      <div class="ver-tag" id="verTag">v340</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -8246,6 +8246,25 @@ document.addEventListener('click', (e) => {
 }, true);
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheet(); closeSettings(); closeQuest(); } });
 
+/* ---------- the phone back button: step back inside the game instead of leaving it ---------- */
+let NAV_EXIT = 0; // popstates to let through untouched after the player confirms leaving at the root screen
+function waxBackStep() {
+  if (!document.getElementById('askToast').hidden && typeof askClose === 'function') { askClose(); return; }
+  if (typeof CH !== 'undefined' && CH.dlg && typeof chDlgClose === 'function') { chDlgClose(); return; }
+  if (!sheetEl.hidden || !settingsEl.hidden || !questEl.hidden) { closeSheet(); closeSettings(); closeQuest(); return; }
+  if (typeof scrollOpen !== 'undefined' && scrollOpen && typeof scrollSet === 'function') { scrollSet(false); return; }
+  if (typeof ST !== 'undefined' && ST.on) { setView('main'); return; }
+  if (typeof askConfirm === 'function') askConfirm('Выйти из игры?', () => {
+    NAV_EXIT = 2; history.back(); setTimeout(() => { if (NAV_EXIT > 0) history.back(); }, 60);
+  }, null, ['Выйти', 'Остаться']);
+}
+try { history.pushState({ wax: 1 }, '', location.href); } catch (e) { }
+window.addEventListener('popstate', () => {
+  if (NAV_EXIT > 0) { NAV_EXIT--; return; }
+  waxBackStep();
+  try { history.pushState({ wax: 1 }, '', location.href); } catch (e) { }
+});
+
 // each bar button shows what is chosen right now
 function icoFor(el, o) {
   el.textContent = '';
@@ -15539,6 +15558,6 @@ requestAnimationFrame(frame);
 <script>
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a729d45acbcf2d52',t:'MTc5ODcyNTgyNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a729d45acbcf2d52',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-</body>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a729fbc52b8a1598',t:'MTc5ODcyNzQ0MA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a729fbc52b8a1598',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
