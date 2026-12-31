@@ -607,6 +607,13 @@
   .nt-empty { text-align: center; opacity: .75; padding: 24px 12px; font-size: 13px; }
   .qtabs button.nt-tab { flex: 0 0 50px; font-size: 16px; padding: 7px 2px; text-align: center; line-height: 1.15; }
   .qtabs button.nt-tab .unr { text-align: center; } /* the count stays centred under the bell */
+  .wax-exit { position: fixed; inset: 0; z-index: 10; background: rgba(20,12,32,.55); display: flex; align-items: center; justify-content: center; }
+  .wax-exit[hidden] { display: none; }
+  .wax-exit-box { background: #382c46; border: 1px solid var(--accent); border-radius: 18px; padding: 22px 20px; width: min(82vw, 320px); text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+  .wax-exit-t { font-size: 19px; font-weight: 800; margin-bottom: 16px; color: var(--fg); }
+  .wax-exit-row { display: flex; gap: 10px; }
+  .wax-exit-b { flex: 1; font: inherit; font-size: 16px; padding: 12px 8px; border-radius: 12px; border: 1px solid var(--panel-line); background: #3a2d49; color: var(--fg); cursor: pointer; }
+  .wax-exit-b.hot { background: #7b4a68; border-color: var(--accent); font-weight: 700; }
   .ch-card.closed .ch-head { font-weight: 600; color: rgba(234,223,255,.75); }
   .ch-body { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(201,179,255,0.18); display: flex; flex-direction: column; gap: 6px; }
   .ch-sub { display: flex; gap: 8px; align-items: center; font-size: 12px; line-height: 1.35; color: rgba(234,223,255,.85); }
@@ -8248,21 +8255,36 @@ window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheet
 
 /* ---------- the phone back button: step back inside the game instead of leaving it ---------- */
 let NAV_EXIT = 0; // popstates to let through untouched after the player confirms leaving at the root screen
+let waxExitEl = null;
+function waxExitHide() { if (waxExitEl) waxExitEl.hidden = true; }
+function waxExitShow() { // the leave question: big, in the middle of the screen (not the small bottom toast)
+  if (!waxExitEl) {
+    waxExitEl = h('div', 'wax-exit');
+    const box = h('div', 'wax-exit-box');
+    box.appendChild(h('div', 'wax-exit-t', 'Выйти из игры?'));
+    const row = h('div', 'wax-exit-row');
+    const stay = h('button', 'wax-exit-b', 'Остаться'); stay.type = 'button';
+    stay.addEventListener('click', () => { Snd.init(); Snd.tick(0); waxExitHide(); });
+    const go = h('button', 'wax-exit-b hot', 'Выйти'); go.type = 'button';
+    go.addEventListener('click', () => { Snd.init(); Snd.tick(0); waxExitHide(); NAV_EXIT = 2; history.back(); setTimeout(() => { if (NAV_EXIT > 0) history.back(); }, 60); });
+    row.appendChild(stay); row.appendChild(go); box.appendChild(row); waxExitEl.appendChild(box); document.body.appendChild(waxExitEl);
+  }
+  waxExitEl.hidden = false;
+}
 function waxBackStep() {
+  if (waxExitEl && !waxExitEl.hidden) { waxExitHide(); return; }
   if (!document.getElementById('askToast').hidden && typeof askClose === 'function') { askClose(); return; }
   if (typeof CH !== 'undefined' && CH.dlg && typeof chDlgClose === 'function') { chDlgClose(); return; }
   if (!sheetEl.hidden || !settingsEl.hidden || !questEl.hidden) { closeSheet(); closeSettings(); closeQuest(); return; }
   if (typeof scrollOpen !== 'undefined' && scrollOpen && typeof scrollSet === 'function') { scrollSet(false); return; }
   if (typeof ST !== 'undefined' && ST.on) { setView('main'); return; }
-  if (typeof askConfirm === 'function') askConfirm('Выйти из игры?', () => {
-    NAV_EXIT = 2; history.back(); setTimeout(() => { if (NAV_EXIT > 0) history.back(); }, 60);
-  }, null, ['Выйти', 'Остаться']);
+  waxExitShow();
 }
 try { history.pushState({ wax: 1 }, '', location.href); } catch (e) { }
 window.addEventListener('popstate', () => {
   if (NAV_EXIT > 0) { NAV_EXIT--; return; }
-  waxBackStep();
-  try { history.pushState({ wax: 1 }, '', location.href); } catch (e) { }
+  try { history.pushState({ wax: 1 }, '', location.href); } catch (e) { } // re-arm FIRST: if the step below stumbles, the next back is still caught
+  try { waxBackStep(); } catch (e) { }
 });
 
 // each bar button shows what is chosen right now
@@ -15559,5 +15581,5 @@ requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
 </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a729fbc52b8a1598',t:'MTc5ODcyNzQ0MA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a729fbc52b8a1598',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>
