@@ -8254,7 +8254,14 @@ document.addEventListener('click', (e) => {
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheet(); closeSettings(); closeQuest(); } });
 
 /* ---------- the phone back button: step back inside the game instead of leaving it ---------- */
-let NAV_EXIT = 0; // popstates to let through untouched after the player confirms leaving at the root screen
+let NAV_EXIT = false; // the player has confirmed leaving: let every popstate through from now on
+let NAV_DEPTH = 0; // fake history entries currently stacked above the real one
+function waxArm(n) { for (let i = 0; i < n; i++) { try { history.pushState({ wax: 1 }, '', location.href); NAV_DEPTH++; } catch (e) { break; } } }
+function waxReallyExit() { // walk down the fake stack one by one, then one more back leaves the game for real
+  NAV_EXIT = true; waxExitHide();
+  if (NAV_DEPTH > 0) { NAV_DEPTH--; history.back(); setTimeout(waxReallyExit, 40); }
+  else history.back();
+}
 let waxExitEl = null;
 function waxExitHide() { if (waxExitEl) waxExitEl.hidden = true; }
 function waxExitShow() { // the leave question: big, in the middle of the screen (not the small bottom toast)
@@ -8266,7 +8273,7 @@ function waxExitShow() { // the leave question: big, in the middle of the screen
     const stay = h('button', 'wax-exit-b', 'Остаться'); stay.type = 'button';
     stay.addEventListener('click', () => { Snd.init(); Snd.tick(0); waxExitHide(); });
     const go = h('button', 'wax-exit-b hot', 'Выйти'); go.type = 'button';
-    go.addEventListener('click', () => { Snd.init(); Snd.tick(0); waxExitHide(); NAV_EXIT = 2; history.back(); setTimeout(() => { if (NAV_EXIT > 0) history.back(); }, 60); });
+    go.addEventListener('click', () => { Snd.init(); Snd.tick(0); waxReallyExit(); });
     row.appendChild(stay); row.appendChild(go); box.appendChild(row); waxExitEl.appendChild(box); document.body.appendChild(waxExitEl);
   }
   waxExitEl.hidden = false;
@@ -8280,11 +8287,12 @@ function waxBackStep() {
   if (typeof ST !== 'undefined' && ST.on) { setView('main'); return; }
   waxExitShow();
 }
-try { history.pushState({ wax: 1 }, '', location.href); } catch (e) { }
+waxArm(6);
 window.addEventListener('popstate', () => {
-  if (NAV_EXIT > 0) { NAV_EXIT--; return; }
-  try { history.pushState({ wax: 1 }, '', location.href); } catch (e) { } // re-arm FIRST: if the step below stumbles, the next back is still caught
+  if (NAV_EXIT) return;
+  if (NAV_DEPTH > 0) NAV_DEPTH--;
   try { waxBackStep(); } catch (e) { }
+  if (NAV_DEPTH < 3) setTimeout(() => { if (!NAV_EXIT) waxArm(3); }, 30); // Chrome Android can drop a pushState made inside the popstate handler itself — replenish after the dispatch
 });
 
 // each bar button shows what is chosen right now
