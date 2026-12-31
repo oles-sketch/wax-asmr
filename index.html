@@ -599,9 +599,14 @@
   .nt-item { padding: 7px 10px 8px; }
   .nt-head { display: flex; align-items: baseline; gap: 6px; width: 100%; padding: 0; margin: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; font-weight: 600; text-align: left; line-height: 1.35; cursor: pointer; }
   .nt-tx { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-  .nt-item.new .nt-tx { font-weight: 800; }
+  .nt-item.new { border-color: var(--accent); }
+  .nt-item.new .nt-tx { font-weight: 800; color: #fff; }
+  .nt-item.read { opacity: .55; }
+  .nt-dot { flex: none; color: var(--accent); font-size: 9px; line-height: 1; }
   .nt-time { flex: none; font-size: 10px; opacity: .7; white-space: nowrap; }
   .nt-empty { text-align: center; opacity: .75; padding: 24px 12px; font-size: 13px; }
+  .qtabs button.nt-tab { flex: 0 0 50px; font-size: 16px; padding: 7px 2px; text-align: center; line-height: 1.15; }
+  .qtabs button.nt-tab .unr { text-align: center; } /* the count stays centred under the bell */
   .ch-card.closed .ch-head { font-weight: 600; color: rgba(234,223,255,.75); }
   .ch-body { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(201,179,255,0.18); display: flex; flex-direction: column; gap: 6px; }
   .ch-sub { display: flex; gap: 8px; align-items: center; font-size: 12px; line-height: 1.35; color: rgba(234,223,255,.85); }
@@ -918,7 +923,7 @@
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы продолжить на другом телефоне или если браузер всё забывает. Если ты в аккаунте, в файле только вход: открой его, и прогресс придёт из облака. Не отправляй такой файл посторонним. Без аккаунта в файле весь прогресс.</div>
       </div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v336</div>
+      <div class="ver-tag" id="verTag">v338</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -11510,7 +11515,7 @@ function renderLvl(el) {
 function renderTop(el) {
   el.appendChild(h('div', 'sheet-title', 'Лидеры'));
   const vs = h('div', 'qtabs sub');
-  [['top', '🏆 Таблица'], ['chat', '💬 Чат'], ['notif', '🔔']].forEach(t => { const b = h('button', null, t[1]); if (t[0] === 'chat' && CHAT.view !== 'chat' && chatUnread()) { b.appendChild(h('span', 'udot')); const n = chatUnreadN(); if (n > 0) b.appendChild(h('span', 'unr', (n >= CHAT_BADGE_MAX ? CHAT_BADGE_MAX + '+' : n) + ' непроч.')); } /* v234: a brighter dot and the number of unread under the word */ else if (t[0] === 'notif' && CHAT.view !== 'notif' && typeof chNotifUnread === 'function') { const bn = chNotifUnread(); if (bn > 0) b.appendChild(h('span', 'unr', bn >= 100 ? '100+' : '' + bn)); } b.type = 'button'; b.setAttribute('aria-pressed', CHAT.view === t[0] ? 'true' : 'false'); b.addEventListener('click', () => { CHAT.view = t[0]; Snd.tick(0); renderQuest(); questEl.scrollTop = 0; }); vs.appendChild(b); });
+  [['top', '🏆 Таблица'], ['chat', '💬 Чат'], ['notif', '🔔']].forEach(t => { const b = h('button', t[0] === 'notif' ? 'nt-tab' : null, t[1]); if (t[0] === 'chat' && CHAT.view !== 'chat' && chatUnread()) { b.appendChild(h('span', 'udot')); const n = chatUnreadN(); if (n > 0) b.appendChild(h('span', 'unr', (n >= CHAT_BADGE_MAX ? CHAT_BADGE_MAX + '+' : n) + ' непроч.')); } /* v234: a brighter dot and the number of unread under the word */ else if (t[0] === 'notif' && CHAT.view !== 'notif' && typeof chNotifUnread === 'function') { const bn = chNotifUnread(); if (bn > 0) { b.appendChild(h('span', 'udot')); b.appendChild(h('span', 'unr', bn >= 100 ? '100+' : '' + bn)); } } b.type = 'button'; b.setAttribute('aria-pressed', CHAT.view === t[0] ? 'true' : 'false'); b.addEventListener('click', () => { CHAT.view = t[0]; Snd.tick(0); renderQuest(); questEl.scrollTop = 0; }); vs.appendChild(b); });
   el.appendChild(vs);
   if (CHAT.view === 'chat') { renderChat(el); return; }
   if (CHAT.view === 'notif') { if (typeof renderNotifs === 'function') renderNotifs(el); return; } // bell tab
@@ -14230,14 +14235,15 @@ function chNotifCollect(fresh, seenNow) {
     if (m.id.indexOf('ch_') === 0) {
       const c = chFromMsg(m); if (!c || c.uid === ACC.uid) return;
       if (!(c.all || c.list.includes(ACC.nick))) return; // a challenge to me (or to everybody, not my own)
-      x.notifs.push({ id: m.id, kind: 'ch', chid: m.id, ts: m.ts, nick: c.nick, text: '⚔️ Вызов от ' + c.nick + ' · «' + c.name + '» · нужно ' + chNeedText(c) });
+      x.notifs.push({ id: m.id, kind: 'ch', chid: m.id, ts: m.ts, nick: c.nick, read: (m.ts <= x.nseen || seenNow) ? 1 : 0, text: '⚔️ Вызов от ' + c.nick + ' · «' + c.name + '» · нужно ' + chNeedText(c) });
     } else if (m.id.indexOf('cha_') === 0) {
       const a = chAttParse(m.id); if (!a || m.uid === ACC.uid) return;
       const c = CH.cache[a.chid] || chBuild(a.chid); if (!c || !chMine(c)) return; // an attempt on my challenge
-      x.notifs.push({ id: m.id, kind: 'cha', chid: a.chid, ts: m.ts, nick: m.nick || '???', text: String(m.text || '').split('\n')[0] });
+      x.notifs.push({ id: m.id, kind: 'cha', chid: a.chid, ts: m.ts, nick: m.nick || '???', read: (m.ts <= x.nseen || seenNow) ? 1 : 0, text: String(m.text || '').split('\n')[0] });
     } else return;
     have.add(m.id); added++; if (m.ts > mx) mx = m.ts;
   });
+  x.notifs.sort((a, b) => a.ts - b.ts); // the first chat load arrives newest-first: keep storage chronological so the bell renders newest on top
   x.notifs = x.notifs.filter(n => n.ts >= Date.now() - 2 * 86400000).slice(-30);
   if (seenNow && mx > x.nseen) x.nseen = mx; // the chat is open right now: I see them there
   if (added) { if (typeof Q !== 'undefined' && Q.save) Q.save(); if (typeof renderTopSoon === 'function') renderTopSoon(); }
@@ -14251,17 +14257,18 @@ async function chNotifFetch(chid) { // attempts straight from the base, when thi
   } catch (e) { }
 }
 function renderNotifs(el) {
-  const x = chNotifs(), oldSeen = x.nseen;
+  const x = chNotifs();
   el.appendChild(h('div', 'sheet-title', '🔔 Уведомления'));
   const mx = x.notifs.reduce((a, n) => Math.max(a, n.ts || 0), 0);
-  if (mx > x.nseen) { x.nseen = mx; if (typeof Q !== 'undefined' && Q.save) Q.save(); } // opening the bell reads them all
+  if (mx > x.nseen) { x.nseen = mx; if (typeof Q !== 'undefined' && Q.save) Q.save(); } // opening the list clears the tab badge; a row stays highlighted until it is tapped (read)
   if (!x.notifs.length) { el.appendChild(h('div', 'nt-empty', 'Тихо. Здесь появятся вызовы тебе и попытки по твоим вызовам.')); return; }
   const list = h('div', 'nt-list');
-  x.notifs.slice().reverse().forEach(n => {
-    const open = CH.ntOpen === n.id, item = h('div', 'sm-card nt-item' + (n.ts > oldSeen ? ' new' : ''));
+  x.notifs.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0)).forEach(n => { // newest on top
+    const open = CH.ntOpen === n.id, isNew = !n.read, item = h('div', 'sm-card nt-item' + (isNew ? ' new' : ' read'));
     const hd = h('button', 'nt-head'); hd.type = 'button'; hd.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (isNew) hd.appendChild(h('span', 'nt-dot', '●'));
     hd.appendChild(h('span', 'nt-tx', n.text)); hd.appendChild(h('span', 'nt-time', chWhen(n.ts)));
-    hd.addEventListener('click', () => { Snd.init(); Snd.tick(0); CH.ntOpen = open ? null : n.id; renderQuest(); if (!open) chNotifFetch(n.chid); });
+    hd.addEventListener('click', () => { Snd.init(); Snd.tick(0); CH.ntOpen = open ? null : n.id; if (!open && !n.read) { n.read = 1; if (typeof Q !== 'undefined' && Q.save) Q.save(); } renderQuest(); if (!open) chNotifFetch(n.chid); });
     item.appendChild(hd);
     if (open) {
       const msg = CHAT.msgs.find(z => z.id === n.chid);
@@ -15531,6 +15538,6 @@ requestAnimationFrame(frame);
 <script>
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a729739a6b5e5efe',t:'MTc5ODcyMTg2Mg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a729739a6b5e5efe',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a7299844799fdf0a',t:'MTc5ODcyMzM2NA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a7299844799fdf0a',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
