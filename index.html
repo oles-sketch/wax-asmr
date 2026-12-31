@@ -595,6 +595,13 @@
   .ch-ht { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
   .ch-arr { flex: none; font-size: 16px; line-height: 1; opacity: .7; transition: transform .2s; }
   .ch-head[aria-expanded="true"] .ch-arr { transform: rotate(180deg); }
+  .nt-list { display: flex; flex-direction: column; gap: 8px; }
+  .nt-item { padding: 7px 10px 8px; }
+  .nt-head { display: flex; align-items: baseline; gap: 6px; width: 100%; padding: 0; margin: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; font-weight: 600; text-align: left; line-height: 1.35; cursor: pointer; }
+  .nt-tx { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  .nt-item.new .nt-tx { font-weight: 800; }
+  .nt-time { flex: none; font-size: 10px; opacity: .7; white-space: nowrap; }
+  .nt-empty { text-align: center; opacity: .75; padding: 24px 12px; font-size: 13px; }
   .ch-card.closed .ch-head { font-weight: 600; color: rgba(234,223,255,.75); }
   .ch-body { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(201,179,255,0.18); display: flex; flex-direction: column; gap: 6px; }
   .ch-sub { display: flex; gap: 8px; align-items: center; font-size: 12px; line-height: 1.35; color: rgba(234,223,255,.85); }
@@ -911,7 +918,7 @@
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы продолжить на другом телефоне или если браузер всё забывает. Если ты в аккаунте, в файле только вход: открой его, и прогресс придёт из облака. Не отправляй такой файл посторонним. Без аккаунта в файле весь прогресс.</div>
       </div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v335</div>
+      <div class="ver-tag" id="verTag">v336</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -11019,6 +11026,7 @@ async function chatLoad() {
     const fresh = chatMerge(rows), add = fresh.length; CHAT.err = '';
     // the running line at the top: the newest ones from other players (on the very first load only the last few, and not the old ones)
     const chatOpen = !questEl.hidden && QTAB === 'top' && CHAT.view === 'chat';
+    if (typeof chNotifCollect === 'function') try { chNotifCollect(fresh, chatOpen); } catch (e) { } // bell: challenges to me, attempts on mine
     // what has already run along the top is remembered (a reload of the page must not run it again); only the newest one and only if it is under an hour old
     const tkKey = 'waxAsmrTick_' + ACC.uid; let seen = 0; try { seen = +localStorage.getItem(tkKey) || 0; } catch (e) { }
     // (v206: the first load brings the rows newest-first, so they are put in time order first: the LAST one is the newest, it used to be the oldest of the hour)
@@ -11502,9 +11510,10 @@ function renderLvl(el) {
 function renderTop(el) {
   el.appendChild(h('div', 'sheet-title', 'Лидеры'));
   const vs = h('div', 'qtabs sub');
-  [['top', '🏆 Таблица'], ['chat', '💬 Чат']].forEach(t => { const b = h('button', null, t[1]); if (t[0] === 'chat' && CHAT.view !== 'chat' && chatUnread()) { b.appendChild(h('span', 'udot')); const n = chatUnreadN(); if (n > 0) b.appendChild(h('span', 'unr', (n >= CHAT_BADGE_MAX ? CHAT_BADGE_MAX + '+' : n) + ' непроч.')); } /* v234: a brighter dot and the number of unread under the word */ b.type = 'button'; b.setAttribute('aria-pressed', CHAT.view === t[0] ? 'true' : 'false'); b.addEventListener('click', () => { CHAT.view = t[0]; Snd.tick(0); renderQuest(); questEl.scrollTop = 0; }); vs.appendChild(b); });
+  [['top', '🏆 Таблица'], ['chat', '💬 Чат'], ['notif', '🔔']].forEach(t => { const b = h('button', null, t[1]); if (t[0] === 'chat' && CHAT.view !== 'chat' && chatUnread()) { b.appendChild(h('span', 'udot')); const n = chatUnreadN(); if (n > 0) b.appendChild(h('span', 'unr', (n >= CHAT_BADGE_MAX ? CHAT_BADGE_MAX + '+' : n) + ' непроч.')); } /* v234: a brighter dot and the number of unread under the word */ else if (t[0] === 'notif' && CHAT.view !== 'notif' && typeof chNotifUnread === 'function') { const bn = chNotifUnread(); if (bn > 0) b.appendChild(h('span', 'unr', bn >= 100 ? '100+' : '' + bn)); } b.type = 'button'; b.setAttribute('aria-pressed', CHAT.view === t[0] ? 'true' : 'false'); b.addEventListener('click', () => { CHAT.view = t[0]; Snd.tick(0); renderQuest(); questEl.scrollTop = 0; }); vs.appendChild(b); });
   el.appendChild(vs);
   if (CHAT.view === 'chat') { renderChat(el); return; }
+  if (CHAT.view === 'notif') { if (typeof renderNotifs === 'function') renderNotifs(el); return; } // bell tab
   if (ACC.uid && Date.now() - CHAT.t > 60000) chatLoad(); // only to know whether there is something new in the chat
   // my numbers: total / today / this week in one small table
   const pp = perSync();
@@ -14209,6 +14218,60 @@ async function chPaidFetch(c) {
   CH.closeBusy = false;
   if (found) chOnMarker(found); else chClose(c);
 }
+/* ----- bell: notifications (a challenge to me, an attempt on mine); kept in the save, so the chat's last-100 window does not lose them ----- */
+function chNotifs() { const x = chX(); if (!Array.isArray(x.notifs)) x.notifs = []; if (typeof x.nseen !== 'number') x.nseen = 0; return x; }
+function chNotifUnread() { const x = chNotifs(); return x.notifs.filter(n => n.ts > x.nseen).length; }
+function chNotifCollect(fresh, seenNow) {
+  if (!ACC.uid || !fresh || !fresh.length) return;
+  const x = chNotifs(); if (!x.nseen) x.nseen = Date.now() - 3600000; // first sync: only the last hour counts as unread, older history is shown read
+  const have = new Set(x.notifs.map(n => n.id)); let added = 0, mx = 0;
+  fresh.forEach(m => {
+    if (m.k !== 'e' || !m.id || have.has(m.id)) return;
+    if (m.id.indexOf('ch_') === 0) {
+      const c = chFromMsg(m); if (!c || c.uid === ACC.uid) return;
+      if (!(c.all || c.list.includes(ACC.nick))) return; // a challenge to me (or to everybody, not my own)
+      x.notifs.push({ id: m.id, kind: 'ch', chid: m.id, ts: m.ts, nick: c.nick, text: '⚔️ Вызов от ' + c.nick + ' · «' + c.name + '» · нужно ' + chNeedText(c) });
+    } else if (m.id.indexOf('cha_') === 0) {
+      const a = chAttParse(m.id); if (!a || m.uid === ACC.uid) return;
+      const c = CH.cache[a.chid] || chBuild(a.chid); if (!c || !chMine(c)) return; // an attempt on my challenge
+      x.notifs.push({ id: m.id, kind: 'cha', chid: a.chid, ts: m.ts, nick: m.nick || '???', text: String(m.text || '').split('\n')[0] });
+    } else return;
+    have.add(m.id); added++; if (m.ts > mx) mx = m.ts;
+  });
+  x.notifs = x.notifs.filter(n => n.ts >= Date.now() - 2 * 86400000).slice(-30);
+  if (seenNow && mx > x.nseen) x.nseen = mx; // the chat is open right now: I see them there
+  if (added) { if (typeof Q !== 'undefined' && Q.save) Q.save(); if (typeof renderTopSoon === 'function') renderTopSoon(); }
+}
+async function chNotifFetch(chid) { // attempts straight from the base, when this phone's chat no longer carries them
+  try {
+    const msg = CHAT.msgs.find(z => z.id === chid), c = msg ? chFromMsg(msg) : chBuild(chid);
+    if (!c || typeof chFetchAttempts !== 'function' || typeof chatMerge !== 'function') return;
+    CH.ntFetch = CH.ntFetch || {}; const now = Date.now(); if (CH.ntFetch[chid] && now - CH.ntFetch[chid] < 60000) return; CH.ntFetch[chid] = now;
+    const rows = await chFetchAttempts(c); if (rows && rows.length && chatMerge(rows) && typeof renderQuest === 'function') renderQuest();
+  } catch (e) { }
+}
+function renderNotifs(el) {
+  const x = chNotifs(), oldSeen = x.nseen;
+  el.appendChild(h('div', 'sheet-title', '🔔 Уведомления'));
+  const mx = x.notifs.reduce((a, n) => Math.max(a, n.ts || 0), 0);
+  if (mx > x.nseen) { x.nseen = mx; if (typeof Q !== 'undefined' && Q.save) Q.save(); } // opening the bell reads them all
+  if (!x.notifs.length) { el.appendChild(h('div', 'nt-empty', 'Тихо. Здесь появятся вызовы тебе и попытки по твоим вызовам.')); return; }
+  const list = h('div', 'nt-list');
+  x.notifs.slice().reverse().forEach(n => {
+    const open = CH.ntOpen === n.id, item = h('div', 'sm-card nt-item' + (n.ts > oldSeen ? ' new' : ''));
+    const hd = h('button', 'nt-head'); hd.type = 'button'; hd.setAttribute('aria-expanded', open ? 'true' : 'false');
+    hd.appendChild(h('span', 'nt-tx', n.text)); hd.appendChild(h('span', 'nt-time', chWhen(n.ts)));
+    hd.addEventListener('click', () => { Snd.init(); Snd.tick(0); CH.ntOpen = open ? null : n.id; renderQuest(); if (!open) chNotifFetch(n.chid); });
+    item.appendChild(hd);
+    if (open) {
+      const msg = CHAT.msgs.find(z => z.id === n.chid);
+      let c = msg ? chFromMsg(msg) : chBuild(n.chid, n.nick);
+      if (c) { if (!msg && n.kind === 'ch' && !chMine(c)) { c.all = false; c.list = [ACC.nick]; } item.appendChild(chCardBody(c, chState(c))); }
+    }
+    list.appendChild(item);
+  });
+  el.appendChild(list);
+}
 /* ----- the small things in the workshop ----- */
 function chCardNote(card, o) { const c = chCurFor(o); if (!c) return; const d = h('div', 'mx-k rew'); d.innerHTML = '<b>⚔️ Вызов от ' + chEsc(c.by) + ':</b> нужно ' + chNeedText(c) + ' (попытка ' + c.n + ' из ' + c.tries + ', до ' + chWhen(c.exp) + '). Кнопка внизу — сдаться и вернуть свой заказ.'; card.appendChild(d); }
 function chPeekLine(o, pct) { const c = chCurFor(o); return c ? (chBeat(c, pct) ? ' · ⚔️ перебьёт!' : ' · ⚔️ нужно ' + chNeedText(c)) : ''; }
@@ -15468,6 +15531,6 @@ requestAnimationFrame(frame);
 <script>
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a729739a6b5e5efe',t:'MTc5ODcyMTg2Mg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a729739a6b5e5efe',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
