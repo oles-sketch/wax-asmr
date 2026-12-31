@@ -923,7 +923,7 @@
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы продолжить на другом телефоне или если браузер всё забывает. Если ты в аккаунте, в файле только вход: открой его, и прогресс придёт из облака. Не отправляй такой файл посторонним. Без аккаунта в файле весь прогресс.</div>
       </div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v338</div>
+      <div class="ver-tag" id="verTag">v339</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -7358,7 +7358,7 @@ function stUpdate(dt) {
       else if (d.nk) { ST.neon = Math.min(1, ST.neon + 0.34); Snd.drip(stPan(stFrom(d.x, d.y)[0])); }
       else if (d.ck) { ST.clear = Math.min(1, ST.clear + 0.34); Snd.drip(stPan(stFrom(d.x, d.y)[0])); }
       else {
-        ST.oil = Math.min(1, ST.oil + 0.25);
+        ST.oil = Math.min(1, ST.oil + 0.34); // v339: was 0.25 — oil drop now as strong as gloss/neon/clear drops
         for (let q = 0; q < 5; q++) ST.wisps.push({ x: d.x + rnd(-0.12, 0.12), y: d.y + rnd(-0.08, 0.08), t0: ST.time + q * 0.12, ph: Math.random() * 6.28, h: rnd(50, 90) });
         Snd.drip(stPan(stFrom(d.x, d.y)[0])); Snd.scent(stPan(stFrom(d.x, d.y)[0]));
       }
@@ -8490,11 +8490,12 @@ function hueAlt(hex) {
   return null;
 }
 var SPEC_TAG = 0.2; // a special colour counts for an order from a fifth of the liquid
+// v339: scent threshold 0.2 -> 0.1 (was the strictest of all; with the weaker oil drop 0.25 vs 0.34 it died on any dilution, cf. clear in v323)
 function layerFx(L) {
   const f = [];
   if (L.sp > 0.15) f.push('glitter');
   if (L.ex) { if (L.ex.foil > 0.1) f.push('foil'); if (L.ex.sugar > 0.1) f.push('sugar'); if (L.ex.confetti > 0.1) f.push('confetti'); if (L.ex.flake > 0.1) f.push('flake'); if (L.ex.foam > 0.1) f.push('foam'); if (L.ex.eyes > 0.1) f.push('eyes'); if (L.ex.shroom > 0.1) f.push('shroom'); }
-  if (L.pearl > 0.1) f.push('pearl'); if (L.gloss > 0.1) f.push('gloss'); if (L.neon > 0.1) f.push('neon'); if (L.clear >= 0.15 && L.type !== 'glass') { f.push('clear'); f.push('glass'); } if (L.pr) SPEC.forEach(sp => { if (layerPr(L, sp.id) >= SPEC_TAG) f.push(sp.id); }); if (L.oil > 0.2) f.push('scent'); if (L.charm) f.push('charm');
+  if (L.pearl > 0.1) f.push('pearl'); if (L.gloss > 0.1) f.push('gloss'); if (L.neon > 0.1) f.push('neon'); if (L.clear >= 0.15 && L.type !== 'glass') { f.push('clear'); f.push('glass'); } if (L.pr) SPEC.forEach(sp => { if (layerPr(L, sp.id) >= SPEC_TAG) f.push(sp.id); }); if (L.oil > 0.1) f.push('scent'); if (L.charm) f.push('charm');
   if (L.type === 'glass') f.push('glass'); if (L.type === 'grad') f.push('grad'); if (L.type === 'rainbow') f.push('rainbow'); if (L.type === 'cosmos') f.push('cosmos'); if (L.type === 'gold') f.push('gold');
   return f;
 }
@@ -15538,6 +15539,6 @@ requestAnimationFrame(frame);
 <script>
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a7299844799fdf0a',t:'MTc5ODcyMzM2NA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a7299844799fdf0a',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a729d45acbcf2d52',t:'MTc5ODcyNTgyNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a729d45acbcf2d52',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
