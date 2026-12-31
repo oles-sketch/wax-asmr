@@ -129,7 +129,7 @@ function attBody(text) { // two lines: the result first, then where and which at
   const t = String(text || '').replace(/^⚔️\s*/, ''), m = /^.*?: (\d{1,3}) % в вызове (.*?) «(.*)» \((.*)\)$/.exec(t);
   if (!m) return clip(t, 140);
   const ps = m[4].split(', '), attempt = ps.find((x) => x.indexOf('попытка ') === 0) || '', outcome = ps.find((x) => x !== attempt) || 'не перебили';
-  return clip(m[1] + ' % — ' + outcome + '\n«' + m[3] + '» от ' + m[2] + (attempt ? ' · ' + attempt : ''), 140);
+  return clip(m[1] + ' % — ' + outcome + '\n«' + m[3] + '»' + (attempt ? ' · ' + attempt : ''), 140); // no «от {author}»: an attempt push goes only to the author, so the nick would always be the reader's own
 }
 async function poll(env) {
   CALLS = 0;
