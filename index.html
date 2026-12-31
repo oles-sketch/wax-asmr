@@ -911,7 +911,7 @@
       <div class="opt-note">Прогресс сохраняется сам. Файл нужен, чтобы продолжить на другом телефоне или если браузер всё забывает. Если ты в аккаунте, в файле только вход: открой его, и прогресс придёт из облака. Не отправляй такой файл посторонним. Без аккаунта в файле весь прогресс.</div>
       </div>
       <div class="opt-note" id="vibeNote" hidden>На этом устройстве вибрация недоступна</div>
-      <div class="ver-tag" id="verTag">v334</div>
+      <div class="ver-tag" id="verTag">v335</div>
       <div id="setMore" hidden>↓ листай ниже, там ещё настройки</div>
     </div>
   </header>
@@ -8505,7 +8505,7 @@ const R = {
   fx: (f, t) => ({ t, fxk: f, ok: i => i.fx.has(f) }),
   layers: (n) => ({ t: n + ' слоя минимум', ok: i => i.n >= n }),
   hues: (n) => ({ t: n + ' разных ' + (n % 10 >= 2 && n % 10 <= 4 && (n < 10 || n > 20) ? 'цвета' : 'цветов'), hint: 'hue', ok: i => i.hues.size >= n }),
-  fxn: (n) => ({ t: n + ' разных ' + (n % 10 >= 2 && n % 10 <= 4 && (n < 10 || n > 20) ? 'эффекта' : 'эффектов'), hint: 'fx', ok: i => i.fx.size >= n })
+  fxn: (n) => ({ t: n + ' разных ' + (n % 10 >= 2 && n % 10 <= 4 && (n < 10 || n > 20) ? 'эффекта' : 'эффектов'), hint: 'fx', fxn: n, ok: i => i.fx.size >= n }) // availability counted in fxNum (p9k_stock)
 };
 // what counts as «different»: the question mark next to such a line opens this
 const REQ_HELP = {
@@ -8789,6 +8789,7 @@ const FX_SRC = { foil: ['foil'], /* glitter is NOT here on purpose: the free wax
 // special colours come from the third shelf page (shop pack), the three fancy wax types are achievement rewards
 const FX_GATE = { ice: () => isOpen('cols:4'), lava: () => isOpen('cols:4'), soft: () => isOpen('cols:4'), glow: () => isOpen('cols:4'), rainbow: () => rewardOn('pours'), cosmos: () => rewardOn('effects'), gold: () => rewardOn('kinds') };
 function reqOpen(r) {
+  if (r.fxn) return fxNum(false) >= r.fxn; // «N разных эффектов»: enough effect sources must be unlocked at all (the glitter/glass/grad wax types are always there; add-ins and special colours only when bought)
   if (r.obj && !isOpen('obj:' + OID(r.obj))) return false;
   if (r.fxk && FX_GATE[r.fxk] && !FX_GATE[r.fxk]()) return false;
   if (r.bin != null && typeof binLocked === 'function' && binLocked(r.bin)) return false;
@@ -11686,7 +11687,22 @@ function binHave(i) { let n = ST.nbin[i] | 0; (ST.cubes || []).forEach(c => { if
 function mixHas(i) { try { if (lvl('mix') < 0.05) return false; const sp = STSPEC[STCOL[i]]; if (sp) return !!(MIX.pr && MIX.pr[sp.id] >= SPEC_TAG); if (i !== 14) return false; mixAvg(); /* the stored average can lag behind the picture; the dip itself recounts it the same way */ return hueFam(rgbHex(MIX.avg)) === 'black'; } catch (e) { return false; } }
 function reqBin(r) { if (r.bin != null) return r.bin; const b = r.fxk != null ? SPEC_BIN[r.fxk] : undefined; return b == null || b < 0 ? null : b; }
 function binLack(i) { return i == null || binLocked(i) || binHave(i) > 0 ? null : 'c:' + i; } // the key sends the tag to the cube row of that colour in the shop
-function reqLack(r) { const src = r.fxk && FX_SRC[r.fxk]; if (src) return addLack(src); return binLack(reqBin(r)); }
+function reqLack(r) { if (r.fxn) return fxNum(true) < r.fxn ? fxShortKey() : null; const src = r.fxk && FX_SRC[r.fxk]; if (src) return addLack(src); return binLack(reqBin(r)); }
+// «N разных эффектов» (fullset/superset): how many distinct effects can actually be put on a shell — unlocked sources only, or stocked right now. Glitter always counts (the free «Блёстки» wax type); glass/grad wax types are default-owned, rainbow/cosmos/gold come from achievements (WAX_TYPES.rw); an add-in counts when a source tool is bought, with stock when it is not empty (or the daily gift covers it); a special colour when its pack is open, with stock when a cube/plate/bucket has it
+function waxOwned(wt) { return !wt.rw || rewardOn(wt.rw); }
+function fxNum(stock) {
+  let n = 1; // glitter
+  for (const k in FX_SRC) { const op = FX_SRC[k].filter(t => isOpen('tool:' + t)); if (op.length && (!stock || op.some(t => stkAvail('a:' + t)))) n++; }
+  for (const e in SPEC_BIN) { if (SPEC_BIN[e] >= 0 && isOpen('cols:4') && (!stock || binHave(SPEC_BIN[e]) > 0)) n++; }
+  for (const w of ['glass', 'grad', 'rainbow', 'cosmos', 'gold']) { const wt = WAX_TYPES.find(x => x.id === w); if (wt && waxOwned(wt)) n++; }
+  return n;
+}
+function fxShortKey() { // where the red tag should lead: the first source that is open but empty, else the first special colour that ran out, else the first not-bought add-in, else just the shop
+  for (const k in FX_SRC) { const op = FX_SRC[k].filter(t => isOpen('tool:' + t)); if (op.length && !op.some(t => stkAvail('a:' + t))) return 'a:' + op[0]; }
+  for (const e in SPEC_BIN) { if (SPEC_BIN[e] >= 0 && isOpen('cols:4') && !(binHave(SPEC_BIN[e]) > 0)) return 'c:' + SPEC_BIN[e]; }
+  for (const k in FX_SRC) { if (FX_SRC[k].length && !FX_SRC[k].some(t => isOpen('tool:' + t))) return 'a:' + FX_SRC[k][0]; }
+  return 'fxn';
+}
 function lackTag(key) {
   const b = document.createElement('span'); b.className = 'lack-tag'; b.textContent = '0 · докупить ›'; b.setAttribute('role', 'button');
   b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); Snd.tick(0); stkGoShop(key); });
@@ -15452,6 +15468,6 @@ requestAnimationFrame(frame);
 <script>
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a72482148c8d053a',t:'MTc5ODY3MDAyNg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a72482148c8d053a',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
